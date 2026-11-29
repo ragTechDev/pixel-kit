@@ -39,7 +39,7 @@ export function drawMenu(ctx: CanvasRenderingContext2D, width: number, height: n
     drawText(ctx, "MENU", x + PAD, y + PAD, INK);
     const hint = "A ORDER  B BACK";
     if (textWidth(hint) + textWidth("MENU") + PAD * 3 <= panel.width) drawText(ctx, hint, x + panel.width - PAD - textWidth(hint), y + PAD, BORDER);
-    const coin = trimmedIcon("money", undefined, 8);
+    const coin = trimmedIcon("money", undefined, 20);
     menu.forEach((item, i) => {
         const top = y + PAD + GLYPH_HEIGHT + 3 + i * ROW;
         if (i === selected) {

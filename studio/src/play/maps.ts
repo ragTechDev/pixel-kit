@@ -74,6 +74,8 @@ export interface Npc {
     readonly y: number;
     readonly look: AvatarConfig;
     /** The tile of the cash register this character serves from, if they take orders: speak to them across it. */
+    /** Pixels lower than its tile this character stands, to come right up to something such as the back of a counter. */
+    readonly dy?: number;
     readonly till?: { readonly x: number; readonly y: number };
 }
 
@@ -101,7 +103,7 @@ export const places: Record<PlaceId, Place> = {
         id: "restaurant",
         map: restaurantMap,
         // The cook at the stoves, a waiter in the dining room, and the cashier behind the till, who takes orders.
-        npcs: [{ x: 3, y: 3, look: randomAvatar() }, { x: 8, y: 5, look: randomAvatar() }, { x: 10, y: 3, look: randomAvatar(), till: { x: 10, y: 4 } }],
+        npcs: [{ x: 3, y: 3, look: randomAvatar() }, { x: 8, y: 5, look: randomAvatar() }, { x: 10, y: 3, look: randomAvatar(), dy: 8, till: { x: 10, y: 4 } }],
         arrive: { x: 7, y: 10, facing: "up" },
         // The gap in the near wall, two tiles wide.
         exits: [{ x: 6, y: 11, to: "town" }, { x: 7, y: 11, to: "town" }]

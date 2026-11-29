@@ -57,8 +57,8 @@ const memo = (key: string, make: () => Raster) => {
 
 export const trimmedObject = (id: ObjectId, theme?: string): Trimmed => memo(`object:${id}:${theme ?? ""}`, () => buildObject(id, theme));
 
-/** An icon, trimmed, at a smaller size than it is made at, for popups over a character. */
-export const trimmedIcon = (id: IconId, color?: IconColor, size: 8 | 16 = 16): Trimmed => memo(`icon:${id}:${color ?? ""}:${size}`, () => toVariant(buildIcon(id, { color }), { size }));
+/** An icon, trimmed, at a smaller size than it is made at (or at the size it is made, 20, which keeps a coin round), for popups over a character. */
+export const trimmedIcon = (id: IconId, color?: IconColor, size: 8 | 16 | 20 = 16): Trimmed => memo(`icon:${id}:${color ?? ""}:${size}`, () => (size === 20 ? buildIcon(id, { color }) : toVariant(buildIcon(id, { color }), { size })));
 
 /** A plate with a bite out of it: the dish loses a round piece of its upper right, and the plate is left as it was. */
 export const bittenObject = (id: ObjectId, theme?: string): Trimmed =>

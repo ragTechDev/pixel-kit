@@ -122,7 +122,7 @@ export function createPlay(options: PlayOptions = { theme: "summer" }, view: Vie
         let fade = FADE;
         // A character fills its tile.
         const mapNow = () => maps.get(place.id) ?? place.map;
-        const npcBoxes: Box[] = place.npcs.map((npc) => ({ x: npc.x * TILE_SIZE, y: npc.y * TILE_SIZE, width: TILE_SIZE, height: TILE_SIZE }));
+        const npcBoxes: Box[] = place.npcs.map((npc) => ({ x: npc.x * TILE_SIZE, y: npc.y * TILE_SIZE + (npc.dy ?? 0), width: TILE_SIZE, height: TILE_SIZE }));
         const open = (box: Box) => isOpen(mapNow(), box, npcBoxes);
         const speakToAhead = () => {
             const point = hero.ahead(12);
@@ -131,7 +131,7 @@ export function createPlay(options: PlayOptions = { theme: "summer" }, view: Vie
                 turned.set(npc, OPPOSITE[hero.facing]);
                 // Over the character's own picture, where it is drawn. A character who is spoken to again gets a fresh popup, not a second one.
                 const raster = avatarFrame(lookOf(npc), facing(npc));
-                const box = { x: npc.x * TILE_SIZE + Math.floor((TILE_SIZE - raster.width) / 2), y: npc.y * TILE_SIZE - LIFT, width: raster.width, height: raster.height };
+                const box = { x: npc.x * TILE_SIZE + Math.floor((TILE_SIZE - raster.width) / 2), y: npc.y * TILE_SIZE + (npc.dy ?? 0) - LIFT, width: raster.width, height: raster.height };
                 // Holding something is giving it: it goes to them, and a heart shows instead of a comment.
                 const icon = carry.item ? trimmedIcon("heart", "red") : trimmedIcon("comment");
                 carry.drop();
@@ -170,7 +170,7 @@ export function createPlay(options: PlayOptions = { theme: "summer" }, view: Vie
             const till = cashier.till!;
             if (carry.pickUp({ id: dish, bites: 0 }, { x: Math.round((till.x + 0.5) * TILE_SIZE - width / 2 - box.x), y: Math.round((till.y + 0.4) * TILE_SIZE - height / 2 - box.y) })) {
                 // The money goes over the hero's head as the plate comes up.
-                const money = trimmedIcon("money");
+                const money = trimmedIcon("money", undefined, 20);
                 popups.show(money, () => ({ x: hero.x, y: hero.y - LIFT, width: TILE_SIZE, height: box.raster.height }), money);
             }
         };
@@ -271,7 +271,7 @@ export function createPlay(options: PlayOptions = { theme: "summer" }, view: Vie
                     ...drawables.standing.map((d) => ({ sortY: d.sortY, draw: stand(d.raster, d.x, d.y) })),
                     ...place.npcs.map((npc) => {
                         const raster = avatarFrame(lookOf(npc), facing(npc));
-                        return { sortY: (npc.y + 1) * TILE_SIZE, draw: stand(raster, npc.x * TILE_SIZE + centred(raster), npc.y * TILE_SIZE - LIFT) };
+                        return { sortY: (npc.y + 1) * TILE_SIZE + (npc.dy ?? 0), draw: stand(raster, npc.x * TILE_SIZE + centred(raster), npc.y * TILE_SIZE + (npc.dy ?? 0) - LIFT) };
                     }),
                     (() => {
                         const raster = avatarFrame(heroLookNow, hero.facing, legPose);
