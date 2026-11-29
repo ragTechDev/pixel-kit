@@ -34,6 +34,14 @@ export function darken(hex: string, amount: number): string {
     return `#${mix.map((v) => v.toString(16).padStart(2, "0")).join("")}`;
 }
 
+const WEATHER: readonly [number, number, number] = [0x8c, 0x84, 0x76];
+
+/** A colour weathered: mixed toward a dull grey-brown by `amount`, as paint and slate fade in the sun and rain. */
+export function fade(hex: string, amount: number): string {
+    const mix = [1, 3, 5].map((i, k) => Math.round(parseInt(hex.slice(i, i + 2), 16) * (1 - amount) + WEATHER[k] * amount));
+    return `#${mix.map((v) => v.toString(16).padStart(2, "0")).join("")}`;
+}
+
 /** A picture being damaged: palette indices (0 is transparent) and a palette that can grow. */
 export class Canvas {
     readonly px: Uint8Array;
@@ -48,6 +56,12 @@ export class Canvas {
     clear = (x: number, y: number) => {
         if (x >= 0 && y >= 0 && x < this.w && y < this.h) this.px[y * this.w + x] = 0;
     };
+    /** Replaces every colour of the palette with `change(colour)`, so a whole picture is faded or tinted without adding a tone. */
+    recolor(change: (hex: string) => string) {
+        for (let i = 1; i < this.colors.length; i += 1) if (this.colors[i]) this.colors[i] = change(this.colors[i]);
+        this.index.clear();
+        this.colors.forEach((c, i) => c && this.index.set(c, i));
+    }
     private id(color: string): number {
         let i = this.index.get(color);
         if (i === undefined) {

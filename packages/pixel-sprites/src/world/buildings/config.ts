@@ -109,7 +109,7 @@ export interface BuildingConfig {
     wallColor?: MaterialColor;
     trimColor?: BuildingColor;
     doorColor?: BuildingColor;
-    /** War damage: `none`, `half` (a collapsed corner, a bite out of the roof, shell holes, scorching and rubble) or `ruin` (a broken, blackened shell). The footprint does not change. */
+    /** Damage: `none`, `half` (a collapsed corner, a bite out of the roof, shell holes, scorching and rubble) or `ruin` (a broken, blackened shell), both from war, or `dilapidated` (a house left to rot: faded, with slipped roof tiles, cracks, moss, creepers and weeds). The footprint does not change. */
     damage?: BuildingDamage;
 }
 

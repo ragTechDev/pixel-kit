@@ -547,7 +547,7 @@ test("windows are a number, spaced evenly, and never more than fit", () => {
 });
 
 test("war damage: every building can be damaged, the same way each time, and keeps its size, footprint and ground line", () => {
-    assert.deepEqual([...buildingDamage], ["none", "half", "ruin"]);
+    assert.deepEqual([...buildingDamage], ["none", "half", "ruin", "dilapidated"]);
     assert.equal(resolveBuildingConfig({ damage: "burnt" }).damage, "none");
     assert.equal(randomBuilding(3).damage, "none");
     for (const roof of roofShapes) {
@@ -595,4 +595,32 @@ test("war damage shows the rooms behind a broken wall: a back wall, floorboards 
     }
     // A whole building shows no room: its brown wall tones sit further from the back wall's than the damaged one's.
     assert.ok(buildBuilding({ roof: "hip", wall: "brick", width: 8, damage: "ruin" }).colors.length > buildBuilding({ roof: "hip", wall: "brick", width: 8 }).colors.length);
+});
+
+test("a dilapidated building is neglected, not bombed: the same outline, faded and overgrown, the same way each time", () => {
+    const solid = (r) => [...r.px].filter((i) => i !== 0).length;
+    const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+    const has = (raster, target) => raster.colors.some((c) => c && rgb(c).every((v, k) => Math.abs(v - rgb(target)[k]) <= 16));
+    for (const roof of roofShapes) {
+        for (const wing of buildingWings) {
+            const config = { roof, wing, storeys: 2, wall: "brick" };
+            const whole = buildBuilding(config);
+            const old = buildBuilding({ ...config, damage: "dilapidated" });
+            const label = `${roof} ${wing}`;
+            assert.equal(old.width, whole.width, label);
+            assert.equal(old.height, whole.height, label);
+            assert.deepEqual(buildingFootprint({ ...config, damage: "dilapidated" }), buildingFootprint(config), label);
+            assert.notDeepEqual(paint(old), paint(whole), label);
+            assert.deepEqual(paint(buildBuilding({ ...config, damage: "dilapidated" })), paint(old), label);
+            // Nothing is cut away, so the silhouette is the whole building's.
+            assert.deepEqual([...old.px].map((i) => i !== 0), [...whole.px].map((i) => i !== 0), label);
+            assert.equal(solid(old), solid(whole), label);
+            assert.ok(old.colors.length <= 256, label);
+            // Overgrown, and not burnt: moss is there, and no shell-hole black.
+            assert.ok(has(old, "#4d6a38"), `${label}: moss`);
+            assert.ok(!has(old, "#1c1816"), `${label}: no shell holes`);
+        }
+    }
+    assert.notDeepEqual(paint(buildBuilding({ damage: "dilapidated" })), paint(buildBuilding({ wall: "stone", damage: "dilapidated" })));
+    buildMap(buildingMap({ damage: "dilapidated" }));
 });

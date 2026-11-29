@@ -1,5 +1,5 @@
 import type { Raster } from "../../core/compose";
-import { BEAM, BEAM_LIT, Canvas, bell, beam, crack, cut, edges, heap, hole, ragged, scorch, seeded, walk, type Breaks } from "../damageTools";
+import { BEAM, BEAM_LIT, Canvas, bell, beam, crack, cut, edges, fade, heap, hole, ragged, scorch, seeded, walk, type Breaks } from "../damageTools";
 
 // War damage for a building. It is a pass over the finished picture, so it works on every roof, wall and wing the same way
 // and keeps the building's own colours: it cuts the silhouette (a bite out of the roof, a collapsed corner, a broken wall
@@ -8,8 +8,12 @@ import { BEAM, BEAM_LIT, Canvas, bell, beam, crack, cut, edges, heap, hole, ragg
 // breaks and heaps rubble at the foot. Everything is a function of the building's key, so a building is always damaged the
 // same way, and every tone is a fixed one or the building's own colour darkened toward soot. Nothing here takes input.
 
-/** How badly a building is damaged: `none` is untouched, `half` has lost a corner and a part of its roof, and `ruin` is a broken shell. */
-export const buildingDamage = ["none", "half", "ruin"] as const;
+/**
+ * How badly a building is damaged: `none` is untouched, `half` has lost a corner and a part of its roof, and `ruin` is a broken
+ * shell (both are war damage). `dilapidated` is not war: it is a house left to rot, with the same outline, faded and stained,
+ * with slipped roof tiles, cracked walls, moss, creepers and weeds.
+ */
+export const buildingDamage = ["none", "half", "ruin", "dilapidated"] as const;
 export type BuildingDamage = (typeof buildingDamage)[number];
 
 const BACK = "#6b5848";
@@ -226,6 +230,93 @@ function ruin(c: Canvas, rng: () => number, breaks: Breaks, rooms: readonly Room
     }
 }
 
+const CRACK = "#4a4038";
+const MOSS = ["#4d6a38", "#5f7f43", "#3b5530"] as const;
+const VINE = ["#3f6232", "#587c3e"] as const;
+const WEED = ["#5f8a3c", "#7aa14a", "#46692e"] as const;
+
+/** A thin crack running down from (x, y) in a soft dark tone, over the wall only. */
+function fissure(c: Canvas, rng: () => number, x: number, y: number, length: number) {
+    let cx = x;
+    for (let i = 0; i < length; i += 1) {
+        c.over(cx, y + i, CRACK);
+        if (rng() < 0.4) cx += rng() < 0.5 ? -1 : 1;
+        if (rng() < 0.3) c.over(cx, y + i, CRACK);
+    }
+}
+
+/**
+ * A house left to fall apart rather than knocked down: nothing is cut away, so the outline is the whole building's. Every colour
+ * fades, bare patches show where roof tiles have slipped, rain has streaked the walls and a few cracks run down them, moss
+ * and creepers climb from the foot and the eave, and weeds stand along the ground.
+ */
+function dilapidated(c: Canvas, rng: () => number) {
+    const { w, h } = c;
+    c.recolor((hex) => fade(hex, 0.4));
+    const tops = Array.from({ length: w }, (_, x) => c.top(x));
+    const roofEnd = (x: number) => tops[x] + Math.round(h * 0.3);
+    const inside = (n: number) => Math.max(0, Math.min(w - 1, n));
+
+    // Slipped tiles: patches of the underlay and battens showing through the roof.
+    for (let n = 3 + Math.floor(rng() * 3); n > 0; n -= 1) {
+        const px = 3 + Math.floor(rng() * Math.max(1, w - 10));
+        const pw = 4 + Math.floor(rng() * 5);
+        const py = tops[inside(px)] + 3 + Math.floor(rng() * Math.max(1, Math.round(h * 0.2)));
+        const ph = 3 + Math.floor(rng() * 2);
+        for (let dy = 0; dy < ph; dy += 1) {
+            for (let dx = 0; dx < pw; dx += 1) {
+                if (dy === ph - 1 && rng() < 0.4) continue;
+                c.over(px + dx, py + dy, dy === 0 ? SIDE : dx % 3 === 1 ? BEAM : PLANK_DARK);
+            }
+        }
+    }
+
+    // Rain streaks down from the eave, and damp patches near the ground.
+    for (let n = 4 + Math.floor(rng() * 3); n > 0; n -= 1) {
+        const x = 2 + Math.floor(rng() * (w - 4));
+        const start = roofEnd(x);
+        const length = 8 + Math.floor(rng() * 14);
+        for (let y = start; y < Math.min(h - 2, start + length); y += 1) c.darkenAt(x, y, 0.12);
+    }
+    for (let n = Math.floor(w / 18); n > 0; n -= 1) {
+        const cx = 3 + Math.floor(rng() * (w - 6));
+        const cy = h - 6 - Math.floor(rng() * 8);
+        const r = 2 + rng() * 3;
+        for (let y = Math.floor(cy - r); y <= cy + r; y += 1) for (let x = Math.floor(cx - r * 1.5); x <= cx + r * 1.5; x += 1) if (Math.hypot((x - cx) / 1.5, y - cy) + (rng() - 0.5) < r) c.darkenAt(x, y, 0.3);
+    }
+
+    // Cracks in the wall.
+    for (let n = 2 + Math.floor(rng() * 2); n > 0; n -= 1) {
+        const x = 3 + Math.floor(rng() * (w - 6));
+        fissure(c, rng, x, Math.round(h * (0.42 + rng() * 0.1)), 7 + Math.floor(rng() * 6));
+    }
+
+    // Moss creeping up from the foot, in patches, and creepers hanging from the eave.
+    let moss = 3;
+    for (let x = 1; x < w - 1; x += 1) {
+        moss = Math.max(0, Math.min(8, moss + Math.round((rng() * 2 - 1) * 1.4) + (rng() < 0.08 ? -3 : 0)));
+        for (let k = 0; k < moss; k += 1) c.over(x, h - 2 - k, MOSS[(x + k + (rng() < 0.3 ? 1 : 0)) % MOSS.length]);
+    }
+    for (let n = 2 + Math.floor(rng() * 2); n > 0; n -= 1) {
+        let x = 4 + Math.floor(rng() * (w - 8));
+        const length = 10 + Math.floor(rng() * 16);
+        for (let y = roofEnd(x); y < Math.min(h - 3, roofEnd(x) + length); y += 1) {
+            c.over(x, y, VINE[0]);
+            if (y % 4 === 0) {
+                c.over(x - 1, y, VINE[1]);
+                c.over(x + 1, y + 1, VINE[1]);
+            }
+            if (rng() < 0.25) x = inside(x + (rng() < 0.5 ? -1 : 1));
+        }
+    }
+
+    // Weeds standing along the ground.
+    for (let x = 2; x < w - 2; x += 2 + Math.floor(rng() * 4)) {
+        const blade = 2 + Math.floor(rng() * 4);
+        for (let k = 0; k < blade; k += 1) c.over(x + (k > 2 ? (rng() < 0.5 ? -1 : 1) : 0), h - 2 - k, WEED[(k + x) % WEED.length]);
+    }
+}
+
 /**
  * Returns the building's picture, damaged. `key` is the building's key, which seeds every choice, `raster` is the whole
  * building drawn undamaged and `rooms` are the rooms behind its walls. The bottom row of the picture is never cleared, so the building still stands on its ground line,
@@ -234,6 +325,10 @@ function ruin(c: Canvas, rng: () => number, breaks: Breaks, rooms: readonly Room
 export function damageRaster(raster: Raster, level: Exclude<BuildingDamage, "none">, key: string, rooms: readonly Room[]): Raster {
     const c = new Canvas(raster.width, raster.height, raster);
     const rng = seeded(`${level}|${key}`);
+    if (level === "dilapidated") {
+        dilapidated(c, rng);
+        return { width: raster.width, height: raster.height, colors: c.colors, px: c.px };
+    }
     const breaks: Breaks = { sources: [], opened: new Set() };
     if (level === "half") half(c, rng, breaks, rooms);
     else ruin(c, rng, breaks, rooms);

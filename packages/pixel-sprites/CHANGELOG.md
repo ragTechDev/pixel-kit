@@ -10,6 +10,11 @@ To draft the next entry from the commit history, run `pnpm changelog pixel-sprit
 
 <!-- next-release -->
 
+## [Unreleased]
+
+### Added
+- **`dilapidated` building damage.** `buildingDamage` is now `none`, `half`, `ruin` and `dilapidated`: a house left to rot rather than bombed. It keeps the building's whole outline and fades its colours, with slipped roof tiles, rain streaks, cracks, moss, creepers and weeds. It is the same every time for the same config. Code that lists `buildingDamage` will see the new value.
+
 ## [0.12.0] - 2026-11-27
 
 ### Breaking changes
