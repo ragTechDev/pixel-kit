@@ -1,6 +1,7 @@
 import { defineMap, mapDrawables, mapTileSize, objectInfo, produceLimits, randomAvatar, tileSeasons, walkCycle, TILE_SIZE, type AvatarConfig, type Box, type ObjectId, type PlacedObject, type Raster, type TileMap } from "@ragtechdev/pixel-sprites";
 import { drawRaster } from "@ragtechdev/pixel-sprites/canvas";
 import { createCamera, createCarry, createGame, createPopups, createMover, isOpen, overlaps, type Camera, type Direction, type Game, type Mover, type Scene } from "@ragtechdev/pixel-engine";
+import { createHerd, critterFeet, type Critter, type Herd } from "./herd";
 import { heroLook, places, start, type Npc, type Place, type PlaceId, type Spawn } from "./maps";
 import { avatarFrame, bittenObject, trimmedIcon, trimmedObject, type Trimmed } from "./sprites";
 import { drawMenu, menu, plateOf } from "./menu";
@@ -49,6 +50,8 @@ export interface Play {
     map(): TileMap;
     /** What the hero is holding (or picking up), if anything. */
     carrying(): ObjectId | undefined;
+    /** The animals in the pen of the place the hero is in, where they are now. */
+    critters(): readonly Critter[];
     /** The dish being chosen from the menu, as an index into `menu`, while the menu is open. */
     ordering(): number | undefined;
 }
@@ -101,6 +104,16 @@ export function createPlay(options: PlayOptions = { theme: "summer" }, view: Vie
     let chewing = 0;
     // Pictures that appear over a character for a moment: a comment when the hero speaks to them, a heart when the hero holds something for them.
     const popups = createPopups<Trimmed>();
+    // The animals of each place's pens, which keep wandering where they were.
+    const herds = new Map<PlaceId, Herd[]>();
+    const herdsOf = (place: Place) => {
+        let found = herds.get(place.id);
+        if (!found) {
+            found = (place.pens ?? []).map((pen) => createHerd(pen));
+            herds.set(place.id, found);
+        }
+        return found;
+    };
     const facing = (npc: Npc): Direction => turned.get(npc) ?? "down";
     let current: PlaceId = start.place;
     // The looks are this world's own, so a new random one changes nothing for another world made from the same maps.
@@ -123,7 +136,9 @@ export function createPlay(options: PlayOptions = { theme: "summer" }, view: Vie
         // A character fills its tile.
         const mapNow = () => maps.get(place.id) ?? place.map;
         const npcBoxes: Box[] = place.npcs.map((npc) => ({ x: npc.x * TILE_SIZE, y: npc.y * TILE_SIZE + (npc.dy ?? 0), width: TILE_SIZE, height: TILE_SIZE }));
-        const open = (box: Box) => isOpen(mapNow(), box, npcBoxes);
+        // The animals in the pens block the hero like a character does, by their feet.
+        const critters = () => herdsOf(place).flatMap((h) => h.critters);
+        const open = (box: Box) => isOpen(mapNow(), box, [...npcBoxes, ...critters().map(critterFeet)]);
         const speakToAhead = () => {
             const point = hero.ahead(12);
             const npc = place.npcs.find((n) => point.x >= n.x * TILE_SIZE && point.x < (n.x + 1) * TILE_SIZE && point.y >= n.y * TILE_SIZE && point.y < (n.y + 1) * TILE_SIZE);
@@ -138,6 +153,26 @@ export function createPlay(options: PlayOptions = { theme: "summer" }, view: Vie
                 popups.show(icon, box, icon, npc);
             }
             return npc !== undefined;
+        };
+        // The animal in front of the hero, with the herd it is in: a stride away is near enough to pet or feed.
+        const animalAhead = () => {
+            const points = [hero.ahead(4), hero.ahead(12)];
+            for (const herd of herdsOf(place)) {
+                const critter = herd.critters.find((c) => points.some((p) => p.x >= c.x && p.x < c.x + c.width && p.y >= c.y + c.height - 14 && p.y < c.y + c.height));
+                if (critter) return { herd, critter };
+            }
+            return undefined;
+        };
+        // Speaking to an animal pets it: it stops and turns to the hero, and a heart rises. Holding something it likes (a vegetable, a fruit, a
+        // plate of food) feeds it: the animal takes it. Anything else it turns away from, with a comment.
+        const treat = (id: ObjectId) => id.startsWith("veg_") || id.startsWith("fruit_") || (id.startsWith("plate_") && id !== "plate_empty");
+        const tendAnimal = (found: { herd: Herd; critter: Critter }) => {
+            const { herd, critter } = found;
+            const feed = carry.item && treat(carry.item.id);
+            herd.attend(critter, OPPOSITE[hero.facing], feed ? 2 : 1.2);
+            const icon = carry.item && !feed ? trimmedIcon("comment") : trimmedIcon("heart", "red");
+            if (feed) carry.drop();
+            popups.show(icon, () => ({ x: critter.x, y: critter.y - 2, width: critter.width, height: critter.height }), icon, critter);
         };
         // The cashier whose till is in front of the hero: speaking across the counter orders food.
         const tillAhead = () => {
@@ -234,7 +269,9 @@ export function createPlay(options: PlayOptions = { theme: "summer" }, view: Vie
                 if (input.wasPressed("a") && !carry.busy && chewing === 0 && !speakToAhead()) {
                     const cashier = tillAhead();
                     const target = pickableAhead();
-                    if (cashier && !carry.item) {
+                    const animal = animalAhead();
+                    if (animal) tendAnimal(animal);
+                    else if (cashier && !carry.item) {
                         turned.set(cashier, OPPOSITE[hero.facing]);
                         choosing = 0;
                     } else if (target && !carry.item) pickUp(target);
@@ -242,6 +279,7 @@ export function createPlay(options: PlayOptions = { theme: "summer" }, view: Vie
                 }
                 carry.update(dt);
                 popups.update(dt);
+                for (const herd of herdsOf(place)) herd.update(dt, [hero.feet]);
                 // The hero stands still while picking something up, or taking a bite. Holding B runs: the same walk, faster.
                 hero.step(dt, carry.busy || chewing > 0 ? null : input.heldDirection(), open, input.isDown("b") ? RUN : 1);
                 // Reaching a door is the moment to warp.
@@ -269,6 +307,7 @@ export function createPlay(options: PlayOptions = { theme: "summer" }, view: Vie
                 const stand = (raster: Raster, x: number, y: number) => (ctx: CanvasRenderingContext2D) => drawRaster(ctx, raster, x - camera.x, y - camera.y);
                 const things: { sortY: number; draw: (ctx: CanvasRenderingContext2D) => void }[] = [
                     ...drawables.standing.map((d) => ({ sortY: d.sortY, draw: stand(d.raster, d.x, d.y) })),
+                    ...herdsOf(place).flatMap((herd) => herd.critters.map((c) => ({ sortY: Math.round(c.y) + c.height, draw: stand(herd.frame(c), Math.round(c.x), Math.round(c.y)) }))),
                     ...place.npcs.map((npc) => {
                         const raster = avatarFrame(lookOf(npc), facing(npc));
                         return { sortY: (npc.y + 1) * TILE_SIZE + (npc.dy ?? 0), draw: stand(raster, npc.x * TILE_SIZE + centred(raster), npc.y * TILE_SIZE + (npc.dy ?? 0) - LIFT) };
@@ -315,7 +354,7 @@ export function createPlay(options: PlayOptions = { theme: "summer" }, view: Vie
     const game = createGame<CanvasRenderingContext2D>({
         scene: (g) => placeScene(g, places[start.place], start.spawn)
     });
-    return { game, hero, camera, options, view, place: () => current, facing, randomize, carrying: () => carry.item?.id, ordering: () => choosing, map: () => maps.get(current) ?? places[current].map };
+    return { game, hero, camera, options, view, place: () => current, facing, randomize, carrying: () => carry.item?.id, critters: () => herdsOf(places[current]).flatMap((h) => h.critters), ordering: () => choosing, map: () => maps.get(current) ?? places[current].map };
 }
 
 function mapPixels(place: Place) {

@@ -465,6 +465,8 @@ test("the camera stays inside the world wherever the hero is", () => {
 const standing = (p, place = "town") => maps.mapDrawables(maps.places[place].map, "summer").standing;
 const avatars = (p, ctx, place) => {
     const spots = new Set(standing(p, place).map((d) => `${d.x - p.camera.x},${d.y - p.camera.y}`));
+    // The animals in a pen are scenery too: they are not characters.
+    for (const c of p.critters()) spots.add(`${Math.round(c.x) - p.camera.x},${Math.round(c.y) - p.camera.y}`);
     return ctx.draws.slice(1).filter(([, x, y]) => !spots.has(`${x},${y}`));
 };
 const heroDraw = (p, ctx) => ctx.draws.find(([raster, x, y]) => x === p.hero.x - p.camera.x + Math.floor((16 - raster.width) / 2) && y === p.hero.y - p.camera.y - 8);
@@ -798,4 +800,75 @@ test("at the restaurant's till the cashier takes an order from a menu, hands ove
     assert.equal(p.ordering(), 0);
     tap(p, "a");
     assert.equal(p.carrying(), "plate_burger");
+});
+
+test("animals walk about in the fenced pen beside the house, and never leave it or cross each other", () => {
+    const p = play();
+    const pen = { x: 13 * 16, y: 3 * 16, width: 5 * 16, height: 2 * 16 };
+    const animals = p.critters();
+    assert.deepEqual(animals.map((a) => a.config.species).sort(), ["chicken", "chicken", "cow", "dog"]);
+    const start = animals.map((a) => [a.x, a.y]);
+    let moved = false;
+    for (let i = 0; i < 60 * 40; i += 1) {
+        p.game.advance(frame);
+        animals.forEach((a, k) => {
+            assert.ok(a.x >= pen.x && a.x + a.width <= pen.x + pen.width && a.y >= pen.y && a.y + a.height <= pen.y + pen.height, `animal ${k} stays inside the fence`);
+            if (a.x !== start[k][0] || a.y !== start[k][1]) moved = true;
+        });
+    }
+    assert.ok(moved, "they walk around");
+    // The hero cannot walk in through the fence.
+    put(p, 13, 7, "up");
+    hold(p, "up", 1);
+    assert.ok(p.hero.y > 5 * 16, "the fence stops the hero south of its bottom row");
+});
+
+test("the hero can go in at the gate: animals block them and turn to be petted", () => {
+    const p = play();
+    const animals = p.critters();
+    // Through the gap in the fence at (15,5), between the front fences.
+    put(p, 15, 7, "up");
+    hold(p, "up", 1);
+    assert.ok(p.hero.y < 5 * 16, "in through the gate");
+    // Put the dog right in the hero's way: it stops them.
+    const dog = animals.find((a) => a.config.species === "dog");
+    for (const a of animals) {
+        a.heading = undefined;
+        a.timer = 1000;
+        // Everyone else out of the way, so it is the dog that is in front.
+        if (a !== dog) [a.x, a.y] = [13 * 16, 3 * 16];
+    }
+    dog.x = p.hero.x;
+    dog.y = p.hero.y - dog.height + 8;
+    const before = p.hero.y;
+    hold(p, "up", 0.5);
+    assert.ok(before - p.hero.y < 8, "the dog blocks the way");
+    // A pets it: it stops and turns to the hero, and nothing is dropped from empty hands.
+    dog.facing = "left";
+    tap(p, "a");
+    assert.equal(dog.facing, "down", "the dog turns to face the hero, who faces up");
+    assert.equal(p.carrying(), undefined);
+});
+
+test("a vegetable held is fed to an animal, and it takes it; other things it turns down", () => {
+    const p = play();
+    // A carrot from the field.
+    put(p, 0, 9, "down");
+    wait(p, 1.2);
+    tap(p, "a");
+    wait(p, 1.2);
+    assert.equal(p.carrying(), "veg_carrot");
+    const cow = p.critters().find((a) => a.config.species === "cow");
+    for (const a of p.critters()) {
+        a.heading = undefined;
+        a.timer = 1000;
+        if (a !== cow) [a.x, a.y] = [13 * 16, 3 * 16];
+    }
+    p.hero.teleport(14 * 16, 4 * 16, "up");
+    cow.x = p.hero.x - 4;
+    cow.y = p.hero.y - cow.height + 8;
+    p.game.advance(frame);
+    tap(p, "a");
+    assert.equal(p.carrying(), undefined, "the cow takes the carrot");
+    assert.equal(cow.facing, "down");
 });

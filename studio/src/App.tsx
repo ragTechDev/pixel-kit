@@ -1,6 +1,7 @@
 import { useEffect, type CSSProperties } from "react";
 import { useHandheld, useHeight } from "./hooks";
 import { href, useRoute } from "./router";
+import { AnimalsPage } from "./pages/Animals";
 import { AvatarsPage } from "./pages/Avatars";
 import { BrowsePage } from "./pages/Browse";
 import { BuildingsPage } from "./pages/Buildings";
@@ -17,6 +18,7 @@ const library = [
     ["objects", "Objects"],
     ["buildings", "Buildings"],
     ["avatars", "Avatars"],
+    ["animals", "Animals"],
     ["worlds", "Worlds"]
 ] as const;
 
@@ -56,6 +58,7 @@ export default function App() {
             case "tiles": return <BrowsePage route={route} kind="tiles" />;
             case "objects": return <BrowsePage route={route} kind="objects" />;
             case "buildings": return <BuildingsPage route={route} />;
+            case "animals": return <AnimalsPage route={route} />;
             case "avatars": return <AvatarsPage route={route} />;
             case "worlds": return <WorldsPage route={route} />;
             case "play": return <PlayPage route={route} />;

@@ -19,6 +19,13 @@ const field: PlacedObject[] = [
     crop("carrot", 0, 12), crop("tomato", 1, 12, 3), crop("tomato", 2, 12), crop("corn", 4, 12, 2), crop("corn", 5, 12)
 ];
 
+// A pen for animals to the right of the house (tiles x 12 to 18, y 2 to 5), with 5 by 2 tiles of grass inside. The top and bottom are fence seen
+// from the front, the two ends are fence seen from its end (at an angle), a corner joins each pair, and the bottom has a gap at x 15 for a gate.
+const pen: [number, number][] = [];
+for (let x = 13; x <= 17; x += 1) pen.push([x, 2]);
+for (let x = 13; x <= 17; x += 1) if (x !== 15) pen.push([x, 5]);
+const penEnds: [number, number][] = [[12, 3], [12, 4], [18, 3], [18, 4]];
+
 // Terrain is one character per 2x2-tile block. Objects are placed in tile coordinates on top and shaded automatically.
 export const townMap = defineMap(townTileset, [
     "gggggggggg",
@@ -32,7 +39,12 @@ export const townMap = defineMap(townTileset, [
     "gggpwwwwwg"
 ], [
     ...at("tree", [17, 0], [19, 0], [16, 10]),
-    ...at("fence", [10, 6], [11, 6], [12, 6], [13, 6]),
+    ...at("fence", ...pen),
+    ...at("fence_side", ...penEnds),
+    ...at("fence_corner_nw", [12, 2]),
+    ...at("fence_corner_ne", [18, 2]),
+    ...at("fence_corner_sw", [12, 5]),
+    ...at("fence_corner_se", [18, 5]),
     ...at("flower", [2, 7], [18, 2]),
     ...orchard,
     ...field

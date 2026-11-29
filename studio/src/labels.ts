@@ -20,7 +20,7 @@ export function tileGroup(id: TileId): string {
 export const tileGroups = ["Terrain", "Pavement", "Roofs", "Walls", "Farmland", "Damaged"] as const;
 
 export const objectLabel: Record<ObjectId, string> = {
-    tree: "Tree", fruit_tree: "Fruit tree", fence: "Fence", door: "Door", window: "Window",
+    tree: "Tree", fruit_tree: "Fruit tree", fence: "Fence", fence_side: "Fence (side)", fence_corner_nw: "Fence corner (top left)", fence_corner_ne: "Fence corner (top right)", fence_corner_sw: "Fence corner (bottom left)", fence_corner_se: "Fence corner (bottom right)", door: "Door", window: "Window",
     counter: "Counter", bookshelf: "Bookshelf", rug: "Rug", flower: "Flowers",
     table: "Table", chair: "Chair", stove: "Stove", sink: "Sink", fridge: "Fridge", cash_register: "Cash register", grocery_shelf: "Grocery shelf", produce_crate: "Produce crate", chalkboard: "Chalkboard",
     crop_carrot: "Carrot plant", crop_radish: "Radish plant", crop_turnip: "Turnip plant", crop_beet: "Beet plant", crop_cabbage: "Cabbage plant", crop_pumpkin: "Pumpkin plant", crop_tomato: "Tomato plant", crop_corn: "Corn plant",

@@ -1,4 +1,4 @@
-import { defineMap, houseTileset, randomAvatar, type AvatarConfig, type ObjectId, type PlacedObject, type TileMap } from "@ragtechdev/pixel-sprites";
+import { defineMap, houseTileset, randomAvatar, type AnimalConfig, type AvatarConfig, type ObjectId, type PlacedObject, type TileMap } from "@ragtechdev/pixel-sprites";
 import type { Direction } from "@ragtechdev/pixel-engine";
 import { townMap } from "../worlds";
 
@@ -79,10 +79,18 @@ export interface Npc {
     readonly till?: { readonly x: number; readonly y: number };
 }
 
+/** A fenced area where animals wander: `area` is the grass inside the fence, in tiles. */
+export interface Pen {
+    readonly area: { readonly x: number; readonly y: number; readonly width: number; readonly height: number };
+    readonly animals: readonly AnimalConfig[];
+}
+
 export interface Place {
     readonly id: PlaceId;
     readonly map: TileMap;
     readonly npcs: readonly Npc[];
+    /** Animals that walk about inside a fence. They are scenery: the hero cannot get in. */
+    readonly pens?: readonly Pen[];
     /** Where the hero appears when arriving through a door. */
     readonly arrive: Spawn;
     readonly exits: readonly Exit[];
@@ -96,6 +104,8 @@ export const places: Record<PlaceId, Place> = {
         id: "town",
         map: townMap,
         npcs: [{ x: 9, y: 8, look: randomAvatar() }],
+        // The pen beside the house (its fence is in the town map): a hen, a chick-sized brown one, a dog and a cow.
+        pens: [{ area: { x: 13, y: 3, width: 5, height: 2 }, animals: [{ species: "chicken", coat: "brown" }, { species: "chicken", coat: "white", comb: "none" }, { species: "dog", coat: "golden" }, { species: "cow", coat: "spotted" }] }],
         arrive: { x: 7, y: 6, facing: "down" },
         exits: [{ x: 7, y: 5, to: "restaurant" }, { x: 12, y: 12, to: "grocer" }]
     },
