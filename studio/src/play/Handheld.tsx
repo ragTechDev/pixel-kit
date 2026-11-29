@@ -142,9 +142,10 @@ export function ConsoleDeck({ input }: { input: Input }) {
 /**
  * The world as a handheld console, for a phone: the screen in a bezel, a cross pad under the left thumb, A and B under
  * the right, and START in the middle. Held upright the screen is on top; on its side the pad and buttons move to the
- * sides. The picture stays at a whole-number zoom, so every game pixel is the same size.
+ * sides. The picture stays at a whole-number zoom, so every game pixel is the same size. With `overlay` (held on its side,
+ * with `span` as the zoom) the screen fills the whole window and the controls are drawn transparent on top of it.
  */
-export function Handheld({ play, exitHref, span }: { play: Play; exitHref: string; span?: number }) {
+export function Handheld({ play, exitHref, span, overlay }: { play: Play; exitHref: string; span?: number; overlay?: boolean }) {
     const { width, height } = useViewport();
     const landscape = useMediaQuery("(orientation: landscape)");
     const { view } = play;
@@ -156,6 +157,21 @@ export function Handheld({ play, exitHref, span }: { play: Play; exitHref: strin
     // With `span` (the zoom) the screen fills the width edge to edge and the view was sized to match, so use that zoom as it is.
     const scale = span ?? Math.max(1, Math.min(3, fit));
     const input = play.game.input;
+    if (overlay) {
+        return (
+            <div className="gb gb-over">
+                <div className="gb-over-screen">
+                    <PlayCanvas play={play} scale={scale} pad={false} fill />
+                </div>
+                <div className="gb-top">
+                    <a className="gb-exit" href={exitHref}>◂ Exit</a>
+                </div>
+                <div className="gb-over-controls">
+                    <Controls input={input} />
+                </div>
+            </div>
+        );
+    }
     return (
         <div className="gb">
             <div className="gb-top">

@@ -4,7 +4,7 @@ import gameSource from "../play/game.ts?raw";
 import { createPlay, DESKTOP_VIEW, HANDHELD_VIEW, type Play } from "../play/game";
 import { Handheld } from "../play/Handheld";
 import { PlayCanvas } from "../play/PlayCanvas";
-import { useHandheld, useMediaQuery, useWidth } from "../hooks";
+import { useHandheld, useMediaQuery, useViewport, useWidth } from "../hooks";
 import { href, setQuery, themeOf, type Route } from "../router";
 import { Chips, CodeBlock } from "../ui";
 
@@ -51,8 +51,11 @@ export function PlayPage({ route }: { route: Route }) {
     const [wrap, measured] = useWidth<HTMLDivElement>();
     const width = measured || document.documentElement.clientWidth;
     const span = handheld && upright;
-    const scale = width <= 480 ? 2 : 3;
-    const view = span ? { width: Math.min(Math.floor(width / scale), DESKTOP_VIEW.width), height: HANDHELD_VIEW.height } : handheld ? HANDHELD_VIEW : DESKTOP_VIEW;
+    // On its side the screen fills the window (a whole number of 16 px steps tall, so the browser's bars sliding away do not restart the world) and the controls sit over it.
+    const overlay = handheld && !upright;
+    const { height } = useViewport();
+    const scale = overlay || width <= 480 ? 2 : 3;
+    const view = overlay ? { width: Math.max(HANDHELD_VIEW.width, Math.floor(width / scale)), height: Math.max(HANDHELD_VIEW.height, Math.floor(height / scale / 16) * 16) } : span ? { width: Math.min(Math.floor(width / scale), DESKTOP_VIEW.width), height: HANDHELD_VIEW.height } : handheld ? HANDHELD_VIEW : DESKTOP_VIEW;
     // Changing the view starts the world again.
     const play = useMemo(
         () => createPlay(
@@ -75,7 +78,7 @@ export function PlayPage({ route }: { route: Route }) {
     if (handheld) {
         return (
             <div className="stack" style={{ gap: 0 }} ref={wrap}>
-                <Handheld play={play} exitHref={href([], route)} span={span ? scale : undefined} />
+                <Handheld play={play} exitHref={href([], route)} span={span || overlay ? scale : undefined} overlay={overlay} />
                 <div className="gb-about">
                     <section className="panel stack"><Actions play={play} route={route} /></section>
                     <About />
