@@ -9,6 +9,23 @@ const DEAD_ZONE = 0.12;
 
 const glyph: Record<Direction, string> = { up: "▲", down: "▼", left: "◀", right: "▶" };
 
+/** Takes the whole screen, or gives it back. Left out where the browser has no fullscreen (an iPhone's). */
+function FullscreenButton() {
+    const [full, setFull] = useState(() => !!document.fullscreenElement);
+    useEffect(() => {
+        const change = () => setFull(!!document.fullscreenElement);
+        document.addEventListener("fullscreenchange", change);
+        return () => document.removeEventListener("fullscreenchange", change);
+    }, []);
+    if (!document.documentElement.requestFullscreen) return null;
+    const toggle = () => void (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {});
+    return (
+        <button type="button" className="gb-exit" aria-pressed={full} onClick={toggle}>
+            {full ? "Exit full screen" : "Full screen"}
+        </button>
+    );
+}
+
 /** One four-way pad. A thumb can slide from arm to arm without lifting, as on a handheld. */
 function Cross({ input }: { input: Input }) {
     const box = useRef<HTMLDivElement>(null);
@@ -165,6 +182,7 @@ export function Handheld({ play, exitHref, span, overlay }: { play: Play; exitHr
                 </div>
                 <div className="gb-top">
                     <a className="gb-exit" href={exitHref}>◂ Exit</a>
+                    <FullscreenButton />
                 </div>
                 <div className="gb-over-controls">
                     <Controls input={input} />
@@ -176,6 +194,7 @@ export function Handheld({ play, exitHref, span, overlay }: { play: Play; exitHr
         <div className="gb">
             <div className="gb-top">
                 <a className="gb-exit" href={exitHref}>◂ Exit</a>
+                    <FullscreenButton />
             </div>
             <div className={`gb-bezel${span ? " gb-span" : ""}`}>
                 <span className="gb-led" aria-hidden />
