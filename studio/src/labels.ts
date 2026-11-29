@@ -25,15 +25,17 @@ export const objectLabel: Record<ObjectId, string> = {
     table: "Table", chair: "Chair", stove: "Stove", sink: "Sink", fridge: "Fridge", cash_register: "Cash register", grocery_shelf: "Grocery shelf", produce_crate: "Produce crate", chalkboard: "Chalkboard",
     crop_carrot: "Carrot plant", crop_radish: "Radish plant", crop_turnip: "Turnip plant", crop_beet: "Beet plant", crop_cabbage: "Cabbage plant", crop_pumpkin: "Pumpkin plant", crop_tomato: "Tomato plant", crop_corn: "Corn plant",
     veg_carrot: "Carrot", veg_radish: "Radish", veg_turnip: "Turnip", veg_beet: "Beet", veg_cabbage: "Cabbage", veg_pumpkin: "Pumpkin", veg_tomato: "Tomato", veg_corn: "Corn",
-    fruit_apple: "Apple", fruit_cherry: "Cherries", fruit_peach: "Peach", fruit_pear: "Pear", fruit_orange: "Orange", fruit_lemon: "Lemon", fruit_olive: "Olive"
+    fruit_apple: "Apple", fruit_cherry: "Cherries", fruit_peach: "Peach", fruit_pear: "Pear", fruit_orange: "Orange", fruit_lemon: "Lemon", fruit_olive: "Olive",
+    plate_burger: "Burger", plate_pizza: "Pizza", plate_noodles: "Noodles", plate_salad: "Salad", plate_cake: "Cake", plate_empty: "Empty plate"
 };
 /** The objects library is grouped by what an object is for, not by how it is drawn. */
-export const objectGroups = ["home", "plants", "crops", "produce"] as const;
+export const objectGroups = ["home", "plants", "crops", "produce", "meals"] as const;
 export type ObjectGroup = (typeof objectGroups)[number];
-const objectGroupLabels: Record<ObjectGroup, string> = { home: "Home & town", plants: "Trees & flowers", crops: "Crops in a field", produce: "Picked produce" };
+const objectGroupLabels: Record<ObjectGroup, string> = { home: "Home & town", plants: "Trees & flowers", crops: "Crops in a field", produce: "Picked produce", meals: "Plates of food" };
 export const objectGroupLabel = (g: string) => objectGroupLabels[g as ObjectGroup] ?? g;
 export function objectGroup(id: ObjectId): ObjectGroup {
     if (id.startsWith("crop_")) return "crops";
+    if (id.startsWith("plate_")) return "meals";
     if (id.startsWith("veg_") || (id.startsWith("fruit_") && id !== "fruit_tree")) return "produce";
     if (id === "tree" || id === "fruit_tree" || id === "flower") return "plants";
     return "home";

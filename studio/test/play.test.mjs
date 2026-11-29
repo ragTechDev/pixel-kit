@@ -751,3 +751,51 @@ test("a room's walls: thin at the sides, a little thicker along the front, and a
     holdThroughDoor(p, "down");
     assert.equal(p.place(), "town");
 });
+
+test("at the restaurant's till the cashier takes an order from a menu, hands over the plate, and it can be eaten", () => {
+    const p = play();
+    put(p, 7, 6, "up");
+    holdThroughDoor(p, "up");
+    assert.equal(p.place(), "restaurant");
+    // Standing in front of the till, facing it, with the cashier behind.
+    put(p, 10, 5, "up");
+    hold(p, "up", 1);
+    assert.equal(p.ordering(), undefined);
+    tap(p, "a");
+    assert.equal(p.ordering(), 0, "A at the till opens the menu");
+    // The world waits behind the menu: walking does nothing.
+    const before = [p.hero.x, p.hero.y];
+    hold(p, "left", 0.3);
+    assert.deepEqual([p.hero.x, p.hero.y], before);
+    // B backs out, and nothing is ordered.
+    tap(p, "b");
+    assert.equal(p.ordering(), undefined);
+    assert.equal(p.carrying(), undefined);
+    // Up and down choose (and wrap), A orders.
+    tap(p, "a");
+    tap(p, "up");
+    assert.equal(p.ordering(), 4, "up from the first dish wraps to the last");
+    tap(p, "down");
+    tap(p, "down");
+    assert.equal(p.ordering(), 1);
+    tap(p, "a");
+    assert.equal(p.ordering(), undefined);
+    assert.equal(p.carrying(), "plate_pizza", "the second dish on the menu is handed over");
+    wait(p, 1.2);
+    // Holding food, A at the till does not order again: it eats. Two bites, then an empty plate.
+    tap(p, "a");
+    assert.equal(p.ordering(), undefined);
+    assert.equal(p.carrying(), "plate_pizza", "one bite and there is still pizza");
+    wait(p, 0.5);
+    tap(p, "a");
+    assert.equal(p.carrying(), "plate_empty", "the second bite finishes it");
+    wait(p, 0.5);
+    // The empty plate is put down, and then another can be ordered.
+    tap(p, "a");
+    assert.equal(p.carrying(), undefined, "an empty plate is not food, so A puts it down");
+    // Eating anywhere: not just at the till.
+    tap(p, "a");
+    assert.equal(p.ordering(), 0);
+    tap(p, "a");
+    assert.equal(p.carrying(), "plate_burger");
+});

@@ -20,9 +20,9 @@ export const restaurantMap = defineMap(houseTileset, [
     ...at("stove", [4, 2], [6, 2]),
     ...at("sink", [5, 2]),
     ...at("counter", [8, 2]),
-    // The pass between the kitchen and the dining room, with the till at the end. The kitchen is open at the right.
+    // The pass between the kitchen and the dining room, with the till at the end and a gap before it to step through. The kitchen is open at the right.
     ...at("counter", [1, 4], [3, 4], [5, 4], [7, 4]),
-    ...at("cash_register", [9, 4]),
+    ...at("cash_register", [10, 4]),
     // Four tables, each with a chair at either end.
     ...at("table", [2, 6], [11, 6], [2, 8], [11, 8]),
     ...at("chair", [1, 6], [4, 6], [10, 6], [13, 6], [1, 8], [4, 8], [10, 8], [13, 8]),
@@ -73,6 +73,8 @@ export interface Npc {
     readonly x: number;
     readonly y: number;
     readonly look: AvatarConfig;
+    /** The tile of the cash register this character serves from, if they take orders: speak to them across it. */
+    readonly till?: { readonly x: number; readonly y: number };
 }
 
 export interface Place {
@@ -98,8 +100,8 @@ export const places: Record<PlaceId, Place> = {
     restaurant: {
         id: "restaurant",
         map: restaurantMap,
-        // The cook at the stoves, and a waiter in the dining room.
-        npcs: [{ x: 3, y: 3, look: randomAvatar() }, { x: 8, y: 5, look: randomAvatar() }],
+        // The cook at the stoves, a waiter in the dining room, and the cashier behind the till, who takes orders.
+        npcs: [{ x: 3, y: 3, look: randomAvatar() }, { x: 8, y: 5, look: randomAvatar() }, { x: 10, y: 3, look: randomAvatar(), till: { x: 10, y: 4 } }],
         arrive: { x: 7, y: 10, facing: "up" },
         // The gap in the near wall, two tiles wide.
         exits: [{ x: 6, y: 11, to: "town" }, { x: 7, y: 11, to: "town" }]

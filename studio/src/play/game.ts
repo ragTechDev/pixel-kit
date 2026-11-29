@@ -2,7 +2,8 @@ import { defineMap, mapDrawables, mapTileSize, objectInfo, produceLimits, random
 import { drawRaster } from "@ragtechdev/pixel-sprites/canvas";
 import { createCamera, createCarry, createGame, createPopups, createMover, isOpen, overlaps, type Camera, type Direction, type Game, type Mover, type Scene } from "@ragtechdev/pixel-engine";
 import { heroLook, places, start, type Npc, type Place, type PlaceId, type Spawn } from "./maps";
-import { avatarFrame, trimmedIcon, trimmedObject, type Trimmed } from "./sprites";
+import { avatarFrame, bittenObject, trimmedIcon, trimmedObject, type Trimmed } from "./sprites";
+import { drawMenu, menu, plateOf } from "./menu";
 
 export interface View {
     readonly width: number;
@@ -48,7 +49,18 @@ export interface Play {
     map(): TileMap;
     /** What the hero is holding (or picking up), if anything. */
     carrying(): ObjectId | undefined;
+    /** The dish being chosen from the menu, as an index into `menu`, while the menu is open. */
+    ordering(): number | undefined;
 }
+
+/** What the hero holds. A plate of food is eaten in two bites, so it remembers how many are gone. */
+interface Held {
+    id: ObjectId;
+    bites: number;
+}
+
+/** Seconds the hero is busy with one bite. */
+const BITE = 0.4;
 
 /**
  * What a crop or a tree gives when it is picked, and what is left in its place. A tree or a bush (tomato, corn) carries a count of fruit and gives
@@ -82,7 +94,11 @@ export function createPlay(options: PlayOptions = { theme: "summer" }, view: Vie
     const turned = new Map<Npc, Direction>();
     // What has been picked is gone from the map, so each place keeps its own map as it is now.
     const maps = new Map<PlaceId, TileMap>();
-    const carry = createCarry<ObjectId>();
+    const carry = createCarry<Held>();
+    // The menu is open while this is a number (the dish chosen); the hero stands still, and the world waits.
+    let choosing: number | undefined;
+    // Seconds left of a bite.
+    let chewing = 0;
     // Pictures that appear over a character for a moment: a comment when the hero speaks to them, a heart when the hero holds something for them.
     const popups = createPopups<Trimmed>();
     const facing = (npc: Npc): Direction => turned.get(npc) ?? "down";
@@ -123,6 +139,11 @@ export function createPlay(options: PlayOptions = { theme: "summer" }, view: Vie
             }
             return npc !== undefined;
         };
+        // The cashier whose till is in front of the hero: speaking across the counter orders food.
+        const tillAhead = () => {
+            const points = [hero.ahead(4), hero.ahead(12)];
+            return place.npcs.find((n) => n.till && points.some((p) => Math.floor(p.x / TILE_SIZE) === n.till!.x && Math.floor(p.y / TILE_SIZE) === n.till!.y));
+        };
         // The crop or tree in front of the hero that has something to pick, with the tile it covers.
         // Right up against a plant is a few pixels from its tile's edge, and from further back it is a stride away: look at both.
         const pickableAhead = () => {
@@ -141,6 +162,31 @@ export function createPlay(options: PlayOptions = { theme: "summer" }, view: Vie
             const raster = avatarFrame(heroLookNow, hero.facing);
             return { raster, x: hero.x + Math.floor((TILE_SIZE - raster.width) / 2), y: hero.y - LIFT };
         };
+        // The hero is handed the dish at the till: it comes up from the counter into their hands.
+        const order = (cashier: Npc, index: number) => {
+            const dish = plateOf(menu[index].dish);
+            const { width, height } = trimmedObject(dish);
+            const box = heroBox();
+            const till = cashier.till!;
+            if (carry.pickUp({ id: dish, bites: 0 }, { x: Math.round((till.x + 0.5) * TILE_SIZE - width / 2 - box.x), y: Math.round((till.y + 0.4) * TILE_SIZE - height / 2 - box.y) })) {
+                // The money goes over the hero's head as the plate comes up.
+                const money = trimmedIcon("money");
+                popups.show(money, () => ({ x: hero.x, y: hero.y - LIFT, width: TILE_SIZE, height: box.raster.height }), money);
+            }
+        };
+        // One bite of the food held: a bite out of it, then nothing left but the plate.
+        const eat = () => {
+            const held = carry.item;
+            if (!held || carry.busy || held.id === "plate_empty" || !held.id.startsWith("plate_")) return false;
+            held.bites += 1;
+            chewing = BITE;
+            if (held.bites >= 2) {
+                held.id = "plate_empty";
+                const yum = trimmedIcon("heart", "red");
+                popups.show(yum, () => ({ x: hero.x, y: hero.y - LIFT, width: TILE_SIZE, height: heroBox().raster.height }), yum, hero);
+            }
+            return true;
+        };
         const pickUp = (o: PlacedObject) => {
             const found = harvest(o)!;
             const { width, height } = trimmedObject(found.item);
@@ -149,7 +195,7 @@ export function createPlay(options: PlayOptions = { theme: "summer" }, view: Vie
             const centreX = (o.x + info.width / 2) * TILE_SIZE;
             const centreY = o.id === "fruit_tree" ? (o.y + 1) * TILE_SIZE - 4 : (o.y + info.height / 2) * TILE_SIZE;
             const box = heroBox();
-            if (!carry.pickUp(found.item, { x: Math.round(centreX - width / 2 - box.x), y: Math.round(centreY - height / 2 - box.y) })) return;
+            if (!carry.pickUp({ id: found.item, bites: 0 }, { x: Math.round(centreX - width / 2 - box.x), y: Math.round(centreY - height / 2 - box.y) })) return;
             const map = mapNow();
             maps.set(place.id, defineMap(map.tileset, map.rows, found.left ? map.objects.map((x) => (x === o ? found.left! : x)) : map.objects.filter((x) => x !== o), map.buildings));
         };
@@ -159,6 +205,7 @@ export function createPlay(options: PlayOptions = { theme: "summer" }, view: Vie
             enter() {
                 current = place.id;
                 popups.clear();
+                choosing = undefined;
                 hero.teleport(spawn.x * TILE_SIZE, spawn.y * TILE_SIZE, spawn.facing);
                 camera.setBounds(mapPixels(place));
                 camera.follow(hero.x + TILE_SIZE / 2, hero.y + TILE_SIZE / 2);
@@ -167,16 +214,36 @@ export function createPlay(options: PlayOptions = { theme: "summer" }, view: Vie
                 const input = game.input;
                 fade = Math.max(0, fade - dt);
                 if (input.wasPressed("start")) nextSeason();
-                // A speaks to the character in front, else picks what is in front (a crop or a tree's fruit), else puts down what is held.
-                if (input.wasPressed("a") && !carry.busy && !speakToAhead()) {
+                chewing = Math.max(0, chewing - dt);
+                if (choosing !== undefined) {
+                    // The menu: up and down choose, A orders, B goes back. The world waits behind it.
+                    if (input.wasPressed("up")) choosing = (choosing + menu.length - 1) % menu.length;
+                    if (input.wasPressed("down")) choosing = (choosing + 1) % menu.length;
+                    if (input.wasPressed("b")) choosing = undefined;
+                    else if (input.wasPressed("a")) {
+                        const cashier = tillAhead();
+                        if (cashier) order(cashier, choosing);
+                        choosing = undefined;
+                    }
+                    carry.update(dt);
+                    popups.update(dt);
+                    return;
+                }
+                // A speaks to the character in front, else orders at a till, else picks what is in front (a crop or a tree's fruit), else eats what is
+                // held (a plate of food), else puts down what is held.
+                if (input.wasPressed("a") && !carry.busy && chewing === 0 && !speakToAhead()) {
+                    const cashier = tillAhead();
                     const target = pickableAhead();
-                    if (target && !carry.item) pickUp(target);
-                    else if (!target) carry.drop();
+                    if (cashier && !carry.item) {
+                        turned.set(cashier, OPPOSITE[hero.facing]);
+                        choosing = 0;
+                    } else if (target && !carry.item) pickUp(target);
+                    else if (!target && !eat()) carry.drop();
                 }
                 carry.update(dt);
                 popups.update(dt);
-                // The hero stands still while picking something up. Holding B runs: the same walk, faster.
-                hero.step(dt, carry.busy ? null : input.heldDirection(), open, input.isDown("b") ? RUN : 1);
+                // The hero stands still while picking something up, or taking a bite. Holding B runs: the same walk, faster.
+                hero.step(dt, carry.busy || chewing > 0 ? null : input.heldDirection(), open, input.isDown("b") ? RUN : 1);
                 // Reaching a door is the moment to warp.
                 const exit = doorUnderfoot();
                 if (exit) {
@@ -211,7 +278,7 @@ export function createPlay(options: PlayOptions = { theme: "summer" }, view: Vie
                         const x = hero.x + centred(raster);
                         const y = hero.y - LIFT;
                         // What the hero carries, in the avatar's own pixels: it is drawn behind the avatar when the avatar has its back turned.
-                        const held = carry.item && trimmedObject(carry.item, options.theme);
+                        const held = carry.item && (carry.item.bites === 1 ? bittenObject(carry.item.id, options.theme) : trimmedObject(carry.item.id, options.theme));
                         const pose = held ? carry.pose(raster, held, hero.facing) : undefined;
                         const item = held && pose ? stand(held.raster, x + pose.x - held.left, y + pose.y - held.top) : undefined;
                         const avatar = stand(raster, x, y + (pose?.crouch ?? 0));
@@ -235,6 +302,8 @@ export function createPlay(options: PlayOptions = { theme: "summer" }, view: Vie
                 }
                 ctx.globalAlpha = 1;
 
+                if (choosing !== undefined) drawMenu(ctx, view.width, view.height, choosing);
+
                 if (fade > 0) {
                     ctx.fillStyle = `rgba(0, 0, 0, ${fade / FADE})`;
                     ctx.fillRect(0, 0, view.width, view.height);
@@ -246,7 +315,7 @@ export function createPlay(options: PlayOptions = { theme: "summer" }, view: Vie
     const game = createGame<CanvasRenderingContext2D>({
         scene: (g) => placeScene(g, places[start.place], start.spawn)
     });
-    return { game, hero, camera, options, view, place: () => current, facing, randomize, carrying: () => carry.item, map: () => maps.get(current) ?? places[current].map };
+    return { game, hero, camera, options, view, place: () => current, facing, randomize, carrying: () => carry.item?.id, ordering: () => choosing, map: () => maps.get(current) ?? places[current].map };
 }
 
 function mapPixels(place: Place) {
