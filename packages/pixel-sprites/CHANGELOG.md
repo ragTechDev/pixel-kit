@@ -10,9 +10,13 @@ To draft the next entry from the commit history, run `pnpm changelog pixel-sprit
 
 <!-- next-release -->
 
-## [Unreleased]
+## [0.13.0] - 2026-11-29
 
 ### Added
+- **Animals.** A new category that mirrors avatars: `buildAnimal(config)`, `animalKey`, `resolveAnimalConfig`, `defaultAnimalConfig`, `randomAnimal(species?, seed?)` and a React `<Animal />`. `animalSpecies` is `chicken`, `cow` and `dog`, each with its own coats (`animalCoatsFor`) and choices (a chicken's `comb`, a dog's `ears`, a cow's `horns`), drawn from the front, the side and the back with the avatar `legPose` and `walkCycle`. Every picture of a species is the same size (`animalSize`), and facing left is facing right flipped. Colours are fixed (`animalCoats`, `animalInk`).
+- **Plates of food.** `plate_burger`, `plate_pizza`, `plate_noodles`, `plate_salad`, `plate_cake` and `plate_empty` (`dishes`, `plateIds`): 1×1 ground objects to carry, hand over or eat.
+- **A `money` icon**, a gold coin, in a new `finance` category.
+- **Fence pieces for a pen.** `fence_side` is a fence seen from its end, and `fence_corner_nw`, `_ne`, `_sw` and `_se` join the sides to the front rails. They block the whole tile (each sets its own `foot`).
 - **`dilapidated` building damage.** `buildingDamage` is now `none`, `half`, `ruin` and `dilapidated`: a house left to rot rather than bombed. It keeps the building's whole outline and fades its colours, with slipped roof tiles, rain streaks, cracks, moss, creepers and weeds. It is the same every time for the same config. Code that lists `buildingDamage` will see the new value.
 
 ## [0.12.0] - 2026-11-27
