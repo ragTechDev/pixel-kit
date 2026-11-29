@@ -108,7 +108,7 @@ export function TentBuilder({ route }: { route: Route }) {
             <div className="creator">
                 <div className="stage-col">
                     <div className="tools" style={{ marginBottom: 0 }}>
-                        <Chips label="War damage" value={look.damage === "none" ? undefined : look.damage} options={tentDamage.filter((d) => d !== "none")} nativeLabel="None"
+                        <Chips label="Condition" value={look.damage === "none" ? undefined : look.damage} options={tentDamage.filter((d) => d !== "none")} nativeLabel="None"
                             onPick={(d) => choose("damage", d ?? "none")} />
                     </div>
                     <section className="panel stage-card" aria-label="Your tent">

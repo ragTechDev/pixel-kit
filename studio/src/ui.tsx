@@ -170,11 +170,11 @@ export function VariantBar({ route, themes = false, idle = false, damage = false
                     onPick={(i) => setQuery(route, { idle: i ? "1" : undefined })} />
             )}
             {damage && (
-                <Chips label="War damage" value={hurt} options={["half", "ruin"] as const} nativeLabel="None"
+                <Chips label="Condition" value={hurt} options={["half", "ruin"] as const} nativeLabel="None"
                     onPick={(d) => setQuery(route, { damage: d })} />
             )}
             {themes && (
-                <Chips label="Season" value={theme} options={tileThemes} show={(t) => (t === "ash" ? "wartorn" : t)} nativeLabel={false}
+                <Chips label="Season" value={theme} options={tileThemes} nativeLabel={false}
                     onPick={(t) => t && setQuery(route, { theme: t === defaultTileTheme ? undefined : t })} />
             )}
         </>

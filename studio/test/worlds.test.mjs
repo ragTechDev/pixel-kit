@@ -29,7 +29,7 @@ before(async () => {
     worlds = lib.worlds;
 });
 
-test("every sample map builds in every palette, wartorn included", () => {
+test("every sample map builds in every palette, ash included", () => {
     assert.deepEqual(Object.keys(worlds), ["Town", "House", "Street", "Ruins"]);
     for (const [name, map] of Object.entries(worlds)) {
         for (const theme of lib.tileThemes) {

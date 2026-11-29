@@ -78,7 +78,7 @@ export const streetMap = defineMap(townTileset, [
 ]);
 
 // A street after a war: scorched ground and rubble, a cracked road and pavement, buildings that are half or all gone, and burnt trees.
-// Show it in the wartorn season. Each building stands with its foot on the row above the pavement.
+// Show it in the ash palette. Each building stands with its foot on the row above the pavement.
 const hurt = (id: ObjectId, damage: ObjectDamage, ...spots: [number, number][]): PlacedObject[] => spots.map(([x, y]) => ({ id, x, y, damage }));
 const onStreet = (config: BuildingConfig, x: number) => ({ config, x, y: 10 - buildingBox(config).height });
 
