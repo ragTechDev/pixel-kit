@@ -55,6 +55,7 @@ import type { ObjectId } from "../types";
 import type { TileTheme } from "../tiles/palettes";
 import type { ObjectRampId } from "./ramps";
 import { fruitItemParts, fruitTreeParts } from "./fruitTree";
+import { plateItemParts } from "./plates";
 import { cropParts, vegItemParts } from "./vegetables";
 
 /**
@@ -84,6 +85,8 @@ export const objectParts: Record<ObjectId, readonly ObjectPart[]> = {
     fruit_tree: fruitTreeParts(),
     // 1×1 tile, sits on the ground. Picked fruit.
     ...fruitItemParts,
+    // 1×1 tile, sits on the ground. A plate of food, or an empty one. See plates.ts.
+    ...plateItemParts,
     // Vegetables: growing in a field (1×1, and corn 1×2) and picked (1×1). See vegetables.ts.
     ...cropParts,
     ...vegItemParts,

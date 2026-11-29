@@ -5,13 +5,14 @@ import { SLOT, rampSlots, shadeMask, type Sprite } from "../../core/sprite";
 import { rasterLayer } from "../damageTools";
 import { TILE_SIZE } from "../size";
 import { defaultTileTheme, resolveTheme, type TileTheme } from "../tiles/palettes";
-import type { CropId, FruitId, ObjectId, VegId } from "../types";
+import type { CropId, FruitId, ObjectId, PlateId, VegId } from "../types";
 import { damageObjectRaster, objectDamage, type ObjectDamage } from "./damage";
 import { objectParts, type ObjectPart } from "./objectParts";
 
 export { objectDamage, type ObjectDamage };
 import { objectRamps, type ObjectRampId } from "./ramps";
 import { bushCount, cropFieldParts, cropIds, isBushCrop, maxProduce, vegIds } from "./vegetables";
+import { plateIds } from "./plates";
 import { fruitIds, maxFruit, fruitTreeParts, resolveFruitTree, type FruitTreeOptions } from "./fruitTree";
 
 /** How many pixels at the bottom of what is drawn block movement, for every standing object that does not set its own `foot`. */
@@ -46,6 +47,7 @@ export const objectInfo: Record<ObjectId, ObjectInfo> = {
     // between two plants. Corn is two tiles tall and its stalk blocks at the bottom tile.
     ...(Object.fromEntries(cropIds.map((id) => [id, id === "crop_corn" ? { width: 1, height: 2, layer: "standing", footprint: [".", "#"] } : { width: 1, height: 1, layer: "standing", footprint: ["#"] }])) as unknown as Record<CropId, ObjectInfo>),
     ...(Object.fromEntries(vegIds.map((id) => [id, { width: 1, height: 1, layer: "ground", footprint: ["."] }])) as unknown as Record<VegId, ObjectInfo>),
+    ...(Object.fromEntries(plateIds.map((id) => [id, { width: 1, height: 1, layer: "ground", footprint: ["."] }])) as unknown as Record<PlateId, ObjectInfo>),
     fence: { width: 1, height: 1, layer: "standing", footprint: ["#"] },
     door: { width: 1, height: 1, layer: "standing", footprint: ["."], door: true },
     window: { width: 1, height: 1, layer: "standing", footprint: ["#"] },

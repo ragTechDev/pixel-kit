@@ -9,7 +9,7 @@ test("the icon set has the like, comment and message icons", () => {
         [...iconIds].sort(),
         [
             "basket", "bird_letter", "bird_perch", "bookmark", "cog", "comment", "copy", "cottage", "cottage_row", "dice", "envelope",
-            "heart", "heart_empty", "jar", "mailbox", "note_ribbon", "notice_board", "pinned_note", "quill", "reset", "save", "willage_map", "winged_letter"
+            "heart", "heart_empty", "jar", "mailbox", "money", "note_ribbon", "notice_board", "pinned_note", "quill", "reset", "save", "willage_map", "winged_letter"
         ]
     );
 });

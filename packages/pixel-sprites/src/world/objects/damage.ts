@@ -1,7 +1,8 @@
 import type { Raster } from "../../core/compose";
 import { Canvas, HOLE, bell, crack, cut, edges, heap, hole, ragged, scorch, seeded, walk, type Breaks } from "../damageTools";
-import type { CropId, FruitId, FurnishingId, ObjectId, VegId } from "../types";
+import type { CropId, FruitId, FurnishingId, ObjectId, PlateId, VegId } from "../types";
 import { fruitIds } from "./fruitTree";
+import { plateIds } from "./plates";
 import { cropIds, vegIds } from "./vegetables";
 import { objectRamps } from "./ramps";
 
@@ -211,6 +212,7 @@ const base: Record<Exclude<ObjectId, FurnishingId>, Recipe> = {
     ...(Object.fromEntries(fruitIds.map((id) => [id, smallRecipe])) as unknown as Record<FruitId, Recipe>),
     ...(Object.fromEntries(cropIds.map((id) => [id, smallRecipe])) as unknown as Record<CropId, Recipe>),
     ...(Object.fromEntries(vegIds.map((id) => [id, smallRecipe])) as unknown as Record<VegId, Recipe>),
+    ...(Object.fromEntries(plateIds.map((id) => [id, smallRecipe])) as unknown as Record<PlateId, Recipe>),
     // Planks gone from the middle and a post broken; a ruin is two stumps and the planks in the dirt.
     fence: (c, rng, breaks, level) => {
         const gx = 5 + Math.floor(rng() * 4);
@@ -348,7 +350,7 @@ function keepConnected(c: Canvas, root: number) {
 const plain = (id: ObjectId, level: Level) => (id === "tree" || id === "fruit_tree") && level === "half";
 
 /** The ground objects scorch where they are, with no broken top, so they get no edges of lit stone. */
-const ground = new Set<ObjectId>(["rug", "flower", ...fruitIds, ...vegIds]);
+const ground = new Set<ObjectId>(["rug", "flower", ...fruitIds, ...vegIds, ...plateIds]);
 
 /**
  * Returns the object's picture, damaged. `key` is the object's cache key, which seeds every choice, and `raster` is the object
