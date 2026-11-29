@@ -55,6 +55,7 @@ function expectedName(file) {
   const name = parts.pop();
   const area = parts[0];
   if (area === "avatar") return `${name}Mask`;
+  if (area === "animal") return `${parts.pop()}${cap(name)}Mask`;
   if (area === "world") {
     const parent = parts.pop();
     return `${parent && !["tiles", "objects"].includes(parent) ? parent + cap(name) : name}Mask`;

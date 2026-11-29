@@ -1,7 +1,8 @@
 import type { Raster } from "../../core/compose";
 import { Canvas, HOLE, bell, crack, cut, edges, heap, hole, ragged, scorch, seeded, walk, type Breaks } from "../damageTools";
-import type { CropId, FruitId, FurnishingId, ObjectId, PlateId, VegId } from "../types";
+import type { CropId, FenceCornerId, FruitId, FurnishingId, ObjectId, PlateId, VegId } from "../types";
 import { fruitIds } from "./fruitTree";
+import { fenceCornerIds } from "./fences";
 import { plateIds } from "./plates";
 import { cropIds, vegIds } from "./vegetables";
 import { objectRamps } from "./ramps";
@@ -206,7 +207,7 @@ const smallRecipe: Recipe = (c, rng, breaks, level) => {
     return half(level) ? 0.3 : 0.55;
 };
 
-const base: Record<Exclude<ObjectId, FurnishingId>, Recipe> = {
+const base: Record<Exclude<ObjectId, FurnishingId | "fence_side" | FenceCornerId>, Recipe> = {
     tree: treeRecipe,
     fruit_tree: fruitTreeRecipe,
     ...(Object.fromEntries(fruitIds.map((id) => [id, smallRecipe])) as unknown as Record<FruitId, Recipe>),
@@ -309,6 +310,8 @@ const recipes: Record<ObjectId, Recipe> = {
         spill(c, rng, 2, 26);
         return 0.4;
     },
+    fence_side: base.fence,
+    ...(Object.fromEntries(fenceCornerIds.map((id) => [id, base.fence])) as unknown as Record<FenceCornerId, Recipe>),
     cash_register: base.door,
     grocery_shelf: base.bookshelf,
     produce_crate: base.door,

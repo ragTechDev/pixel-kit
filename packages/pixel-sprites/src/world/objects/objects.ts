@@ -5,13 +5,14 @@ import { SLOT, rampSlots, shadeMask, type Sprite } from "../../core/sprite";
 import { rasterLayer } from "../damageTools";
 import { TILE_SIZE } from "../size";
 import { defaultTileTheme, resolveTheme, type TileTheme } from "../tiles/palettes";
-import type { CropId, FruitId, ObjectId, PlateId, VegId } from "../types";
+import type { CropId, FenceCornerId, FruitId, ObjectId, PlateId, VegId } from "../types";
 import { damageObjectRaster, objectDamage, type ObjectDamage } from "./damage";
 import { objectParts, type ObjectPart } from "./objectParts";
 
 export { objectDamage, type ObjectDamage };
 import { objectRamps, type ObjectRampId } from "./ramps";
 import { bushCount, cropFieldParts, cropIds, isBushCrop, maxProduce, vegIds } from "./vegetables";
+import { fenceCornerIds } from "./fences";
 import { plateIds } from "./plates";
 import { fruitIds, maxFruit, fruitTreeParts, resolveFruitTree, type FruitTreeOptions } from "./fruitTree";
 
@@ -49,6 +50,10 @@ export const objectInfo: Record<ObjectId, ObjectInfo> = {
     ...(Object.fromEntries(vegIds.map((id) => [id, { width: 1, height: 1, layer: "ground", footprint: ["."] }])) as unknown as Record<VegId, ObjectInfo>),
     ...(Object.fromEntries(plateIds.map((id) => [id, { width: 1, height: 1, layer: "ground", footprint: ["."] }])) as unknown as Record<PlateId, ObjectInfo>),
     fence: { width: 1, height: 1, layer: "standing", footprint: ["#"] },
+    // Blocks the whole tile, so a run of them is a solid wall seen from its end.
+    // A corner blocks the whole tile too, so the fence has no gap where it turns.
+    ...(Object.fromEntries(fenceCornerIds.map((id) => [id, { width: 1, height: 1, layer: "standing", footprint: ["#"], foot: 16 }])) as unknown as Record<FenceCornerId, ObjectInfo>),
+    fence_side: { width: 1, height: 1, layer: "standing", footprint: ["#"], foot: 16 },
     door: { width: 1, height: 1, layer: "standing", footprint: ["."], door: true },
     window: { width: 1, height: 1, layer: "standing", footprint: ["#"] },
         counter: { width: 2, height: 1, layer: "standing", footprint: ["##"], counter: true },

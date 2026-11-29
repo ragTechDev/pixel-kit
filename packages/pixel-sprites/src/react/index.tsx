@@ -1,8 +1,9 @@
 import { useMemo } from "react";
-import { avatarKey, buildAvatar, buildBuilding, buildTent, buildIcon, buildMap, buildObject, buildTile, createCache, toMapVariant, toSvgPaths, toVariant } from "../index";
-import type { AvatarConfig, BuildingConfig, TentConfig, ColorName, FruitTreeOptions, HexColor, IconId, IconOptions, ObjectDamage, ObjectId, Raster, TileId, TileMap, TileColors, TileTheme, VariantOptions } from "../index";
+import { animalKey, avatarKey, buildAnimal, buildAvatar, buildBuilding, buildTent, buildIcon, buildMap, buildObject, buildTile, createCache, toMapVariant, toSvgPaths, toVariant } from "../index";
+import type { AnimalConfig, AvatarConfig, BuildingConfig, TentConfig, ColorName, FruitTreeOptions, HexColor, IconId, IconOptions, ObjectDamage, ObjectId, Raster, TileId, TileMap, TileColors, TileTheme, VariantOptions } from "../index";
 
 const avatarCache = createCache<Raster>(512);
+const animalCache = createCache<Raster>(256);
 
 type ImageProps = VariantOptions & { pixelSize?: number; className?: string; title?: string };
 
@@ -33,6 +34,14 @@ export type AvatarProps = AvatarConfig & ImageProps;
 
 export function Avatar({ pixelSize, className, title, size, bits, palette, ...config }: AvatarProps) {
     const raster = avatarCache.get(avatarKey(config), () => buildAvatar(config));
+    return <PixelImage raster={raster} pixelSize={pixelSize} className={className} title={title} size={size} bits={bits} palette={palette} />;
+}
+
+export type AnimalProps = AnimalConfig & ImageProps;
+
+/** An animal, drawn from its choices (`AnimalConfig`). */
+export function Animal({ pixelSize, className, title, size, bits, palette, ...config }: AnimalProps) {
+    const raster = animalCache.get(animalKey(config), () => buildAnimal(config));
     return <PixelImage raster={raster} pixelSize={pixelSize} className={className} title={title} size={size} bits={bits} palette={palette} />;
 }
 

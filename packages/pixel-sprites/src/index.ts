@@ -1,6 +1,13 @@
 // Core entry: pure TypeScript, no React, no DOM.
 export * from "./avatar/styles";
 export { legPoses, walkCycle } from "./avatar/legPoses";
+export {
+    buildAnimal, animalKey, animalSize, animalCoatsFor, animalChoices, resolveAnimalConfig, defaultAnimalConfig,
+    type AnimalConfig, type ResolvedAnimalConfig
+} from "./animal/animal";
+export { randomAnimal } from "./animal/randomAnimal";
+export { animalSpecies, chickenCombs, dogEars, cowHorns, type AnimalSpecies, type ChickenComb, type DogEars, type CowHorns } from "./animal/species";
+export { animalCoats, animalInk, type AnimalCoat } from "./animal/palette";
 export * from "./core/palette";
 export {
     buildAvatar,
@@ -17,12 +24,13 @@ export { randomAvatar } from "./avatar/randomAvatar";
 export { buildTile, tileIds } from "./world/tiles";
 export { TILE_SIZE } from "./world/size";
 export { tilePalettes, tileThemes, tileSeasons, defaultTileTheme, tileColorGroups, type TileColor, type TileColors, type TileColorGroup, type TileTheme } from "./world/tiles/palettes";
-export type { TileId, RoadTileId, TownTileId, ObjectId, FruitId, TreeCrop, Vegetable, CropId, VegId, Dish, PlateId } from "./world/types";
+export type { TileId, RoadTileId, TownTileId, ObjectId, FruitId, TreeCrop, Vegetable, CropId, VegId, Dish, PlateId, FenceCornerId } from "./world/types";
 export { defineTileSet, type Block, type TileSet, type TileSetDefinition } from "./world/tileset";
 export { defineMap, buildMap, mapDrawables, tileAt, queryCell, mapTileSize, type TileMap, type CellInfo, type PlacedObject, type PlacedBuilding, type PlacedTent, type MapDrawable, type MapDrawables } from "./world/map";
 export { solidBoxes, doorBoxes, type Box } from "./world/solids";
 export { treeStages, treeBearings, treeCrops, fruitIds, type TreeStage, type TreeBearing, type FruitTreeOptions } from "./world/objects/fruitTree";
 export { dishes, plateIds } from "./world/objects/plates";
+export { fenceCorners, fenceCornerIds } from "./world/objects/fences";
 export { vegetables, rootVegetables, bushVegetables, cropIds, vegIds } from "./world/objects/vegetables";
 export { buildObject, OBJECT_FOOT, produceLimits, objectIds, objectInfo, objectColors, colorableObjectIds, seasonalObjectIds, objectDamage, type ObjectInfo, type ObjectDamage } from "./world/objects/objects";
 export { objectRamps, type ObjectRampId } from "./world/objects/ramps";

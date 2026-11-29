@@ -44,7 +44,10 @@ export type Dish = "burger" | "pizza" | "noodles" | "salad" | "cake";
 /** A plate of food on the ground, or an empty plate once it has been eaten. */
 export type PlateId = `plate_${Dish | "empty"}`;
 
+/** The four corners of a fence that turns, such as a pen's: where the front rails and the end rails meet. */
+export type FenceCornerId = `fence_corner_${"nw" | "ne" | "sw" | "se"}`;
+
 /** Things that stand on or sit over the terrain. They are shaded sprites, not tiles. */
 /** Furniture and fittings for a kitchen, a dining room and a grocer's. */
 export type FurnishingId = "table" | "chair" | "stove" | "sink" | "fridge" | "cash_register" | "grocery_shelf" | "produce_crate" | "chalkboard";
-export type ObjectId = "tree" | "fruit_tree" | FruitId | CropId | VegId | PlateId | "fence" | "door" | "window" | "counter" | "bookshelf" | "rug" | "flower" | FurnishingId;
+export type ObjectId = "tree" | "fruit_tree" | FruitId | CropId | VegId | PlateId | "fence" | "fence_side" | FenceCornerId | "door" | "window" | "counter" | "bookshelf" | "rug" | "flower" | FurnishingId;

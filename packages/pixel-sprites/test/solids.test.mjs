@@ -75,7 +75,8 @@ test("every standing object blocks only its foot, the same depth for all, so a m
         const room = defineMap(townTileset, Array(8).fill("g".repeat(8)), [{ id, x: 4, y: 6 - height }]);
         const boxes = solidBoxes(room).filter((b) => b.x >= 4 * TILE_SIZE && b.x < (4 + width) * TILE_SIZE && b.y >= (6 - height) * TILE_SIZE && b.y < 6 * TILE_SIZE);
         assert.ok(boxes.length > 0, id);
-        for (const box of boxes) assert.ok(box.height <= OBJECT_FOOT, `${id}: blocks ${box.height} px, no more than its foot (${OBJECT_FOOT})`);
+        // Every object blocks only its foot, unless it sets its own depth (a fence seen from its end blocks the whole tile).
+        for (const box of boxes) assert.ok(box.height <= (objectInfo[id].foot ?? OBJECT_FOOT), `${id}: blocks ${box.height} px, no more than its foot`);
     }
     // A counter, a till and a table are blocked from their back edge's depth to the foot, and drawn over a mover standing above that.
     for (const id of ["counter", "cash_register", "table"]) {

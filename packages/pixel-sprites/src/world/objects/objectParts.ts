@@ -6,6 +6,8 @@ import { counterTopMask } from "../masks/objects/counter/top.mask";
 import { doorKnobMask } from "../masks/objects/door/knob.mask";
 import { doorPanelMask } from "../masks/objects/door/panel.mask";
 import { fencePostsMask } from "../masks/objects/fence/posts.mask";
+import { fenceSidePostMask } from "../masks/objects/fenceSide/post.mask";
+import { fenceSideRailMask } from "../masks/objects/fenceSide/rail.mask";
 import { fenceRailsMask } from "../masks/objects/fence/rails.mask";
 import { flowerMask } from "../masks/objects/flower.mask";
 import { rugClothMask } from "../masks/objects/rug/cloth.mask";
@@ -55,6 +57,7 @@ import type { ObjectId } from "../types";
 import type { TileTheme } from "../tiles/palettes";
 import type { ObjectRampId } from "./ramps";
 import { fruitItemParts, fruitTreeParts } from "./fruitTree";
+import { fenceCornerParts } from "./fences";
 import { plateItemParts } from "./plates";
 import { cropParts, vegItemParts } from "./vegetables";
 
@@ -91,6 +94,12 @@ export const objectParts: Record<ObjectId, readonly ObjectPart[]> = {
     ...cropParts,
     ...vegItemParts,
     // 1×1 tile. Two posts with two rails across them.
+    // A fence seen from its end, running away up the picture: a top rail with a post under it, for the left and right sides of a pen.
+    fence_side: [
+        { mask: fenceSideRailMask, ramp: "wood_light", x: 6, y: 0 },
+        { mask: fenceSidePostMask, ramp: "wood", x: 5, y: 9 }
+    ],
+    ...fenceCornerParts,
     fence: [
         { mask: fencePostsMask, ramp: "wood", x: 1, y: 2 },
         { mask: fenceRailsMask, ramp: "wood", x: 1, y: 4 }
