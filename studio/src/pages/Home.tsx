@@ -2,7 +2,7 @@ import { useMemo, useRef, type ReactNode } from "react";
 import { Avatar, Icon, Tile, World, WorldObject } from "@ragtechdev/pixel-sprites/react";
 import { buildMap, buildTile, defaultTileTheme, iconIds, objectIds, tileIds, toSvgDataUrl } from "@ragtechdev/pixel-sprites";
 import { createPlay, DESKTOP_VIEW } from "../play/game";
-import { ConsoleDeck } from "../play/Handheld";
+import { ConsoleDeck, FullscreenButton } from "../play/Handheld";
 import { PlayCanvas } from "../play/PlayCanvas";
 import { useMediaQuery, useWidth } from "../hooks";
 import { href, setQuery, themeOf, type Route } from "../router";
@@ -99,6 +99,7 @@ export function HomePage({ route }: { route: Route }) {
                         {/* Upright, the demo above is already the whole game, so the Play page only adds the code. */}
                         {mobile && !sideways && <a className="btn" href={href(["play", "code"], route)}>See the code</a>}
                         {sideways && <a className="btn primary" href={href(["play"], route)}>Play full screen</a>}
+                        {sideways && <FullscreenButton className="btn" />}
                         {!mobile && <a className="btn primary" href={href(["play"], route)}>Open the Play page</a>}
                     </div>
                 </div>

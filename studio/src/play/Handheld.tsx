@@ -9,18 +9,32 @@ const DEAD_ZONE = 0.12;
 
 const glyph: Record<Direction, string> = { up: "▲", down: "▼", left: "◀", right: "▶" };
 
-/** Takes the whole screen, or gives it back. Left out where the browser has no fullscreen (an iPhone's). */
-function FullscreenButton() {
-    const [full, setFull] = useState(() => !!document.fullscreenElement);
+type FullscreenDocument = Document & { webkitFullscreenElement?: Element | null; webkitExitFullscreen?: () => Promise<void> | void };
+type FullscreenElement = HTMLElement & { webkitRequestFullscreen?: () => Promise<void> | void };
+
+const fullscreenElement = () => (document as FullscreenDocument).fullscreenElement ?? (document as FullscreenDocument).webkitFullscreenElement ?? null;
+
+/** Takes the whole screen, or gives it back. Safari's older prefixed calls count too. Left out where the browser has neither (an iPhone's). */
+export function FullscreenButton({ className = "gb-exit" }: { className?: string }) {
+    const [full, setFull] = useState(() => !!fullscreenElement());
     useEffect(() => {
-        const change = () => setFull(!!document.fullscreenElement);
+        const change = () => setFull(!!fullscreenElement());
         document.addEventListener("fullscreenchange", change);
-        return () => document.removeEventListener("fullscreenchange", change);
+        document.addEventListener("webkitfullscreenchange", change);
+        return () => {
+            document.removeEventListener("fullscreenchange", change);
+            document.removeEventListener("webkitfullscreenchange", change);
+        };
     }, []);
-    if (!document.documentElement.requestFullscreen) return null;
-    const toggle = () => void (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {});
+    const root = document.documentElement as FullscreenElement;
+    if (!root.requestFullscreen && !root.webkitRequestFullscreen) return null;
+    const toggle = () => {
+        const doc = document as FullscreenDocument;
+        const result = fullscreenElement() ? (doc.exitFullscreen ? doc.exitFullscreen() : doc.webkitExitFullscreen?.()) : root.requestFullscreen ? root.requestFullscreen() : root.webkitRequestFullscreen?.();
+        void Promise.resolve(result).catch(() => {});
+    };
     return (
-        <button type="button" className="gb-exit" aria-pressed={full} onClick={toggle}>
+        <button type="button" className={className} aria-pressed={full} onClick={toggle}>
             {full ? "Exit full screen" : "Full screen"}
         </button>
     );
