@@ -806,7 +806,7 @@ test("the animals keep to their own areas: hens in the fenced run, a cow and a s
     const p = play();
     const pens = maps.places.town.pens;
     const animals = p.critters();
-    assert.deepEqual(animals.map((a) => a.config.species), ["chicken", "chicken", "cow", "sheep", "cow", "sheep"]);
+    assert.deepEqual(animals.map((a) => a.config.species), ["chicken", "chicken", "chicken", "cow", "sheep", "cow", "sheep"]);
     // Which pen each animal belongs to, in order.
     const areaOf = [];
     pens.forEach((pen) => pen.animals.forEach(() => areaOf.push({ x: pen.area.x * 16, y: pen.area.y * 16, width: pen.area.width * 16, height: pen.area.height * 16 })));
@@ -1137,7 +1137,7 @@ test("in the play demo each hen goes through her motions in turn: pecking at the
     const p = play();
     p.hero.teleport(2 * 16, 12 * 16, "down");
     const hens = p.critters().filter((a) => a.config.species === "chicken");
-    assert.equal(hens.length, 2, "two hens");
+    assert.equal(hens.length, 3, "three hens");
     const order = ["peck", "shake", "flap", "scratch"];
     const seen = hens.map(() => []);
     const lengths = hens.map(() => ({ peck: [], shake: [], flap: [], scratch: [] }));
