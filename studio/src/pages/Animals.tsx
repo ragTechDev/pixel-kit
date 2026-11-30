@@ -22,6 +22,12 @@ import {
     sleepCycle,
     animalHeadPoses,
     chickenCombs,
+    chickenWattles,
+    chickenTails,
+    chickenCombShades,
+    chickenCombColours,
+    chickenTailPlumages,
+    chickenPlumage,
     cowSpots,
     cowHorns,
     defaultAnimalConfig,
@@ -32,6 +38,8 @@ import {
     tilePalettes,
     toVariant,
     earCycle,
+    peckCycle,
+    scratchCycle,
     animalWingPoses,
     eatCycle,
     tailCycle,
@@ -59,13 +67,21 @@ const SLEEP_STEP = 0.6;
 const DRINK_STEP = 0.2;
 /** An ear wiggle is a burst of this many steps of this length every so many steps, which is a rest between. */
 const WIGGLE_STEP = 0.12;
+/** Seconds each pose of a chicken's peck lasts, and of her shaking her tail. */
+const PECK_STEP = 0.18;
+const SHAKE_STEP = 0.07;
+const SCRATCH_STEP = 0.2;
 /** Seconds each pose of a wing flap lasts. */
 const FLAP_STEP = 0.1;
 const WIGGLE_STEPS = 8;
 const WIGGLE_EVERY = 50;
 
 const CHOICES = {
-    comb: { title: "Comb", hint: "A rooster's crest.", options: chickenCombs },
+    comb: { title: "Comb", hint: "How tall her comb is: short, medium or tall. A chicken always has one.", options: chickenCombs },
+    combShade: { title: "Comb colour", hint: "The red of her comb and wattle: bright, or pale.", options: chickenCombShades },
+    tail: { title: "Tail", hint: "A normal tail, or the long arching sickle of a rooster.", options: chickenTails },
+    tailPlumage: { title: "Tail colour", hint: "The colour of the rest of her, or the colour of feathers: black, green, bronze or white.", options: chickenTailPlumages },
+    wattle: { title: "Wattle", hint: "How long the wattle hanging under her beak is: short, medium or long. A chicken always has one.", options: chickenWattles },
     ears: { title: "Ears", hint: "Hanging or pricked up.", options: dogEars },
     horns: { title: "Horns", hint: "A cow with or without horns.", options: cowHorns },
     spots: { title: "Spots", hint: "None, a spot or two, or many spots with speckles: a light colour on a dark coat and a dark one on a light coat.", options: cowSpots },
@@ -83,9 +99,11 @@ const CHOICES = {
 
 /** The custom colours a species can have (`animalChoices` says which), with the fixed colour each replaces, to start the colour picker at. */
 const COLOURS = {
-    coatColor: { title: "Colour", hint: "Her coat. Her spots keep their colour.", fixed: (coat: string) => animalCoats[coat as AnimalCoat].base },
-    woolColor: { title: "Wool", hint: "Her fleece, the patches of it growing back and the puff on her head.", fixed: (coat: string) => animalCoats[coat as AnimalCoat].base },
-    bodyColor: { title: "Body", hint: "Her face, ears and legs, and her skin when she is sheared.", fixed: (coat: string) => sheepFaces[coat as keyof typeof sheepFaces].base }
+    coatColor: { title: "Colour", hint: "Her coat. Her spots keep their colour.", fixed: (look: ResolvedAnimalConfig) => animalCoats[look.coat as AnimalCoat].base },
+    woolColor: { title: "Wool", hint: "Her fleece, the patches of it growing back and the puff on her head.", fixed: (look: ResolvedAnimalConfig) => animalCoats[look.coat as AnimalCoat].base },
+    bodyColor: { title: "Body", hint: "Her face, ears and legs, and her skin when she is sheared.", fixed: (look: ResolvedAnimalConfig) => sheepFaces[look.coat as keyof typeof sheepFaces].base },
+    combColor: { title: "Comb", hint: "Her comb and wattle, in place of the red they have.", fixed: (look: ResolvedAnimalConfig) => chickenCombColours[look.combShade].base },
+    tailColor: { title: "Tail", hint: "Her tail feathers, in place of the colour they have from her coat or her tail colour.", fixed: (look: ResolvedAnimalConfig) => (look.tailPlumage === "coat" ? animalCoats[look.coat as AnimalCoat].base : chickenPlumage[look.tailPlumage].base) }
 } as const;
 type ColourField = keyof typeof COLOURS;
 
@@ -127,6 +145,13 @@ export function AnimalsPage({ route }: { route: Route }) {
     const [wiggling, setWiggling] = useState(false);
     // A chicken flapping her wings: the button opens them from rest, flaps them round and round, and when it is pressed again she finishes the flap and folds them.
     const [wings, setWings] = useState<WingMotion>(resting);
+    // A chicken pecking (her head raised, lowered, level) and shaking her tail: each button plays its cycle round and round.
+    const [pecking, setPecking] = useState(false);
+    const [peckStep, setPeckStep] = useState(0);
+    const [shaking, setShaking] = useState(false);
+    const [shakeStep, setShakeStep] = useState(0);
+    const [scratching, setScratching] = useState(false);
+    const [scratchStep, setScratchStep] = useState(0);
     // Eating plays the bite and the chews round and round; the cow lowers her head to it.
     const [eating, setEating] = useState(false);
     const [eatStep, setEatStep] = useState(0);
@@ -175,6 +200,23 @@ export function AnimalsPage({ route }: { route: Route }) {
         return () => clearInterval(id);
     }, [wings.phase === "rest"]);
 
+    useEffect(() => {
+        if (!pecking) return;
+        const id = setInterval(() => setPeckStep((s) => (s + 1) % peckCycle.length), PECK_STEP * 1000);
+        return () => clearInterval(id);
+    }, [pecking]);
+    useEffect(() => {
+        if (!shaking) return;
+        const id = setInterval(() => setShakeStep((s) => (s + 1) % tailCycle.length), SHAKE_STEP * 1000);
+        return () => clearInterval(id);
+    }, [shaking]);
+
+    useEffect(() => {
+        if (!scratching) return;
+        const id = setInterval(() => setScratchStep((s) => (s + 1) % scratchCycle.length), SCRATCH_STEP * 1000);
+        return () => clearInterval(id);
+    }, [scratching]);
+
     // Now and then a cow wiggles her ears (a burst, then a rest). The other species have no ear pose, so nothing changes for them.
     useEffect(() => {
         const id = setInterval(() => setEarTick((n) => (n + 1) % WIGGLE_EVERY), WIGGLE_STEP * 1000);
@@ -193,17 +235,20 @@ export function AnimalsPage({ route }: { route: Route }) {
     const grazer = look.species === "cow" || look.species === "sheep";
     const earPose = wiggling || earTick < WIGGLE_STEPS ? earCycle[earTick % earCycle.length] : "level";
     const wingPose = wingPoseOf(wings);
+    // A chicken pecking raises and lowers her head, and shaking her tail she wags it; a standing chicken holds her tail still (the other species swish theirs slowly).
+    const chickenMoves = look.species === "chicken" ? { ...(pecking ? { headPose: peckCycle[peckStep] } : {}), ...(shaking ? { tailPose: tailCycle[shakeStep] } : {}), ...(scratching ? { scratchPose: scratchCycle[scratchStep] } : {}) } : {};
     const eatPose = eating && !walking ? eatCycle[eatStep] : "none";
     // A cow blinks every couple of seconds, and is not eating, sleeping or drinking when she does.
     const blinking = earTick % 25 === 10;
     const shownLook: ResolvedAnimalConfig = walking
-        ? { ...look, legPose: walkCycle[step], earPose, ...(wingPose ? { wingPose } : {}), ...(blinking ? { eyePose: "closed" as const } : {}) }
+        ? { ...look, legPose: walkCycle[step], earPose, ...(wingPose ? { wingPose } : {}), ...chickenMoves, ...(blinking ? { eyePose: "closed" as const } : {}) }
         : {
               ...look,
-              tailPose: sleeping ? "level" : tailCycle[idleStep],
+              tailPose: look.species === "chicken" || sleeping ? "level" : tailCycle[idleStep],
               earPose: sleeping ? "level" : earPose,
               eatPose,
               ...(wingPose ? { wingPose } : {}),
+              ...chickenMoves,
               ...(blinking ? { eyePose: "closed" as const } : {}),
               ...(sleeping ? sleepCycle[sleepStep] : drinking ? drinkCycle[drinkStep] : {})
           };
@@ -258,6 +303,9 @@ export function AnimalsPage({ route }: { route: Route }) {
                         {grazer && <button className="btn" aria-pressed={sleeping} onClick={() => { setSleepStep(0); setSleeping((s) => !s); setDrinking(false); setEating(false); setWalking(false); }}>{sleeping ? "Wake up" : "Sleep"}</button>}
                         {grazer && <button className="btn" aria-pressed={drinking} onClick={() => { setDrinkStep(0); setDrinking((d) => !d); setSleeping(false); setEating(false); setWalking(false); }}>{drinking ? "Stop drinking" : "Drink water"}</button>}
                         {look.species === "chicken" && <button className="btn" aria-pressed={wings.phase === "opening" || wings.phase === "flapping" || wings.phase === "finishing"} onClick={() => setWings(pressed)}>{wings.phase === "opening" || wings.phase === "flapping" || wings.phase === "finishing" ? "Stop flapping" : "Flap wings"}</button>}
+                        {look.species === "chicken" && <button className="btn" aria-pressed={pecking} onClick={() => { setPeckStep(0); setPecking((p) => !p); }}>{pecking ? "Stop pecking" : "Peck"}</button>}
+                        {look.species === "chicken" && <button className="btn" aria-pressed={shaking} onClick={() => { setShakeStep(0); setShaking((p) => !p); }}>{shaking ? "Stop shaking" : "Shake tail"}</button>}
+                        {look.species === "chicken" && <button className="btn" aria-pressed={scratching} onClick={() => { setScratchStep(0); setScratching((p) => !p); }}>{scratching ? "Stop scratching" : "Scratch"}</button>}
                         {grazer && <button className="btn" aria-pressed={wiggling} onClick={() => setWiggling((w) => !w)}>{wiggling ? "Stop wiggling" : "Wiggle ears"}</button>}
                         <button className="btn" onClick={() => setCfg({})}>Reset</button>
                         <SaveMenu onPng={() => downloadPng(look.species, raster, 4)} onSvg={() => downloadSvg(look.species, raster, 4)} />
@@ -266,7 +314,7 @@ export function AnimalsPage({ route }: { route: Route }) {
 
                 <section className="panel dressing" aria-label="Customise">
                     <Options title="Species" options={animalSpecies} value={look.species} make={(species) => buildAnimal({ species })} onPick={pickSpecies} />
-                    <Options title="Coat" hint="Each species has its own colours." options={animalCoatsFor(look.species)} value={look.coat} make={(coat) => buildAnimal({ ...look, coat, coatColor: "", woolColor: "", bodyColor: "", headOrientation: "right" })} onPick={(coat) => setCfg((prev) => ({ ...resolveAnimalConfig(prev), coat, coatColor: "", woolColor: "", bodyColor: "" }))} />
+                    <Options title="Coat" hint="Each species has its own colours." options={animalCoatsFor(look.species)} value={look.coat} make={(coat) => buildAnimal({ ...look, coat, coatColor: "", woolColor: "", bodyColor: "", tailColor: "", combColor: "", headOrientation: "right" })} onPick={(coat) => setCfg((prev) => ({ ...resolveAnimalConfig(prev), coat, coatColor: "", woolColor: "", bodyColor: "", tailColor: "" }))} />
                     {colourFields.length > 0 && (
                         <div className="opt-section">
                             <div className="h opt-title">Custom colour</div>
@@ -275,7 +323,7 @@ export function AnimalsPage({ route }: { route: Route }) {
                                 {colourFields.map((field) => (
                                     <div key={field} className="swatch-item" title={COLOURS[field].hint}>
                                         <label className="swatch swatch-custom" aria-pressed={!!look[field]} style={{ background: look[field] || "conic-gradient(#e24d4d, #e8c557, #5e9a55, #3e9c9a, #4a6fa5, #8a63b0, #e24d4d)" }}>
-                                            <input type="color" aria-label={`Custom ${COLOURS[field].title.toLowerCase()} colour`} value={look[field] || COLOURS[field].fixed(look.coat)}
+                                            <input type="color" aria-label={`Custom ${COLOURS[field].title.toLowerCase()} colour`} value={look[field] || COLOURS[field].fixed(look)}
                                                 onChange={(e) => choose(field, e.target.value.toLowerCase() as HexColor)} />
                                         </label>
                                         <span className="swatch-name">{COLOURS[field].title}</span>

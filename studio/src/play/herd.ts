@@ -1,11 +1,12 @@
-import { TILE_SIZE, animalSize, buildAnimal, animalInk, buildAnimalParts, drinkCycle, earCycle, eatCycle, sleepCycle, tailCycle, walkCycle, type AnimalConfig, type AnimalGrass, type HeadOrientation, type Raster } from "@ragtechdev/pixel-sprites";
+import { TILE_SIZE, animalSize, buildAnimal, animalInk, buildAnimalParts, drinkCycle, peckCycle, scratchCycle, earCycle, eatCycle, sleepCycle, tailCycle, walkCycle, type AnimalConfig, type AnimalGrass, type HeadOrientation, type Raster } from "@ragtechdev/pixel-sprites";
 import type { Box } from "@ragtechdev/pixel-sprites";
 import type { Direction } from "@ragtechdev/pixel-engine";
 import type { Pen } from "./maps";
+import { advance, pressed, resting, wingPoseOf, type WingMotion } from "../wingMotion";
 
 /** How each kind of animal gets about: pixels a second, pixels of walking per step of the walk cycle, how often it stands (0 to 1) and for how long. */
 const gait: Record<string, { speed: number; stride: number; idle: number; rest: number }> = {
-    chicken: { speed: 12, stride: 3, idle: 0.4, rest: 1.6 },
+    chicken: { speed: 12, stride: 3, idle: 0.5, rest: 1.6 },
     duck: { speed: 11, stride: 3, idle: 0.45, rest: 1.8 },
     // A dog trots about and hardly stops.
     dog: { speed: 30, stride: 5, idle: 0.15, rest: 0.8 },
@@ -17,6 +18,25 @@ const gait: Record<string, { speed: number; stride: number; idle: number; rest: 
 };
 /** The animals that graze, doze, blink, wiggle their ears and drink at the trough: the cow and the sheep. */
 const grazer = (c: { config: AnimalConfig }) => c.config.species === "cow" || c.config.species === "sheep";
+/**
+ * What a hen does whenever she stops, one after another and round again: pecks at the ground, shakes her tail, opens her wings, flaps them and folds them, then scratches the ground with a foot. Each hen begins at a
+ * different one, so they are not all doing the same thing at once. A hen the hero speaks to flaps her wings as well.
+ */
+const HEN_MOTIONS = ["peck", "shake", "flap", "scratch"] as const;
+type Motion = (typeof HEN_MOTIONS)[number] | "none";
+/** Seconds each pose of a peck lasts (a peck is raised, lowered, level) and each pose of a shake (left, level, right, level), and how long she goes on for. */
+const PECK_STEP = 0.18;
+const SHAKE_STEP = 0.07;
+const SCRATCH_STEP = 0.2;
+const SCRATCH_FOR = { min: 1.2, spread: 1 };
+const PECK_FOR = { min: 1.4, spread: 1.4 };
+const SHAKE_FOR = { min: 0.8, spread: 0.7 };
+/** Seconds each pose of her wings opening, flapping and folding lasts, and how long she flaps for between opening and folding them. */
+const FLAP_STEP = 0.1;
+const FLAP_FOR = { min: 1, spread: 1 };
+/** A hen: the chicken, which has a head to peck with and a tail to shake. */
+const hen = (c: { config: AnimalConfig }) => c.config.species === "chicken";
+
 /** A calf or a lamb: the small stage of the cow and the sheep. */
 const young = (c: { config: AnimalConfig }) => c.config.stage === "calf" || c.config.sheepStage === "lamb";
 /**
@@ -87,6 +107,14 @@ export interface Critter {
     wiggle: number;
     /** Seconds until the next wiggle. */
     wiggleIn: number;
+    /** A hen's motion now (pecking, shaking her tail, or neither), how long she has been at it, and which of her motions is next. Only a chicken has them. */
+    motion: Motion;
+    motionClock: number;
+    motionNext: number;
+    /** Her wings: at rest, or opening, flapping, finishing a flap or folding (see `wingMotion`), the time to the next pose, and how long she flaps for. */
+    wings: WingMotion;
+    wingClock: number;
+    flapFor: number;
     /** Where it is walking, or undefined while it stands. */
     heading: Direction | undefined;
     /** Seconds until it decides again. */
@@ -210,6 +238,12 @@ export function createHerd(pen: Pen, random: () => number = Math.random): Herd {
             idle: random() * 2,
             wiggle: 0,
             wiggleIn: WIGGLE_REST.min + random() * WIGGLE_REST.spread,
+            motion: "none",
+            motionClock: 0,
+            motionNext: Math.floor(random() * HEN_MOTIONS.length),
+            wings: resting,
+            wingClock: 0,
+            flapFor: 0,
             heading: undefined,
             timer: random() * 2,
             travelled: 0
@@ -229,6 +263,15 @@ export function createHerd(pen: Pen, random: () => number = Math.random): Herd {
         const spots = pen.drink!.spots;
         const taken = critters.filter((o) => o !== c && (o.drinking || o.goal?.then === "drink")).map((o) => o.spot);
         return spots.map((_, i) => i).filter((i) => !taken.some((t) => t === i || spots[i].blocks?.includes(t) || spots[t].blocks?.includes(i)));
+    };
+    // A hen starts to flap: her wings open from rest, flap for a moment and fold, and she is not asked what to do next until they have.
+    const startFlap = (c: Critter) => {
+        c.motion = "flap";
+        c.motionClock = 0;
+        c.wings = pressed(resting);
+        c.wingClock = 0;
+        c.flapFor = FLAP_FOR.min + random() * FLAP_FOR.spread;
+        c.timer = 1e6;
     };
     const decide = (c: Critter) => {
         const g = walk(c);
@@ -263,10 +306,22 @@ export function createHerd(pen: Pen, random: () => number = Math.random): Herd {
             c.headPose = "level";
             c.grazing = grazer(c) && random() < 0.7;
             c.timer = 0.4 + random() * g.rest;
+            if (hen(c)) {
+                // She goes through her motions in turn, and stays at each a moment.
+                c.motion = HEN_MOTIONS[c.motionNext % HEN_MOTIONS.length];
+                c.motionNext += 1;
+                c.motionClock = 0;
+                if (c.motion === "flap") startFlap(c);
+                else {
+                    const span = c.motion === "peck" ? PECK_FOR : c.motion === "scratch" ? SCRATCH_FOR : SHAKE_FOR;
+                    c.timer = span.min + random() * span.spread;
+                }
+            }
             return;
         }
         c.headPose = "level";
         c.grazing = false;
+        c.motion = "none";
         c.heading = directions[Math.floor(random() * directions.length)];
         c.facing = c.heading;
         c.timer = 0.5 + random() * 1.2;
@@ -282,8 +337,11 @@ export function createHerd(pen: Pen, random: () => number = Math.random): Herd {
             ...c.config,
             headOrientation: orientation[c.facing],
             legPose: c.heading ? walkCycle[Math.floor(c.travelled / walk(c).stride) % walkCycle.length] : "neutral",
-            headPose: c.headPose,
-            tailPose: c.heading || c.sleeping ? "level" : tailCycle[Math.floor(c.idle / SWISH_STEP) % tailCycle.length],
+            // A pecking hen lowers and raises her head, and a shaking one wags her tail; the others hold their heads as they are and swish theirs slowly while they stand.
+            headPose: c.motion === "peck" ? peckCycle[Math.floor(c.motionClock / PECK_STEP) % peckCycle.length] : c.headPose,
+            ...(c.motion === "scratch" ? { scratchPose: scratchCycle[Math.floor(c.motionClock / SCRATCH_STEP) % scratchCycle.length] } : {}),
+            ...(hen(c) && c.wings.phase !== "rest" ? { wingPose: wingPoseOf(c.wings) } : {}),
+            tailPose: hen(c) ? (c.motion === "shake" ? tailCycle[Math.floor(c.motionClock / SHAKE_STEP) % tailCycle.length] : "level") : c.heading || c.sleeping ? "level" : tailCycle[Math.floor(c.idle / SWISH_STEP) % tailCycle.length],
             earPose: c.wiggle > 0 && !c.sleeping ? earCycle[Math.floor(c.wiggle / WIGGLE_STEP) % earCycle.length] : "level",
             eatPose: c.grazing && !c.heading ? eatCycle[Math.floor(c.idle / EAT_STEP) % eatCycle.length] : "none",
             ...(grass ? { grass } : {}),
@@ -330,14 +388,32 @@ export function createHerd(pen: Pen, random: () => number = Math.random): Herd {
             // Spoken to, she lifts her head and her ears prick up at once.
             c.headPose = "raised";
             c.grazing = false;
+            c.motion = "none";
+            c.wings = resting;
             // She wakes, or stops drinking, and looks up.
             c.sleeping = false;
             c.drinking = false;
             c.goal = undefined;
             if (grazer(c)) c.wiggle = Math.max(c.wiggle, 1e-3);
+            // A hen that is spoken to flaps her wings at the hero, while she stands facing them.
+            if (hen(c)) startFlap(c);
         },
         update(dt, blockers = []) {
             for (const c of critters) {
+                if (c.motion !== "none") c.motionClock += dt;
+                if (c.motion === "flap") {
+                    // Her wings go on a pose at a time: open, flap, and when she has flapped long enough, finish the flap and fold.
+                    c.wingClock += dt;
+                    while (c.wingClock >= FLAP_STEP) {
+                        c.wingClock -= FLAP_STEP;
+                        c.wings = advance(c.wings);
+                    }
+                    if (c.wings.phase === "flapping" && c.motionClock >= c.flapFor) c.wings = pressed(c.wings);
+                    if (c.wings.phase === "rest") {
+                        c.motion = "none";
+                        c.timer = 0.3 + random() * 0.5;
+                    }
+                }
                 if (grazer(c)) {
                     // Every few seconds, for a moment, she flicks her ears up and down.
                     if (c.wiggle > 0) c.wiggle = c.wiggle + dt >= WIGGLE_TIME ? 0 : c.wiggle + dt;

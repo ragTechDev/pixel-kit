@@ -802,11 +802,11 @@ test("at the restaurant's till the cashier takes an order from a menu, hands ove
     assert.equal(p.carrying(), "plate_burger");
 });
 
-test("the animals keep to their own areas: hens and a duck in the fenced run, a dog loose in front of the house, a cow and a sheep, with a calf and a lamb, in the pen round the barn", () => {
+test("the animals keep to their own areas: hens in the fenced run, a cow and a sheep, with a calf and a lamb, in the pen round the barn", () => {
     const p = play();
     const pens = maps.places.town.pens;
     const animals = p.critters();
-    assert.deepEqual(animals.map((a) => a.config.species), ["chicken", "chicken", "duck", "dog", "cow", "sheep", "cow", "sheep"]);
+    assert.deepEqual(animals.map((a) => a.config.species), ["chicken", "chicken", "cow", "sheep", "cow", "sheep"]);
     // Which pen each animal belongs to, in order.
     const areaOf = [];
     pens.forEach((pen) => pen.animals.forEach(() => areaOf.push({ x: pen.area.x * 16, y: pen.area.y * 16, width: pen.area.width * 16, height: pen.area.height * 16 })));
@@ -844,25 +844,6 @@ test("the animals keep to their own areas: hens and a duck in the fenced run, a 
     }
 });
 
-test("a dog runs about faster than a cow walks, and the dog is not fenced in", () => {
-    const p = play();
-    const dog = p.critters().find((a) => a.config.species === "dog");
-    const cow = p.critters().find((a) => a.config.species === "cow");
-    let dogWalked = 0;
-    let cowWalked = 0;
-    let [dx, dy, cx, cy] = [dog.x, dog.y, cow.x, cow.y];
-    for (let i = 0; i < 60 * 60; i += 1) {
-        p.game.advance(frame);
-        dogWalked += Math.abs(dog.x - dx) + Math.abs(dog.y - dy);
-        cowWalked += Math.abs(cow.x - cx) + Math.abs(cow.y - cy);
-        [dx, dy, cx, cy] = [dog.x, dog.y, cow.x, cow.y];
-    }
-    assert.ok(dogWalked > cowWalked * 1.5, `the dog covered ${Math.round(dogWalked)} px and the cow ${Math.round(cowWalked)}`);
-    // There is no fence round the dog's grass in front of the house.
-    const fences = p.map().objects.filter((o) => o.id.startsWith("fence") && o.x >= 8 && o.x <= 15 && o.y >= 6 && o.y <= 7);
-    assert.equal(fences.length, 0);
-});
-
 test("the hero can go in at the gate: animals block them and turn to be petted", () => {
     const p = play();
     const animals = p.critters();
@@ -870,23 +851,23 @@ test("the hero can go in at the gate: animals block them and turn to be petted",
     put(p, 15, 7, "up");
     hold(p, "up", 1);
     assert.ok(p.hero.y < 5 * 16, "in through the gate");
-    // Put the dog right in the hero's way: it stops them.
-    const dog = animals.find((a) => a.config.species === "dog");
+    // Put a hen right in the hero's way: it stops them.
+    const dog = animals.find((a) => a.config.species === "chicken");
     for (const a of animals) {
         a.heading = undefined;
         a.timer = 1000;
-        // Everyone else out of the way, so it is the dog that is in front.
+        // Everyone else out of the way, so it is the hen that is in front.
         if (a !== dog) [a.x, a.y] = [13 * 16, 3 * 16];
     }
     dog.x = p.hero.x;
     dog.y = p.hero.y - dog.height + 8;
     const before = p.hero.y;
     hold(p, "up", 0.5);
-    assert.ok(before - p.hero.y < 8, "the dog blocks the way");
+    assert.ok(before - p.hero.y < 8, "the hen blocks the way");
     // A pets it: it stops and turns to the hero, and nothing is dropped from empty hands.
     dog.facing = "left";
     tap(p, "a");
-    assert.equal(dog.facing, "down", "the dog turns to face the hero, who faces up");
+    assert.equal(dog.facing, "down", "the hen turns to face the hero, who faces up");
     assert.equal(p.carrying(), undefined);
 });
 
@@ -1120,6 +1101,89 @@ test("an animal drinking at the trough touches the water with her tongue and no 
     }
     const species = new Set([...seen.keys()].map((k) => k.split(" ").slice(0, 2).join(" ")));
     assert.ok(species.size >= 3, `drinkers seen: ${[...seen.keys()].join("; ")}`);
+});
+
+test("in the play demo each hen goes through her motions in turn: pecking at the ground, shaking her tail, then opening her wings, flapping and folding them, and so on round", () => {
+    const p = play();
+    p.hero.teleport(2 * 16, 12 * 16, "down");
+    const hens = p.critters().filter((a) => a.config.species === "chicken");
+    assert.equal(hens.length, 2, "two hens");
+    const order = ["peck", "shake", "flap", "scratch"];
+    const seen = hens.map(() => []);
+    const lengths = hens.map(() => ({ peck: [], shake: [], flap: [], scratch: [] }));
+    const phases = hens.map(() => new Set());
+    const run = hens.map(() => ({ motion: "none", frames: 0 }));
+    for (let i = 0; i < 60 * 400; i += 1) {
+        p.game.advance(frame);
+        hens.forEach((hen, k) => {
+            const now = hen.motion;
+            if (now !== run[k].motion) {
+                // A motion has just ended: how long it went on, and which one it was.
+                if (run[k].motion !== "none") lengths[k][run[k].motion].push(run[k].frames / 60);
+                if (now !== "none") seen[k].push(now);
+                run[k] = { motion: now, frames: 0 };
+            }
+            run[k].frames += 1;
+            // A hen that walks is not pecking, shaking or flapping, and one that does these does not walk.
+            if (hen.heading) assert.equal(hen.motion, "none", "she does not walk and peck at once");
+            // Her wings are only out while she flaps.
+            if (hen.motion !== "flap") assert.equal(hen.wings.phase, "rest", `her wings are folded while she ${hen.motion === "none" ? "stands" : hen.motion + "s"}`);
+            else phases[k].add(hen.wings.phase);
+        });
+    }
+    hens.forEach((hen, k) => {
+        assert.ok(seen[k].length >= 8, `hen ${k} did something ${seen[k].length} times in a few minutes`);
+        for (const motion of order) assert.ok(seen[k].includes(motion), `hen ${k} does ${motion}`);
+        // In turn: each is the one after the last, round and round.
+        for (let n = 1; n < seen[k].length; n += 1) assert.equal(seen[k][n], order[(order.indexOf(seen[k][n - 1]) + 1) % order.length], `hen ${k}: ${seen[k].join(", ")}`);
+        // Each goes on for a moment: a peck for a second or two, a shake for about one, a flap for a few seconds, with her wings opening, flapping and folding.
+        for (const d of lengths[k].peck) assert.ok(d >= 1 && d <= 3.5, `a peck of ${d} seconds`);
+        for (const d of lengths[k].shake) assert.ok(d >= 0.5 && d <= 2, `a shake of ${d} seconds`);
+        for (const d of lengths[k].scratch) assert.ok(d >= 0.8 && d <= 3, `a scratch of ${d} seconds`);
+        for (const d of lengths[k].flap) assert.ok(d >= 1.2 && d <= 4, `a flap of ${d} seconds`);
+        for (const phase of ["opening", "flapping", "finishing", "closing"]) assert.ok(phases[k].has(phase), `hen ${k}'s wings are ${phase}`);
+    });
+});
+
+test("a hen the hero speaks to flaps her wings at them, opening, flapping and folding them, whether they pet her or feed her", () => {
+    for (const feed of [false, true]) {
+        const p = play();
+        if (feed) {
+            put(p, 0, 9, "down");
+            wait(p, 1.2);
+            tap(p, "a");
+            wait(p, 1.2);
+            assert.equal(p.carrying(), "veg_carrot");
+        }
+        const hen = p.critters().find((a) => a.config.species === "chicken");
+        for (const a of p.critters()) {
+            a.heading = undefined;
+            a.timer = 1e6;
+            // None of them is in the middle of a motion of her own.
+            a.motion = "none";
+            a.wings = { phase: "rest" };
+            // The others a long way off, so it is this hen that the hero speaks to.
+            if (a !== hen) [a.x, a.y] = [1 * 16, 15 * 16];
+        }
+        p.hero.teleport(14 * 16, 4 * 16, "up");
+        hen.x = p.hero.x - 2;
+        hen.y = p.hero.y - hen.height + 8;
+        p.game.advance(frame);
+        assert.equal(hen.wings.phase, "rest", "her wings are folded");
+        tap(p, "a");
+        assert.equal(hen.motion, "flap", `she flaps (${feed ? "fed" : "petted"})`);
+        assert.equal(hen.wings.phase, "opening", "her wings open");
+        assert.equal(hen.facing, "down", "facing the hero");
+        const phases = new Set();
+        for (let i = 0; i < 60 * 8 && hen.motion === "flap"; i += 1) {
+            p.game.advance(frame);
+            phases.add(hen.wings.phase);
+            assert.ok(!hen.heading, "she does not walk away while she flaps");
+        }
+        for (const phase of ["opening", "flapping", "closing"]) assert.ok(phases.has(phase), `her wings are ${phase}`);
+        assert.equal(hen.motion, "none", "and she stops");
+        assert.equal(hen.wings.phase, "rest", "with her wings folded");
+    }
 });
 
 test("the hero dozes off when left alone, and any button wakes them", () => {
