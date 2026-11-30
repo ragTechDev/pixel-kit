@@ -1,4 +1,4 @@
-import { TILE_SIZE, animalSize, buildAnimal, buildAnimalParts, drinkCycle, earCycle, eatCycle, sleepCycle, tailCycle, walkCycle, type AnimalConfig, type AnimalGrass, type HeadOrientation, type Raster } from "@ragtechdev/pixel-sprites";
+import { TILE_SIZE, animalSize, buildAnimal, animalInk, buildAnimalParts, drinkCycle, earCycle, eatCycle, sleepCycle, tailCycle, walkCycle, type AnimalConfig, type AnimalGrass, type HeadOrientation, type Raster } from "@ragtechdev/pixel-sprites";
 import type { Box } from "@ragtechdev/pixel-sprites";
 import type { Direction } from "@ragtechdev/pixel-engine";
 import type { Pen } from "./maps";
@@ -154,6 +154,28 @@ function visible(r: Raster): Visible {
 }
 const hits = (a: { x: number; y: number; width: number; height: number }, b: typeof a) => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
 
+const tips = new Map<string, number>();
+
+/** How far down her picture the tip of her tongue goes when it is out as far as it goes in a drink: the lowest row of the tongue\'s colour in the longest of the drinking frames. */
+function tongueTip(c: { config: AnimalConfig }, orientation: HeadOrientation): number {
+    const key = `${JSON.stringify(c.config)}|${orientation}`;
+    let tip = tips.get(key);
+    if (tip === undefined) {
+        tip = 0;
+        for (const frame of drinkCycle) {
+            const r = buildAnimal({ ...c.config, headOrientation: orientation, legPose: "neutral", ...frame });
+            for (let y = r.height - 1; y > tip; y -= 1) {
+                if ([...Array(r.width).keys()].some((x) => r.colors[r.px[y * r.width + x]]?.toLowerCase() === animalInk.tongue.toLowerCase())) {
+                    tip = y;
+                    break;
+                }
+            }
+        }
+        tips.set(key, tip);
+    }
+    return tip;
+}
+
 /**
  * The animals of a pen, wandering at random: each stands for a moment, then walks a little way in one direction, never leaving the
  * fence or walking through another animal. `random` is the source of choices (0 to 1), so a test can make it steady.
@@ -194,11 +216,13 @@ export function createHerd(pen: Pen, random: () => number = Math.random): Herd {
         };
         critters.push(critter);
     });
-    // Where her picture goes to drink at a place: in profile her muzzle is at the water's edge, facing us the middle of her is at the place, and either way her feet are on its line.
+    // Where her picture goes to drink at a place: in profile her muzzle is at the water\'s edge, facing us the middle of her is at the place, and either way the tip of her tongue, when it is
+    // out as far as it goes, reaches the row of the water that the place says. Whatever the size of her head, she touches the water and no more.
     const drinkSpot = (c: Critter, spot: number) => {
         const at = pen.drink!.spots[spot];
-        const v = visible(buildAnimal({ ...c.config, headOrientation: at.facing === "right" ? "right" : "front", legPose: "neutral", ...drinkCycle[0] }));
-        return { x: Math.round(at.facing === "right" ? at.x - v.right : at.x - (v.left + v.right) / 2), y: Math.round(at.y - v.bottom) };
+        const orientation: HeadOrientation = at.facing === "right" ? "right" : "front";
+        const v = visible(buildAnimal({ ...c.config, headOrientation: orientation, legPose: "neutral", ...drinkCycle[0] }));
+        return { x: Math.round(at.facing === "right" ? at.x - v.right : at.x - (v.left + v.right) / 2), y: Math.round(at.tongue - tongueTip(c, orientation)) };
     };
     // The places at the trough that are free: nobody is going to or drinking at one, or at one that would be in the way of it.
     const freeSpots = (c: Critter) => {
@@ -273,10 +297,13 @@ export function createHerd(pen: Pen, random: () => number = Math.random): Herd {
     };
     // Whether feet at `there` would be in another animal's way. An animal she is already overlapping does not count, so two that end up on top of one another (leaving the trough
     // together) can walk apart and are not stuck for good.
+    const atTrough = (c: Critter) => c.drinking || c.goal?.then === "drink";
     const tooClose = (c: Critter, there: Box) => {
         const now = feetAt(c, c.x, c.y);
         return critters.some((o) => {
             if (o === c) return false;
+            // Two animals at the trough, each at its own place, are not in one another\'s way: they are close, one behind the other.
+            if (atTrough(c) && atTrough(o)) return false;
             const feet = feetAt(o, o.x, o.y);
             return hits(there, feet) && !hits(now, feet);
         });

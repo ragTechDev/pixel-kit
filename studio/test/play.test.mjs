@@ -30,7 +30,7 @@ before(async () => {
     globalThis.OffscreenCanvas = FakeOffscreenCanvas;
     const bundle = await build({
         stdin: {
-            contents: `export * from "./src/play/game"; export * from "./src/play/maps"; import { paintRaster } from "@ragtechdev/pixel-sprites/canvas"; export { paintRaster }; export { buildIcon, toVariant, buildObject, buildAnimal, doorBoxes, mapDrawables, solidBoxes } from "@ragtechdev/pixel-sprites";`,
+            contents: `export * from "./src/play/game"; export * from "./src/play/maps"; import { paintRaster } from "@ragtechdev/pixel-sprites/canvas"; export { paintRaster }; export { animalInk, drinkCycle, buildIcon, toVariant, buildObject, buildAnimal, doorBoxes, mapDrawables, solidBoxes } from "@ragtechdev/pixel-sprites";`,
             resolveDir: fileURLToPath(new URL("..", import.meta.url)),
             loader: "ts"
         },
@@ -1047,6 +1047,38 @@ test("over a few minutes the cow blinks, naps and walks to the trough to drink, 
     assert.ok(blinks > 50, `she blinked ${blinks} times in ten minutes`);
     assert.ok(sawSleep, "she napped");
     assert.ok(walkedToWater && sawDrink, "she went to the water and drank");
+});
+
+test("an animal drinking at the trough touches the water with her tongue and no more: from every place, whatever the size of her head", () => {
+    const p = play();
+    p.hero.teleport(2 * 16, 12 * 16, "down");
+    // The water of the trough is three rows (tiles 12, rows 7 to 9 of its picture) and the wood of its front is below it.
+    const WATER = { top: 12 * 16 + 7, bottom: 12 * 16 + 9, left: 25 * 16 + 3, right: 25 * 16 + 28 };
+    const tongue = maps.animalInk.tongue.toLowerCase();
+    const orientation = { right: "right", down: "front", left: "left", up: "back" };
+    const critters = p.critters().filter((a) => a.config.species === "cow" || a.config.species === "sheep");
+    assert.equal(critters.length, 4, "a cow and a sheep, a calf and a lamb");
+    const seen = new Map();
+    for (let i = 0; i < 60 * 900; i += 1) {
+        p.game.advance(frame);
+        for (const a of critters) {
+            if (!a.drinking) continue;
+            const frames = maps.drinkCycle;
+            const r = maps.buildAnimal({ ...a.config, headOrientation: orientation[a.facing], legPose: "neutral", ...frames[Math.floor(a.drinkClock / 0.2) % frames.length] });
+            const spot = [];
+            for (let y = 0; y < r.height; y += 1) for (let x = 0; x < r.width; x += 1) if (r.colors[r.px[y * r.width + x]]?.toLowerCase() === tongue) spot.push([Math.round(a.x) + x, Math.round(a.y) + y]);
+            if (spot.length === 0) continue;
+            const [lowest, left, right] = [Math.max(...spot.map((q) => q[1])), Math.min(...spot.map((q) => q[0])), Math.max(...spot.map((q) => q[0]))];
+            const who = `${a.config.stage ?? a.config.sheepStage ?? "adult"} ${a.config.species} at place ${a.spot}`;
+            assert.ok(lowest <= WATER.bottom, `${who}: the tongue goes down to row ${lowest}, past the water, which ends at ${WATER.bottom}`);
+            assert.ok(left >= WATER.left && right <= WATER.right, `${who}: the tongue is over the water across (${left} to ${right}, the water is ${WATER.left} to ${WATER.right})`);
+            // At its longest the tip is in the water, so she is not drinking from the air above it.
+            if (spot.length >= 4 && frames[Math.floor(a.drinkClock / 0.2) % frames.length].tonguePose === "half") assert.ok(lowest >= WATER.top, `${who}: the tip of the tongue (${lowest}) reaches the water (from ${WATER.top})`);
+            seen.set(who, (seen.get(who) ?? 0) + 1);
+        }
+    }
+    const species = new Set([...seen.keys()].map((k) => k.split(" ").slice(0, 2).join(" ")));
+    assert.ok(species.size >= 3, `drinkers seen: ${[...seen.keys()].join("; ")}`);
 });
 
 test("the hero dozes off when left alone, and any button wakes them", () => {
