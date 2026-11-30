@@ -1,6 +1,8 @@
 // Core entry: pure TypeScript, no React, no DOM.
 export * from "./avatar/styles";
 export { legPoses, walkCycle } from "./avatar/legPoses";
+export { eyePoses, mouthPoses, tonguePoses, snotBubbles, nostrils, headPoses, type EyePose, type MouthPose, type TonguePose, type SnotBubble, type Nostril, type HeadPose } from "./avatar/face";
+export { avatarBlinkCycle, avatarEatCycle, avatarSleepCycle, type AvatarFrame } from "./avatar/cycles";
 export {
     buildAnimal, animalKey, animalSize, animalCoatsFor, animalChoices, resolveAnimalConfig, defaultAnimalConfig,
     type AnimalConfig, type ResolvedAnimalConfig

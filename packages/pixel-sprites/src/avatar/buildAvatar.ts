@@ -16,6 +16,7 @@ import { torsoSideMask } from "./masks/torsoSide.mask";
 import { accessoryParts, hairAccessories, headscarfMasks, headscarfOffset, headscarfStyles, headscarfSwingRows, type HairAccessory, type HeadscarfStyle } from "./styles/hairAccessories";
 import { hairTextures, textureMask, texturePad, type HairTexture } from "./styles/hairTextures";
 import { headOrientations, maskForView, type HeadOrientation } from "./orientation";
+import { closedEyes, eyePoses, faceLayers, headPoses, loweredBy, mouthPoses, nostrils, snotBubbles, tonguePoses, type EyePose, type HeadPose, type MouthPose, type Nostril, type SnotBubble, type TonguePose } from "./face";
 import {
     bottomStyles,
     shoeStyles,
@@ -113,6 +114,18 @@ export interface AvatarConfig {
     shoeStyle?: ShoeStyle;
     armPose?: ArmPose;
     legPose?: LegPose;
+    /** The eyes `open`, or `closed` in a line, for a blink or a sleep. */
+    eyePose?: EyePose;
+    /** The mouth `closed` (none is drawn) or `open`, to eat or to drink. */
+    mouthPose?: MouthPose;
+    /** The tongue `in`, or `out` of an open mouth. */
+    tonguePose?: TonguePose;
+    /** A snot bubble at the nose: `none`, `small` or `large`. */
+    snot?: SnotBubble;
+    /** Which nostril a bubble is at from the front, `left` or `right`. */
+    snotNostril?: Nostril;
+    /** The head `level`, or `lowered` a little and forward, as in a doze or bending down to drink. */
+    headPose?: HeadPose;
 }
 
 /** The pieces that can take a colour of their own. */
@@ -145,7 +158,13 @@ export const defaultAvatarConfig: Readonly<Required<Omit<AvatarConfig, PieceColo
     bottomLength: "short",
     shoeStyle: "boots",
     armPose: "down",
-    legPose: "neutral"
+    legPose: "neutral",
+    eyePose: "open",
+    mouthPose: "closed",
+    tonguePose: "in",
+    snot: "none",
+    snotNostril: "left",
+    headPose: "level"
 };
 
 const ARM_POSES = { down: 1, forward: 1, back: 1 };
@@ -173,7 +192,13 @@ const allowed: { [K in Exclude<keyof AvatarConfig, PieceColorField>]-?: object }
     bottomLength: bottomLengths,
     shoeStyle: shoeStyles,
     armPose: ARM_POSES,
-    legPose: legPoses
+    legPose: legPoses,
+    eyePose: eyePoses,
+    mouthPose: mouthPoses,
+    tonguePose: tonguePoses,
+    snot: snotBubbles,
+    snotNostril: nostrils,
+    headPose: headPoses
 };
 
 /**
@@ -226,6 +251,8 @@ export function resolveAvatarConfig(config: AvatarConfig = {}): ResolvedAvatarCo
     // Only a skirt or pants have a length, only a skirt has a shape, and the one-row skirt has no shape.
     if (out.bottomStyle !== "skirt" && out.bottomStyle !== "pants") out.bottomLength = defaultAvatarConfig.bottomLength;
     if (out.bottomStyle !== "skirt" || out.bottomLength === "short") out.skirtShape = defaultAvatarConfig.skirtShape;
+    // With no bubble it makes no difference which nostril it is at, so equivalent configs match.
+    if (out.snot === "none") out.snotNostril = defaultAvatarConfig.snotNostril;
     return out as ResolvedAvatarConfig;
 }
 
@@ -274,6 +301,19 @@ function flatSprite(mask: PixelMask, outlined: boolean): Sprite {
 
 const headMasks = { front: headFrontMask, side: headSideMask };
 const torsoMasks = { front: torsoFrontMask, side: torsoSideMask };
+/**
+ * Where the body parts are set down, as x and y in the avatar's own pixels (0, 0 is the top-left of the torso's frame: the head is above it, at a
+ * negative y). Every view and pose is built from these, so an avatar stands at one height as it turns and walks, and the two places that need
+ * them (the layers and the canvas that holds them all) cannot disagree. The hands go where the arms do.
+ */
+const ANCHOR = {
+    legs: { x: 2, y: 13 },
+    torso: { x: 2, y: 6 },
+    arms: { x: 0, y: 6 },
+    head: { x: 1, y: -5 }
+} as const;
+/** The eyes are one height on the head in every view. */
+const EYES_Y = 1;
 const eyesLegend = { "1": SLOT.base, H: SLOT.highlight };
 const eyesSprites = { front: defineSprite(eyesFrontMask, eyesLegend), side: defineSprite(eyesSideMask, eyesLegend) };
 
@@ -368,16 +408,16 @@ export function buildAvatar(config: AvatarConfig = {}): Raster {
     // A loose end of it sways in a walking pose, as a tail of hair does.
     const scarfRow = headscarfSwingRows[c.headscarfStyle]?.[o];
     const scarfAt = (pose: LegPose): Layer => {
-        const top = -5 + headscarfOffset.y;
-        const base = { mask: maskForView(headscarfMasks[c.headscarfStyle], o), offsetX: 1 + headscarfOffset.x, offsetY: top, ...(scarfRow === undefined ? {} : { swing: { pivot: top + scarfRow } }) };
+        const top = ANCHOR.head.y + headscarfOffset.y;
+        const base = { mask: maskForView(headscarfMasks[c.headscarfStyle], o), offsetX: ANCHOR.head.x + headscarfOffset.x, offsetY: top, ...(scarfRow === undefined ? {} : { swing: { pivot: top + scarfRow } }) };
         const placed = swingLayer(base, pose, o);
         return flatLayer(placed.mask, true, placed.offsetX, placed.offsetY);
     };
     const withAccessory = (h: HairLayer): Layer[] => (h.tie?.under ? [...accessoryLayers(h), hairLayer(h)] : [hairLayer(h), ...accessoryLayers(h)]);
     const hairAt = (placement: HairLayer["placement"]) => hairNow.filter((h) => h.placement === placement).flatMap(withAccessory);
 
-    const legs = layer(feetOnly ? lastRow(maskForView(legsFrames[c.legPose], o)) : maskForView(legsFrames[c.legPose], o), skin, 2, 13);
-    const torso = layer(maskForView(torsoMasks, o), skin, 2, 6);
+    const legs = layer(feetOnly ? lastRow(maskForView(legsFrames[c.legPose], o)) : maskForView(legsFrames[c.legPose], o), skin, ANCHOR.legs.x, ANCHOR.legs.y);
+    const torso = layer(maskForView(torsoMasks, o), skin, ANCHOR.torso.x, ANCHOR.torso.y);
     const inProfile = o === "left" || o === "right";
     // In a walking pose, from the front the arm that has come in close to the body is drawn over the clothes, and from
     // behind both are, so that no sleeve is left over a hidden arm.
@@ -385,28 +425,35 @@ export function buildAvatar(config: AvatarConfig = {}): Raster {
     const over = armOver(c.legPose, o);
     const walking = over !== undefined;
     const armSplit = splitHalves(armsMask, o === "front" ? over : undefined);
-    const arms = layer(o === "back" && walking ? armSplit.side : armSplit.rest, skin, 0, 6);
+    const arms = layer(o === "back" && walking ? armSplit.side : armSplit.rest, skin, ANCHOR.arms.x, ANCHOR.arms.y);
     // Where that arm lies over the top or the bottom it has no outline of its own, so it is not boxed in against the body.
     const clothesUnder = [...clothesSlots(c.topColor), ...clothesSlots(c.bottomColor)].filter(Boolean);
-    const armOverClothes = !walking ? [] : [{ ...layer(o === "back" ? armSplit.rest : armSplit.side, skin, 0, 6), noOutlineOver: clothesUnder }];
+    const armOverClothes = !walking ? [] : [{ ...layer(o === "back" ? armSplit.rest : armSplit.side, skin, ANCHOR.arms.x, ANCHOR.arms.y), noOutlineOver: clothesUnder }];
     // The hands are drawn over the clothes, so an arm swung in front has its hand overlapping the body. From behind the
     // arm is over the hand, so the hand goes under it, except the hand of an arm swung back toward the viewer.
     const handMask = maskForView(handsFrames[c.legPose], o);
     const behind = o === "back" ? backHands(handMask, over) : undefined;
-    const hands = layer(behind ? behind.over : handMask, skin, 0, 6);
-    const handsUnder = behind ? [layer(behind.under, skin, 0, 6)] : [];
+    const hands = layer(behind ? behind.over : handMask, skin, ANCHOR.arms.x, ANCHOR.arms.y);
+    const handsUnder = behind ? [layer(behind.under, skin, ANCHOR.arms.x, ANCHOR.arms.y)] : [];
     // Loose hair frames the face, so the head has no outline where it sits against that hair.
     const head: Layer = {
-        ...layer(maskForView(headMasks, o), skin, 1, -5),
+        ...layer(maskForView(headMasks, o), skin, ANCHOR.head.x, ANCHOR.head.y),
         ...(isLooseHair(c.backHairStyle) && c.hairLength !== "bald" ? { noOutlineOver: hairBody } : {})
     };
     // The back of the head has no face. In profile one eye sits near the face side of the head.
     const eyeLayers: Layer[] =
-        o === "front"
-            ? [{ sprite: eyesSprites.front, slots: eyes, x: 3, y: 1 }]
-            : o === "back"
-              ? []
-              : [{ sprite: eyesSprites.side, slots: eyes, x: o === "right" ? 8 : 4, y: 1 }];
+        c.eyePose === "closed"
+            ? closedEyes(o, skin[SLOT.outline])
+            : o === "front"
+              ? [{ sprite: eyesSprites.front, slots: eyes, x: 3, y: EYES_Y }]
+              : o === "back"
+                ? []
+                : [{ sprite: eyesSprites.side, slots: eyes, x: o === "right" ? 8 : 4, y: EYES_Y }];
+    // An open mouth, a tongue and a snot bubble go over the face, and a lowered head (all the parts of it, hair included) is moved down and, in profile,
+    // forward, while the body stays where it is.
+    const faced = faceLayers(c, o);
+    const down = c.headPose === "lowered" ? loweredBy(o) : { x: 0, y: 0 };
+    const moved = (ls: readonly Layer[], by = down): Layer[] => (by.x === 0 && by.y === 0 ? [...ls] : ls.map((l) => ({ ...l, x: l.x + by.x, y: l.y + by.y })));
 
     const layers: Layer[] = [
         ...hairAt("behindBody"),
@@ -420,22 +467,31 @@ export function buildAvatar(config: AvatarConfig = {}): Raster {
         ...(inProfile ? [arms] : armOverClothes),
         ...garmentsAt("overArms"),
         hands,
-        ...hairAt("behindHead"),
-        head,
-        ...eyeLayers,
-        ...hairAt("front"),
+        ...moved([...hairAt("behindHead"), head, ...eyeLayers, ...faced, ...hairAt("front")]),
         ...garmentsAt("overlay"),
-        ...hairAt("top"),
+        ...moved(hairAt("top")),
         ...(scarf ? [scarfAt(c.legPose)] : [])
     ];
 
     // Bounds include every candidate layer (even pose-hidden ones) and the front-view body, so the
     // avatar keeps the same size and alignment across poses and when it turns.
+    // A pose that moves or adds to the face makes room for the most of what it adds in every frame, so the picture does not shift as a cycle plays; an
+    // avatar with none of them is the size it always was. A lowered head makes room for the head both ways, a bubble for a large one at either nostril,
+    // and a tongue out for the tongue.
+    const headAndHair = [head, ...[...hairLayers, ...hairIn("contactLeft"), ...hairIn("contactRight")].flatMap(withAccessory)];
+    const still = { x: 0, y: 0 };
+    const roomFor = (poses: Parameters<typeof faceLayers>[0], by: { x: number; y: number }) => [...moved(faceLayers(poses, o), by), ...moved(faceLayers({ ...poses, snotNostril: "right" }, o), by)];
+    const faceRoom = [
+        ...(c.headPose === "lowered" ? [...moved(headAndHair, loweredBy(o)), ...moved(headAndHair, still), ...roomFor({ mouthPose: "open", tonguePose: "out", snot: "large", snotNostril: "left" }, loweredBy(o))] : []),
+        ...(c.snot !== "none" ? roomFor({ mouthPose: "closed", tonguePose: "in", snot: "large", snotNostril: "left" }, still) : []),
+        ...(c.tonguePose === "out" ? roomFor({ mouthPose: "open", tonguePose: "out", snot: "none", snotNostril: "left" }, still) : [])
+    ];
     const bounds = layerBounds([
-        layer(maskForView(legsFrames.neutral, "front"), skin, 2, 13),
-        layer(maskForView(torsoMasks, "front"), skin, 2, 6),
-        layer(maskForView(armsFrames.neutral, "front"), skin, 0, 6),
-        layer(maskForView(headMasks, "front"), skin, 1, -5),
+        ...faceRoom,
+        layer(maskForView(legsFrames.neutral, "front"), skin, ANCHOR.legs.x, ANCHOR.legs.y),
+        layer(maskForView(torsoMasks, "front"), skin, ANCHOR.torso.x, ANCHOR.torso.y),
+        layer(maskForView(armsFrames.neutral, "front"), skin, ANCHOR.arms.x, ANCHOR.arms.y),
+        layer(maskForView(headMasks, "front"), skin, ANCHOR.head.x, ANCHOR.head.y),
         legs,
         torso,
         arms,
