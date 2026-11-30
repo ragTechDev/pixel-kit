@@ -48,11 +48,11 @@ export const townMap = defineMap(townTileset, [
     "gggpsssssggggg",
     "gggpwwwwwggggg"
 ], [
-    ...at("tree", [17, 0], [19, 0], [16, 10]),
+    ...at("tree", [15, 0], [19, 0], [16, 10]),
     ...at("fence", ...pen, ...cowPen),
     ...at("fence_side", ...penEnds, ...cowPenEnds),
-    // The hen house, set back into the top fence at the end of the hens' pen: its ramp comes down onto the grass at (288, 63), which the hens walk up to go in.
-    ...at("chicken_coop", [17, 2]),
+    // The hen house, set back so its base is on the top fence line, at the end of the hens' pen: its ramp comes down onto the grass at (288, 47), which the hens walk up to go in.
+    ...at("chicken_coop", [17, 1]),
     // A trough at the east end of the pen, where the cows and the sheep go to drink.
     ...at("water_trough", [25, 12]),
     ...at("fence_corner_nw", [12, 2]),

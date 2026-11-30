@@ -849,7 +849,7 @@ test("a hen goes up the ramp and in to the hen house now and then, is out of sig
     const pen = maps.places.town.pens[0];
     const hens = p.critters().filter((a) => a.config.species === "chicken");
     const coop = p.map().objects.find((o) => o.id === "chicken_coop");
-    assert.ok(coop && coop.x === 17 && coop.y === 2, "the hen house is set back one tile, into the top fence");
+    assert.ok(coop && coop.x === 17 && coop.y === 1, "the hen house stands with its base on the top fence line");
     assert.ok(!p.map().objects.some((o) => o.id === "fence" && o.y === 2 && o.x >= 17 && o.x <= 18), "with no fence in front of its back");
     const went = hens.map(() => ({ in: 0, out: 0, was: false }));
     for (let i = 0; i < 60 * 400; i += 1) {
