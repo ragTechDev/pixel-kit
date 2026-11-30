@@ -3,7 +3,7 @@ import type { Ramp } from "../../../core/sprite";
 import { animalInk } from "../../palette";
 import { cowUdderMask } from "../../masks/ruminant/cow/udder.mask";
 import { HORN, flat, shaded, swish } from "../helpers";
-import type { AnimalGroup, AnimalPart, AnimalStage, AnimalView } from "../types";
+import type { AnimalGroup, AnimalPart, AnimalStage, AnimalView, SheepStage } from "../types";
 
 /**
  * How each stage differs from an adult. The body (its shapes, legs and tail) is scaled `sx` across and `sy` up about the middle of its feet, so it stays on
@@ -87,20 +87,40 @@ const FEET = 22;
 const anchors = (view: AnimalView) => ({ feet: { x: view === "side" ? 13 : 15, y: FEET }, neck: view === "side" ? { x: 20, y: 10 } : { x: 15, y: 8 } });
 
 /**
- * A cow's groups at a stage of growth, from her groups as an adult. Each part is moved to where it goes and, if it is a shape, scaled; the small marks keep their
+ * The groups of an animal at a stage of growth, from its groups as an adult, given how much to scale the body (`sx`, `sy`) and the head about the neck. Each part is moved to where it goes and, if it is a shape, scaled; the small marks keep their
  * size and are moved by their middle.
  */
-export function atStage(groups: readonly AnimalGroup[], view: AnimalView, stage: AnimalStage, coat: Ramp): readonly AnimalGroup[] {
-    const s = shapes[stage];
-    if (stage === "adult") return groups;
-    const { feet, neck } = anchors(view);
+/** The scale that makes a width `w` scaled by `k` a whole number of the same parity as `w` (even stays even, odd stays odd), as near to `w * k` as that allows. */
+function evenScale(w: number, k: number): number {
+    const raw = w * k;
+    let target = Math.max(1, Math.round(raw));
+    if ((target - w) % 2 !== 0) target += raw > target ? 1 : -1;
+    return Math.max(1, target) / w;
+}
+
+/** Rounds `value` to a whole number, but a tie (x.5) goes away from `pivot`, so two things that are mirror images of one another round to mirror images. */
+const roundAway = (value: number, pivot: number) => (Math.abs(value - Math.floor(value) - 0.5) < 1e-6 ? (value < pivot ? Math.floor(value) : Math.ceil(value)) : Math.round(value));
+
+/**
+ * How a growth stage is put together. With `mirrored` (the sheep's), whatever is the mirror image of something else stays so when it is scaled: legs are put by their middles, and the
+ * small marks of a face (the eyes, the cheeks) round a tie away from the middle of the face, so they are as far from it on one side as on the other. `headX` is how much to scale the
+ * head across when that is not the same as down, so a head can be made one pixel narrower without being made one pixel shorter.
+ */
+interface Options {
+    readonly mirrored?: boolean;
+    readonly headX?: number;
+}
+
+function restage(groups: readonly AnimalGroup[], s: { sx: number; sy: number; head: number; horns: boolean }, { feet, neck }: { feet: { x: number; y: number }; neck: { x: number; y: number } }, options: Options = {}): readonly AnimalGroup[] {
     const body = (x: number, y: number) => ({ x: feet.x + (x - feet.x) * s.sx, y: feet.y + (y - feet.y) * s.sy });
     const joint = body(neck.x, neck.y);
-    const head = (x: number, y: number) => ({ x: joint.x + (x - neck.x) * s.head, y: joint.y + (y - neck.y) * s.head });
+    const headX = options.headX ?? s.head;
+    const head = (x: number, y: number) => ({ x: joint.x + (x - neck.x) * headX, y: joint.y + (y - neck.y) * s.head });
     const out = groups.map((group): AnimalGroup => {
         const isHead = group.name === "head";
         const map = isHead ? head : body;
-        const [kx, ky] = isHead ? [s.head, s.head] : [s.sx, s.sy];
+        const [kx, ky] = isHead ? [headX, s.head] : [s.sx, s.sy];
+        const axis = isHead ? joint.x : feet.x;
         const parts = group.parts
             .filter((part) => s.horns || part.ramp !== HORN)
             .map((part): AnimalPart => {
@@ -117,30 +137,130 @@ export function atStage(groups: readonly AnimalGroup[], view: AnimalView, stage:
                         const at = map(part.x + reach, part.y);
                         return { ...part, mask: swish(scaleMask(base, kx, ky), lean2, reach2), x: Math.round(at.x) - reach2, y: Math.round(at.y), sway: { base: scaleMask(base, kx, ky), lean: lean2, reach: reach2 } };
                     }
+                    // A big shape keeps the parity of its width (an even width stays even), so what is in the middle stays in the middle: a body that is twelve across is eight, not seven.
+                    const wide = options.mirrored && w >= 6 ? evenScale(w, kx) : kx;
                     // A leg that is the mirror of another is scaled as that one and flipped, so the two legs are the same shape at every size.
-                    const mask = part.mirrored ? mirrorMask(scaleMask(mirrorMask(part.mask), kx, ky)) : scaleMask(part.mask, kx, ky);
+                    const mask = part.mirrored ? mirrorMask(scaleMask(mirrorMask(part.mask), wide, ky)) : scaleMask(part.mask, wide, ky);
                     const at = map(part.x - (m?.x ?? 0), part.y - (m?.y ?? 0));
+                    // Each is put by its middle, so a pair of legs, or a body and a head, are as far from the middle on one side as on the other.
+                    const legX = options.mirrored ? map(part.x - (m?.x ?? 0) + w / 2, 0).x - mask[0].length / 2 : at.x;
                     return {
                         ...part,
                         mask,
-                        x: Math.round(at.x) + (m ? moved(m.x, kx) : 0),
+                        x: (options.mirrored ? roundAway(legX, axis - mask[0].length / 2) : Math.round(legX)) + (m ? moved(m.x, kx) : 0),
                         y: Math.round(at.y) + (m ? moved(m.y, ky) : 0),
                         ...(m ? { motion: { x: moved(m.x, kx), y: moved(m.y, ky) } } : {})
                     };
                 }
                 const middle = map(part.x + w / 2, part.y + h / 2);
-                return { ...part, x: Math.round(middle.x - w / 2), y: Math.round(middle.y - h / 2) };
+                return { ...part, x: options.mirrored ? roundAway(middle.x - w / 2, axis - w / 2) : Math.round(middle.x - w / 2), y: Math.round(middle.y - h / 2) };
             });
         return { name: group.name, parts };
     });
-    if (!s.udder) return out;
-    // The mother's belly has a line that shows it bulging, a thin darker curve under it in three pieces, and her udder is on the lower back of it (from the side), both drawn over the body.
-    return out.map((group) => {
+    return keepCentred(groups, out, headX, neck.x, joint.x);
+}
+
+/** The first row of a shape that has a pixel in it: where that row starts and how wide it is, in the picture. */
+function topRow(part: AnimalPart): { start: number; width: number } {
+    const row = part.mask.find((r) => r.includes("1")) ?? part.mask[0];
+    const a = row.indexOf("1");
+    return { start: part.x + Math.max(0, a), width: row.lastIndexOf("1") - a + 1 };
+}
+
+/** The part that is the face in a head group: the biggest shaded shape that is not itself kept in the middle of it. */
+const faceOf = (parts: readonly AnimalPart[]): AnimalPart | undefined => parts.filter((p) => !p.tone && !p.centred).reduce<AnimalPart | undefined>((a, b) => (!a || b.mask[0].length * b.mask.length > a.mask[0].length * a.mask.length ? b : a), undefined);
+
+/**
+ * Puts the parts that are \`centred\` (the puff of wool on a head) back in the middle of the head they are on. Scaling moves each part by its corner and rounds it, so a puff
+ * that was in the middle of a head can end up half a pixel to one side of the smaller one. The puff keeps the distance from the middle of the top of the head that it had (scaled with
+ * the head), and when it was in the middle it is given a width of the same parity as the top of the head, so its two sides are the same.
+ */
+function keepCentred(before: readonly AnimalGroup[], after: readonly AnimalGroup[], k: number, neckX: number, jointX: number): readonly AnimalGroup[] {
+    return after.map((group, g) => {
+        const original = before[g];
+        if (group.name !== "head" || original.parts.length !== group.parts.length || !group.parts.some((p) => p.centred)) return group;
+        const [faceBefore, faceAfter] = [faceOf(original.parts), faceOf(group.parts)];
+        // Seen from behind there is no face, only the ears, so what is kept in the middle is kept on the line down the middle of the neck, not on one of the ears.
+        const face = faceBefore && faceAfter && faceBefore.mask[0].length >= 8;
+        const [was, now] = face ? [topRow(faceBefore), topRow(faceAfter)] : [undefined, undefined];
+        const [wasMiddle, nowMiddle] = was && now ? [was.start + was.width / 2, now.start + now.width / 2] : [neckX, jointX];
+        return {
+            name: group.name,
+            parts: group.parts.map((part, i) => {
+                if (!part.centred) return part;
+                const first = original.parts[i];
+                const w = first.mask[0].length;
+                const offset = first.x + w / 2 - wasMiddle;
+                let width = Math.max(1, Math.round(w * k));
+                // In the middle of the head, with the same parity as the top of it (or as it had, with no head to go by): two equal sides.
+                const parity = now ? now.width : w;
+                if (Math.abs(offset) < 0.5 && (width - parity) % 2 !== 0) width += Math.abs(w * k - (width + 1)) <= Math.abs(w * k - (width - 1)) || width <= 1 ? 1 : -1;
+                const mask = scaleMask(first.mask, width / w, part.mask.length / first.mask.length);
+                return { ...part, mask, x: Math.round(nowMiddle + offset * k - mask[0].length / 2) };
+            })
+        };
+    });
+}
+
+
+
+const thicker = new WeakMap<PixelMask, PixelMask>();
+
+/** A belly line a row thicker: each of its pixels also has the one below it, where that is inside the body and clear of its outline. A sheep\'s fleece is paler and busier than a cow\'s coat, so her thin line would be lost in it. */
+function thickened(body: PixelMask, line: PixelMask): PixelMask {
+    const hit = thicker.get(line);
+    if (hit) return hit;
+    const on = (x: number, y: number) => body[y]?.[x] === "1";
+    const inside = (x: number, y: number) => [-1, 0, 1].every((dy) => [-1, 0, 1].every((dx) => on(x + dx, y + dy)));
+    const rows = line.map((row, y) => [...row].map((c, x) => (c === "1" || (line[y - 1]?.[x] === "1" && inside(x, y)) ? "1" : "0")).join(""));
+    thicker.set(line, rows);
+    return rows;
+}
+
+/**
+ * The line that shows a belly bulging, drawn over the body: a thin darker curve under it in three pieces (see \`bellyShade\`). With an \`udder\`, the cow's, an udder too, on the
+ * lower back of it from the side.
+ */
+function withBelly(groups: readonly AnimalGroup[], view: AnimalView, coat: Ramp, udder: boolean, thick = false): readonly AnimalGroup[] {
+    return groups.map((group) => {
         if (group.name !== "body") return group;
         const belly = group.parts.filter((p) => !p.tone).reduce((a, b) => (b.mask[0].length * b.mask.length > a.mask[0].length * a.mask.length ? b : a));
-        const extra: AnimalPart[] = [flat(bellyShade(belly.mask, view), belly.x, belly.y, coat, "shadow")];
-        if (view === "side") extra.push(shaded(cowUdderMask, belly.x + Math.round(belly.mask[0].length * 0.25), belly.y + belly.mask.length - 1, { ...animalInk.muzzle }));
+        const extra: AnimalPart[] = [flat(thick ? thickened(belly.mask, bellyShade(belly.mask, view)) : bellyShade(belly.mask, view), belly.x, belly.y, coat, "shadow")];
+        if (udder && view === "side") extra.push(shaded(cowUdderMask, belly.x + Math.round(belly.mask[0].length * 0.25), belly.y + belly.mask.length - 1, { ...animalInk.muzzle }));
         const at = group.parts.findIndex((p) => p === belly);
         return { name: group.name, parts: [...group.parts.slice(0, at + 1), ...extra, ...group.parts.slice(at + 1)] };
     });
+}
+
+/** A cow's groups at a stage of growth, from her groups as an adult. */
+export function atStage(groups: readonly AnimalGroup[], view: AnimalView, stage: AnimalStage, coat: Ramp): readonly AnimalGroup[] {
+    const s = shapes[stage];
+    if (stage === "adult") return groups;
+    const out = restage(groups, s, anchors(view));
+    // The mother's belly has a line that shows it bulging, and her udder is on the lower back of it.
+    return s.udder ? withBelly(out, view, coat, true) : out;
+}
+
+/**
+ * How each stage of a sheep differs from an adult, as for a cow: a lamb is the smallest with a big head, a growing lamb is a size on the way to an adult, and a pregnant sheep is
+ * an adult's size with the line of a bulging belly under her fleece (and no udder).
+ */
+const sheepShapes: Record<SheepStage, { sx: number; sy: number; head: number; headFront?: number; horns: boolean; belly: boolean }> = {
+    // From the front the face of a lamb is one pixel narrower (eight across, not nine), which is what keeps it in the middle of her legs and her eyes.
+    lamb: { sx: 0.62, sy: 0.62, head: 0.85, headFront: 0.8, horns: true, belly: false },
+    growing: { sx: 0.82, sy: 0.82, head: 0.92, horns: true, belly: false },
+    adult: { sx: 1, sy: 1, head: 1, horns: true, belly: false },
+    pregnant: { sx: 1, sy: 1, head: 1, horns: true, belly: true }
+};
+
+/** The line a sheep's feet stand on, and where her head joins her body, in the pixels of an adult sheep, for each view. */
+const SHEEP_FEET = 17;
+const sheepAnchors = (view: AnimalView) => ({ feet: { x: view === "side" ? 11 : 12, y: SHEEP_FEET }, neck: view === "side" ? { x: 16, y: 8 } : { x: 12, y: 8 } });
+
+/** A sheep's groups at a stage of growth, from her groups as an adult. \`coat\` is the ramp her body is drawn in, which the line of the belly is a shade of. */
+export function atSheepStage(groups: readonly AnimalGroup[], view: AnimalView, stage: SheepStage, coat: Ramp): readonly AnimalGroup[] {
+    const s = sheepShapes[stage];
+    if (stage === "adult") return groups;
+    const out = restage(groups, s, sheepAnchors(view), { mirrored: true, ...(view === "front" && s.headFront ? { headX: s.headFront } : {}) });
+    return s.belly ? withBelly(out, view, coat, false, true) : out;
 }

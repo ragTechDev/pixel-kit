@@ -70,6 +70,13 @@ export const animalStages = ["calf", "young", "adult", "mother"] as const;
 export type AnimalStage = (typeof animalStages)[number];
 
 /**
+ * How grown a sheep is: a \`lamb\` (small, with a big head), a \`growing\` lamb (a size on the way to an adult), an \`adult\` (as she is drawn by default) and a \`pregnant\` sheep (an
+ * adult's size with the line of a bulging belly). A stage makes the same sheep bigger or smaller; her wool, colours and poses are the same in every stage.
+ */
+export const sheepStages = ["lamb", "growing", "adult", "pregnant"] as const;
+export type SheepStage = (typeof sheepStages)[number];
+
+/**
  * How much wool a sheep has: `full` (as she is drawn by default, round and fluffy), `growing` (her wool grown back short after shearing: a smaller, smoother body and a
  * smaller puff on her head), `patchy` (only just growing back: patches of wool on her skin and a tuft on her head) or `sheared` (the fleece off: a slim body in the colour
  * of her skin, with her legs showing and no puff on her head).
@@ -87,6 +94,7 @@ export interface AnimalTraits {
     tailPose: AnimalTailPose;
     stage: AnimalStage;
     fleece: AnimalFleece;
+    sheepStage: SheepStage;
     /** A validated hex colour for the cow's coat, or "" for the coat's own fixed colour. */
     coatColor: string;
     /** The same for a sheep's wool, and for her body (her face, ears, legs and bare skin). */
@@ -114,6 +122,8 @@ export interface AnimalPart {
     readonly motion?: { readonly x: number; readonly y: number };
     /** For a tail that is swung to one side: the straight mask, how far it is swung and the room left for the swing. The part's own mask is already bent, and a growth stage scales the straight mask and bends it again, so a small animal's tail swings as far each way. */
     readonly sway?: { readonly base: PixelMask; readonly lean: number; readonly reach: number };
+    /** For a shape that has to stay in the middle of what it is on, such as the puff of wool on a head: a growth stage moves it by its middle, not its corner, so rounding does not leave it to one side of the head it is scaled with. */
+    readonly centred?: true;
     /** For a leg that is another leg's mirror image: it is scaled as the leg it is the mirror of and then flipped, so the two stay the same at every size. */
     readonly mirrored?: true;
 }
@@ -132,13 +142,15 @@ export interface Species {
     /** The coats it can have, the first being the default. */
     readonly coats: readonly AnimalCoat[];
     /** How far a head pose moves the head group in a view. Only a species with a head to move has it. */
-    headOffset?(view: AnimalView, pose: AnimalHeadPose): { readonly x: number; readonly y: number };
+    headOffset?(view: AnimalView, pose: AnimalHeadPose, traits: AnimalTraits): { readonly x: number; readonly y: number };
     /** How far eating moves the head group on top of the lowered head, so it bobs as she chews. */
     eatOffset?(view: AnimalView, pose: AnimalEatPose): { readonly x: number; readonly y: number };
     /** The stages of growth it goes through, if it has them. */
     readonly stages?: readonly AnimalStage[];
     /** The states of its wool, if it has them. */
     readonly fleeces?: readonly AnimalFleece[];
+    /** The stages of growth of a sheep, if it has them. */
+    readonly sheepStages?: readonly SheepStage[];
     groups(view: AnimalView, pose: LegPose, traits: AnimalTraits): readonly AnimalGroup[];
 }
 

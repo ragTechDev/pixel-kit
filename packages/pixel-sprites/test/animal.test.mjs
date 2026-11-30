@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { animalChoices, animalFleeces, animalStages, SPOT_SEEDS, blinkCycle, drinkCycle, sleepCycle, animalCoats, animalGrass, earCycle, eatCycle, tailCycle, animalCoatsFor, animalInk, sheepFaces, sheepSkins, animalKey, animalSize, animalSpecies, buildAnimal, buildAnimalParts, defaultAnimalConfig, randomAnimal, resolveAnimalConfig, walkCycle } from "../dist/index.js";
+import { sheepStages, animalChoices, animalFleeces, animalStages, SPOT_SEEDS, blinkCycle, drinkCycle, sleepCycle, animalCoats, animalGrass, earCycle, eatCycle, tailCycle, animalCoatsFor, animalInk, sheepFaces, sheepSkins, animalKey, animalSize, animalSpecies, buildAnimal, buildAnimalParts, defaultAnimalConfig, randomAnimal, resolveAnimalConfig, walkCycle } from "../dist/index.js";
 
 const allowed = new Set([...Object.values(animalCoats).flatMap((r) => Object.values(r)), ...Object.values(animalInk.comb), ...Object.values(animalInk.muzzle), ...Object.values(animalInk.patch), animalInk.beak, animalInk.legs, animalInk.horn, animalInk.eye, animalInk.nose]);
 const shape = (r) => [...r.px].map((p) => (p ? 1 : 0)).join("");
@@ -101,10 +101,12 @@ test("a species' canvas is the smallest that holds every view, pose and choice: 
                 for (const headPose of ["level", "raised", "lowered"]) {
                     for (const comb of ["single", "none"]) {
                         for (const ears of ["floppy", "pointed"]) {
-                            for (const horns of ["horns", "none"]) for (const stage of animalStages) {
-                                pictures.push(buildAnimal({ species, headOrientation, legPose, headPose, comb, ears, horns, stage }));
+                            for (const horns of ["horns", "none"]) for (const [at, stage] of animalStages.entries()) {
+                                // A sheep's stages go with the cow's, one for one (calf and lamb, young and growing, adult, mother and pregnant).
+                                const sheepStage = sheepStages[at];
+                                pictures.push(buildAnimal({ species, headOrientation, legPose, headPose, comb, ears, horns, stage, sheepStage }));
                                 // And with the most on the face and at the mouth, which the canvas has room for as well.
-                                for (const extra of [{ eatPose: "reach" }, { tonguePose: "out", eyePose: "closed" }, { snot: "large", snotNostril: "left" }, { snot: "large", snotNostril: "right" }]) pictures.push(buildAnimal({ species, headOrientation, legPose, headPose, comb, ears, horns, stage, ...extra }));
+                                for (const extra of [{ eatPose: "reach" }, { tonguePose: "out", eyePose: "closed" }, { snot: "large", snotNostril: "left" }, { snot: "large", snotNostril: "right" }]) pictures.push(buildAnimal({ species, headOrientation, legPose, headPose, comb, ears, horns, stage, sheepStage, ...extra }));
                             }
                         }
                     }
@@ -633,4 +635,226 @@ test("a sheep's wool colour and body colour are separate: the wool is the fleece
         const patchy = coloursOf(buildAnimal({ species: "sheep", coat, fleece: "patchy", bodyColor: "#336699", woolColor: "#cc3366" }));
         assert.ok(patchy.has("#cc3366"), `${coat}: patchy, the patches are in the wool colour`);
     }
+});
+
+test("a sheep grows from a lamb to an adult and may be pregnant: smaller, then the same, with the line of a bulging belly, and only a sheep has it", () => {
+    assert.deepEqual([...sheepStages], ["lamb", "growing", "adult", "pregnant"]);
+    assert.equal(defaultAnimalConfig.sheepStage, "adult");
+    const size = animalSize("sheep");
+    const visible = (r) => {
+        let [l, rt, t, b] = [r.width, 0, r.height, 0];
+        for (let y = 0; y < r.height; y += 1) for (let x = 0; x < r.width; x += 1) if (r.px[y * r.width + x]) [l, rt, t, b] = [Math.min(l, x), Math.max(rt, x + 1), Math.min(t, y), Math.max(b, y + 1)];
+        return { width: rt - l, height: b - t, bottom: b };
+    };
+    const look = (r) => [...r.px].map((p) => r.colors[p]).join(",");
+    for (const fleece of animalFleeces) {
+        for (const headOrientation of ["front", "right", "left", "back"]) {
+            const [lamb, growing, adult, pregnant] = sheepStages.map((sheepStage) => buildAnimal({ species: "sheep", fleece, sheepStage, headOrientation }));
+            for (const r of [lamb, growing, adult, pregnant]) assert.deepEqual([r.width, r.height], [size.width, size.height], `${fleece} ${headOrientation}: one canvas`);
+            const [a, b, c] = [lamb, growing, adult].map(visible);
+            // Wider each stage, except that from behind the ears (three across, which cannot be scaled down) set the width of a lamb and a growing lamb alike; and bigger in what is drawn.
+            const pixels = [lamb, growing, adult].map((r) => [...r.px].filter(Boolean).length);
+            assert.ok(a.width <= b.width && b.width < c.width && a.height < b.height && b.height < c.height, `${fleece} ${headOrientation}: bigger each stage (${a.width}x${a.height}, ${b.width}x${b.height}, ${c.width}x${c.height})`);
+            assert.ok(pixels[0] < pixels[1] && pixels[1] < pixels[2], `${fleece} ${headOrientation}: more of her each stage (${pixels})`);
+            // She stands on the same ground at every size.
+            assert.equal(a.bottom, c.bottom, `${fleece} ${headOrientation}: a lamb's feet are on the ground`);
+            assert.equal(b.bottom, c.bottom);
+            // A pregnant sheep is an adult's shape, with the line of her belly drawn on her.
+            assert.deepEqual([...pregnant.px].map(Boolean), [...adult.px].map(Boolean), `${fleece} ${headOrientation}: the same shape as an adult`);
+            // (Seen from the front, the belly of a sheep with no wool is all under her head.)
+            if (!(headOrientation === "front" && (fleece === "patchy" || fleece === "sheared"))) assert.notEqual(look(pregnant), look(adult), `${fleece} ${headOrientation}: the line of her belly shows`);
+        }
+    }
+    // Her poses, colours and wool go with her through every stage, and the other species do not have the choice.
+    for (const sheepStage of sheepStages) {
+        const r = buildAnimal({ species: "sheep", sheepStage, woolColor: "#3366cc", bodyColor: "#cc9933", eatPose: "reach", eyePose: "closed", headPose: "lowered", legPose: "contactLeft" });
+        assert.deepEqual([r.width, r.height], [size.width, size.height]);
+        assert.ok(coloursOf(r).has("#3366cc") && coloursOf(r).has("#cc9933"), `${sheepStage}: her colours`);
+    }
+    assert.equal(resolveAnimalConfig({ species: "sheep", sheepStage: "huge" }).sheepStage, "adult");
+    assert.equal(animalKey({ species: "cow", sheepStage: "lamb" }), animalKey({ species: "cow" }));
+    assert.equal(animalKey({ species: "sheep", stage: "calf" }), animalKey({ species: "sheep" }), "a cow's stage is not a sheep's");
+});
+
+test("a lamb has not so much wool, least of all on her head: less on top of her head at each younger stage", () => {
+    // Wool is the one thing in these colours: a custom wool colour no other part is drawn in.
+    const wool = new Set(["#ff00ff", "#b800b8", "#ff4dff", "#660066"]);
+    const onHead = (r) => {
+        // Rows from the top down to the eyes, in the half of the picture the head is in (she faces right).
+        let eyes = r.height;
+        for (let y = 0; y < r.height; y += 1) for (let x = 0; x < r.width; x += 1) if (r.colors[r.px[y * r.width + x]]?.toLowerCase() === animalInk.eye.toLowerCase()) eyes = Math.min(eyes, y);
+        let n = 0;
+        for (let y = 0; y < eyes; y += 1) for (let x = Math.floor(r.width / 2); x < r.width; x += 1) if (wool.has(r.colors[r.px[y * r.width + x]]?.toLowerCase())) n += 1;
+        return n;
+    };
+    for (const fleece of ["full", "growing"]) {
+        const [lamb, growing, adult] = ["lamb", "growing", "adult"].map((sheepStage) => onHead(buildAnimal({ species: "sheep", fleece, sheepStage, woolColor: "#ff00ff", headOrientation: "right" })));
+        assert.ok(lamb < growing && growing <= adult, `${fleece}: wool on the head is ${lamb} for a lamb, ${growing} for a growing lamb and ${adult} for an adult`);
+        assert.ok(lamb > 0, `${fleece}: a lamb still has a tuft`);
+    }
+    // A sheep with no wool to speak of is the same at every age: a lamb has nothing more taken from her.
+    for (const fleece of ["patchy", "sheared"]) {
+        const [lamb, adult] = ["lamb", "adult"].map((sheepStage) => onHead(buildAnimal({ species: "sheep", fleece, sheepStage, woolColor: "#ff00ff", headOrientation: "right" })));
+        assert.ok(lamb <= adult, `${fleece}: ${lamb} against ${adult}`);
+    }
+});
+
+test("a lamb\'s legs show, and her body is not as thick as an adult\'s", () => {
+    // Her legs are the outline of her face\'s colour, so a custom body colour finds them: count the rows of them up from the bottom of the picture (the outline of a custom ramp is 0.4 of it).
+    const outline = "#14293d";
+    const legRows = (r) => {
+        const has = (y) => [...Array(r.width).keys()].some((x) => r.colors[r.px[y * r.width + x]]?.toLowerCase() === outline);
+        const some = (y) => [...Array(r.width).keys()].some((x) => r.px[y * r.width + x]);
+        let y = r.height - 1;
+        while (y >= 0 && !some(y)) y -= 1;
+        let rows = 0;
+        while (y >= 0 && has(y)) { rows += 1; y -= 1; }
+        return rows;
+    };
+    // Seen from behind there is no head to touch the ground in the same colour, so only there do the rows measure her legs.
+    for (const headOrientation of ["back"]) {
+        for (const fleece of ["full", "growing"]) {
+            const lamb = buildAnimal({ species: "sheep", sheepStage: "lamb", fleece, bodyColor: "#336699", headOrientation });
+            const growing = buildAnimal({ species: "sheep", sheepStage: "growing", fleece, bodyColor: "#336699", headOrientation });
+            assert.ok(legRows(lamb) >= 2, `${fleece} ${headOrientation}: a lamb\'s legs show (${legRows(lamb)} rows)`);
+            assert.ok(legRows(growing) >= 2, `${fleece} ${headOrientation}: a growing lamb\'s legs show (${legRows(growing)} rows)`);
+        }
+    }
+    // Her body is slim, not just small: she is less than half of an adult in what is drawn (a lamb scaled from an adult would be about four in ten, and her head is big for her body).
+    const area = (r) => [...r.px].filter(Boolean).length;
+    const [lamb, adult] = ["lamb", "adult"].map((sheepStage) => area(buildAnimal({ species: "sheep", sheepStage, headOrientation: "right" })));
+    assert.ok(lamb < adult * 0.5, `a lamb is ${lamb} pixels against an adult\'s ${adult}`);
+});
+
+test("seen from the front a sheep is symmetric at every stage: her eyes, her legs and the wool on her head are on one line down the middle", () => {
+    const eyeColour = animalInk.eye.toLowerCase();
+    const legColour = "#14293d"; // the outline of a custom body colour of #336699, which is what her legs are drawn in
+    const wool = new Set(["#ff00ff", "#b800b8", "#ff4dff", "#660066"]);
+    const columns = (r, rows, test) => {
+        const found = [];
+        for (const y of rows) for (let x = 0; x < r.width; x += 1) if (test(r.colors[r.px[y * r.width + x]]?.toLowerCase())) found.push(x);
+        return found.length ? { first: Math.min(...found), last: Math.max(...found) } : undefined;
+    };
+    for (const fleece of animalFleeces) {
+        for (const sheepStage of sheepStages) {
+            const r = buildAnimal({ species: "sheep", sheepStage, fleece, bodyColor: "#336699", woolColor: "#ff00ff", headOrientation: "front" });
+            const label = `${sheepStage} ${fleece}`;
+            const everyRow = [...Array(r.height).keys()];
+            let bottom = r.height - 1;
+            while (bottom >= 0 && !columns(r, [bottom], Boolean)) bottom -= 1;
+            const legs = columns(r, [bottom], (c) => c === legColour);
+            const eyes = columns(r, everyRow, (c) => c === eyeColour);
+            assert.ok(legs && eyes, `${label}: legs and eyes are there`);
+            const [legMiddle, eyeMiddle] = [(legs.first + legs.last) / 2, (eyes.first + eyes.last) / 2];
+            assert.equal(legMiddle, eyeMiddle, `${label}: her legs (${legMiddle}) are under her eyes (${eyeMiddle})`);
+            // The wool above her eyes, when she has any there, is on the same line.
+            const top = columns(r, everyRow.filter((y) => y < everyRow.find((row) => columns(r, [row], (c) => c === eyeColour))), (c) => wool.has(c));
+            if (top) assert.ok(Math.abs((top.first + top.last) / 2 - eyeMiddle) <= 0.5, `${label}: the wool on her head (${(top.first + top.last) / 2}) is over her eyes (${eyeMiddle})`);
+        }
+    }
+});
+
+test("seen from behind a sheep is symmetric at every stage: her body, her ears, her legs and the wool above her back are on one line down the middle", () => {
+    const face = new Set(["#336699", "#25496e", "#7094b8"]); // the ramp of a body colour of #336699, but its outline: her ears are the only thing in it from behind
+    const legColour = "#14293d";
+    const wool = new Set(["#ff00ff", "#b800b8", "#ff4dff", "#660066"]);
+    for (const fleece of animalFleeces) {
+        for (const sheepStage of sheepStages) {
+            const r = buildAnimal({ species: "sheep", sheepStage, fleece, bodyColor: "#336699", woolColor: "#ff00ff", headOrientation: "back" });
+            const label = `${sheepStage} ${fleece}`;
+            const colourAt = (x, y) => r.colors[r.px[y * r.width + x]]?.toLowerCase();
+            const extent = (rows, test) => {
+                const xs = [];
+                for (const y of rows) for (let x = 0; x < r.width; x += 1) if (test(colourAt(x, y))) xs.push(x);
+                return xs.length ? (Math.min(...xs) + Math.max(...xs)) / 2 : undefined;
+            };
+            const rows = [...Array(r.height).keys()];
+            const filled = (y) => [...Array(r.width).keys()].some((x) => r.px[y * r.width + x]);
+            const bottom = rows.filter(filled).pop();
+            const legs = extent([bottom], (c) => c === legColour);
+            // Her body, in the row above the legs (the legs are the bottom two rows).
+            const body = extent([bottom - 2], Boolean);
+            const ears = extent(rows, (c) => face.has(c));
+            assert.ok(legs !== undefined && body !== undefined, `${label}: legs and body`);
+            assert.equal(body, legs, `${label}: her body (${body}) is over her legs (${legs})`);
+            if (ears !== undefined) assert.equal(ears, body, `${label}: her ears (${ears}) are level with her body (${body})`);
+            // The wool above her back (the tuft on her head) is on the same line, to within the half pixel that a tuft of odd width cannot avoid.
+            const tuft = extent(rows.filter((y) => y < bottom - 8), (c) => wool.has(c));
+            if (tuft !== undefined && fleece !== "sheared") assert.ok(Math.abs(tuft - body) <= 0.5, `${label}: the wool over her back (${tuft}) is over her body (${body})`);
+        }
+    }
+});
+
+test("a lamb and a growing lamb have only the line of the snout on their small faces; the nostrils come with an adult", () => {
+    const [base, shadow, eye] = ["#336699", "#25496e", animalInk.eye.toLowerCase()];
+    for (const fleece of animalFleeces) {
+        for (const sheepStage of sheepStages) {
+            const r = buildAnimal({ species: "sheep", sheepStage, fleece, bodyColor: base, headOrientation: "front" });
+            const at = (x, y) => r.colors[r.px[y * r.width + x]]?.toLowerCase();
+            // The marks on her face: runs of the face's shadow tone with the face's base tone on both sides (the shading along the edges of the face touches its outline).
+            const marks = [];
+            const eyes = [];
+            for (let y = 0; y < r.height; y += 1) {
+                for (let x = 0; x < r.width; x += 1) {
+                    if (at(x, y) === eye) eyes.push(x);
+                    if (at(x, y) !== shadow || at(x - 1, y) === shadow) continue;
+                    let last = x;
+                    while (at(last + 1, y) === shadow) last += 1;
+                    if (at(x - 1, y) === base && at(last + 1, y) === base) marks.push({ first: x, last });
+                }
+            }
+            const label = `${sheepStage} ${fleece}`;
+            const small = sheepStage === "lamb" || sheepStage === "growing";
+            assert.equal(marks.length, small ? 1 : 3, `${label}: ${marks.length} marks`);
+            const snout = marks.find((m) => m.last > m.first);
+            assert.ok(snout, `${label}: the line of the snout is there`);
+            // It is under the middle of her face, between her eyes.
+            assert.equal((snout.first + snout.last) / 2, (Math.min(...eyes) + Math.max(...eyes)) / 2, `${label}: the snout is between her eyes`);
+        }
+    }
+});
+
+test("from the side a lamb's snout line is two pixels wide, the same as from the front", () => {
+    const [base, shadow] = ["#336699", "#25496e"];
+    const runs = (sheepStage, headOrientation) => {
+        const r = buildAnimal({ species: "sheep", sheepStage, bodyColor: base, headOrientation });
+        const at = (x, y) => r.colors[r.px[y * r.width + x]]?.toLowerCase();
+        const found = [];
+        for (let y = 0; y < r.height; y += 1) for (let x = 0; x < r.width; x += 1) {
+            if (at(x, y) !== shadow || at(x - 1, y) === shadow) continue;
+            let last = x;
+            while (at(last + 1, y) === shadow) last += 1;
+            // A mark has the face's base tone on both sides; the shading along the edge of the face touches its outline.
+            if (at(x - 1, y) === base && at(last + 1, y) === base) found.push(last - x + 1);
+        }
+        return found;
+    };
+    for (const headOrientation of ["right", "left"]) assert.deepEqual(runs("lamb", headOrientation), [2], `a lamb facing ${headOrientation}`);
+    assert.deepEqual(runs("lamb", "front"), [2]);
+});
+
+test("a lamb's closed eyes are further apart than the other stages' are, because her small face pulls them in", () => {
+    const eye = animalInk.eye.toLowerCase();
+    const extent = (r) => {
+        const xs = [];
+        for (let y = 0; y < r.height; y += 1) for (let x = 0; x < r.width; x += 1) if (r.colors[r.px[y * r.width + x]]?.toLowerCase() === eye) xs.push(x);
+        return xs.length ? { first: Math.min(...xs), last: Math.max(...xs) } : undefined;
+    };
+    // How far each closed eye reaches out past the open one on its side: [left, right]. A closed eye is two pixels reaching outward from where the open eye is.
+    const reach = (sheepStage, headOrientation) => {
+        const open = extent(buildAnimal({ species: "sheep", sheepStage, headOrientation }));
+        const closed = extent(buildAnimal({ species: "sheep", sheepStage, headOrientation, eyePose: "closed" }));
+        return [open.first - closed.first, closed.last - open.last];
+    };
+    for (const sheepStage of sheepStages) {
+        for (const headOrientation of ["front", "right", "left"]) {
+            // The other stages reach one pixel out on each side. A lamb\'s small face pulls hers in, so hers start a pixel further out, which puts her front eyes where the others\' are; from the
+            // side the eye furthest from her body reaches two pixels out and the one nearest it one, a pixel nearer the other eye (facing right that is the left eye, facing left the right).
+            const expected = sheepStage === "lamb" && headOrientation === "right" ? [1, 2] : sheepStage === "lamb" && headOrientation === "left" ? [2, 1] : [1, 1];
+            assert.deepEqual(reach(sheepStage, headOrientation), expected, `${sheepStage} ${headOrientation}`);
+        }
+    }
+    // Seen from the front a lamb's closed eyes are symmetric about her face, as her open ones are.
+    const [open, closed] = [undefined, "closed"].map((eyePose) => extent(buildAnimal({ species: "sheep", sheepStage: "lamb", headOrientation: "front", ...(eyePose ? { eyePose } : {}) })));
+    assert.equal(open.first + open.last, closed.first + closed.last);
 });
