@@ -1,19 +1,19 @@
-import { animalCoats, animalInk, type AnimalCoat } from "../palette";
-import { chickenBackTailMask } from "../masks/chicken/backTail.mask";
-import { chickenFrontBeakMask } from "../masks/chicken/frontBeak.mask";
-import { chickenFrontBodyMask } from "../masks/chicken/frontBody.mask";
-import { chickenFrontCombMask } from "../masks/chicken/frontComb.mask";
-import { chickenFrontHeadMask } from "../masks/chicken/frontHead.mask";
-import { chickenFrontLegMask } from "../masks/chicken/frontLeg.mask";
-import { chickenFrontWingMask } from "../masks/chicken/frontWing.mask";
-import { chickenSideBodyMask } from "../masks/chicken/sideBody.mask";
-import { chickenSideCombMask } from "../masks/chicken/sideComb.mask";
-import { chickenSideHeadMask } from "../masks/chicken/sideHead.mask";
-import { chickenSideLegMask } from "../masks/chicken/sideLeg.mask";
-import { chickenSideTailMask } from "../masks/chicken/sideTail.mask";
-import { chickenSideWingMask } from "../masks/chicken/sideWing.mask";
-import { BEAK, EYE, LEGS, dot, flat, shaded, standOn } from "./helpers";
-import type { Simple } from "./types";
+import { animalCoats, animalInk, type AnimalCoat } from "../../palette";
+import { chickenBackTailMask } from "../../masks/bird/chicken/backTail.mask";
+import { chickenFrontBeakMask } from "../../masks/bird/chicken/frontBeak.mask";
+import { chickenFrontBodyMask } from "../../masks/bird/chicken/frontBody.mask";
+import { chickenFrontCombMask } from "../../masks/bird/chicken/frontComb.mask";
+import { chickenFrontHeadMask } from "../../masks/bird/chicken/frontHead.mask";
+import { chickenFrontLegMask } from "../../masks/bird/chicken/frontLeg.mask";
+import { chickenFrontWingMask } from "../../masks/bird/chicken/frontWing.mask";
+import { chickenSideBodyMask } from "../../masks/bird/chicken/sideBody.mask";
+import { chickenSideCombMask } from "../../masks/bird/chicken/sideComb.mask";
+import { chickenSideHeadMask } from "../../masks/bird/chicken/sideHead.mask";
+import { chickenSideLegMask } from "../../masks/bird/chicken/sideLeg.mask";
+import { chickenSideTailMask } from "../../masks/bird/chicken/sideTail.mask";
+import { chickenSideWingMask } from "../../masks/bird/chicken/sideWing.mask";
+import { BEAK, EYE, LEGS, dot, flat, shaded, standOn } from "../helpers";
+import type { Simple } from "../types";
 
 // The heights things stand at, in the chicken's own pixels (0 is the top of the picture). The feet end on one line in every view, so each view's
 // legs start where its body ends: the front body is rounder and taller than the side one, and its legs shorter.

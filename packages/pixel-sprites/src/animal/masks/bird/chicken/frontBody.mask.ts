@@ -1,4 +1,4 @@
-import type { PixelMask } from "../../../core/maskUtils";
+import type { PixelMask } from "../../../../core/maskUtils";
 
 export const chickenFrontBodyMask: PixelMask = [
     "00111100",

@@ -1,7 +1,7 @@
-import { chicken } from "./chicken";
+import { chicken } from "./bird/chicken";
 import { cow } from "./ruminant/cow";
 import { dog } from "./dog";
-import { duck } from "./duck";
+import { duck } from "./bird/duck";
 import { simple } from "./helpers";
 import { sheep } from "./ruminant/sheep";
 import type { Species } from "./types";

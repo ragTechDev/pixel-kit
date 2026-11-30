@@ -1,17 +1,17 @@
-import { animalCoats, type AnimalCoat } from "../palette";
-import { duckBackTailMask } from "../masks/duck/backTail.mask";
-import { duckFrontBillMask } from "../masks/duck/frontBill.mask";
-import { duckFrontBodyMask } from "../masks/duck/frontBody.mask";
-import { duckFrontHeadMask } from "../masks/duck/frontHead.mask";
-import { duckFrontLegMask } from "../masks/duck/frontLeg.mask";
-import { duckSideBillMask } from "../masks/duck/sideBill.mask";
-import { duckSideBodyMask } from "../masks/duck/sideBody.mask";
-import { duckSideHeadMask } from "../masks/duck/sideHead.mask";
-import { duckSideLegMask } from "../masks/duck/sideLeg.mask";
-import { duckSideTailMask } from "../masks/duck/sideTail.mask";
-import { duckSideWingMask } from "../masks/duck/sideWing.mask";
-import { BEAK, EYE, LEGS, dot, flat, shaded, standOn } from "./helpers";
-import type { Simple } from "./types";
+import { animalCoats, type AnimalCoat } from "../../palette";
+import { duckBackTailMask } from "../../masks/bird/duck/backTail.mask";
+import { duckFrontBillMask } from "../../masks/bird/duck/frontBill.mask";
+import { duckFrontBodyMask } from "../../masks/bird/duck/frontBody.mask";
+import { duckFrontHeadMask } from "../../masks/bird/duck/frontHead.mask";
+import { duckFrontLegMask } from "../../masks/bird/duck/frontLeg.mask";
+import { duckSideBillMask } from "../../masks/bird/duck/sideBill.mask";
+import { duckSideBodyMask } from "../../masks/bird/duck/sideBody.mask";
+import { duckSideHeadMask } from "../../masks/bird/duck/sideHead.mask";
+import { duckSideLegMask } from "../../masks/bird/duck/sideLeg.mask";
+import { duckSideTailMask } from "../../masks/bird/duck/sideTail.mask";
+import { duckSideWingMask } from "../../masks/bird/duck/sideWing.mask";
+import { BEAK, EYE, LEGS, dot, flat, shaded, standOn } from "../helpers";
+import type { Simple } from "../types";
 
 // The heights things stand at, in the duck's own pixels (0 is the top of the picture). The legs start below the body in every view, and the feet
 // end on one line.
