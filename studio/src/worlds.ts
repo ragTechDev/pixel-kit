@@ -26,13 +26,14 @@ for (let x = 13; x <= 18; x += 1) pen.push([x, 2]);
 for (let x = 13; x <= 18; x += 1) if (x !== 15) pen.push([x, 5]);
 const penEnds: [number, number][] = [[12, 3], [12, 4], [19, 3], [19, 4]];
 
-// A second pen, for the cow and the sheep, under the barn to the east (tiles x 20 to 27, y 9 to 16): 6 by 6 tiles of grass inside, joined up the same way,
-// with a gate at x 23 in the bottom. The barn's door looks out onto the strip of grass above it.
+// A second pen, for the cows and the sheep, which goes all the way round the barn (tiles x 20 to 27, y 1 to 16): the fence runs up the barn's west side and across behind it, and the
+// barn's east wall is the edge of the map, so the barn is inside the pen and its door opens onto the grass the animals graze. The way in is a gap two tiles wide in the west fence, at
+// y 12 and 13, which faces the grocer across the grass.
 const cowPen: [number, number][] = [];
-for (let x = 21; x <= 26; x += 1) cowPen.push([x, 9]);
-for (let x = 21; x <= 26; x += 1) if (x !== 23) cowPen.push([x, 16]);
+for (let x = 21; x <= 26; x += 1) cowPen.push([x, 1], [x, 16]);
 const cowPenEnds: [number, number][] = [];
-for (let y = 10; y <= 15; y += 1) cowPenEnds.push([20, y], [27, y]);
+for (let y = 2; y <= 15; y += 1) if (y !== 12 && y !== 13) cowPenEnds.push([20, y]);
+for (let y = 8; y <= 15; y += 1) cowPenEnds.push([27, y]);
 
 // Terrain is one character per 2x2-tile block. Objects are placed in tile coordinates on top and shaded automatically.
 export const townMap = defineMap(townTileset, [
@@ -51,14 +52,14 @@ export const townMap = defineMap(townTileset, [
     ...at("fence_side", ...penEnds, ...cowPenEnds),
     // The hen house, at the end of the hens' pen (the hens and the duck keep to the left of it).
     ...at("chicken_coop", [17, 3]),
-    // A trough at the east end of the pen, where the cow and the sheep go to drink.
+    // A trough at the east end of the pen, where the cows and the sheep go to drink.
     ...at("water_trough", [25, 12]),
     ...at("fence_corner_nw", [12, 2]),
     ...at("fence_corner_ne", [19, 2]),
     ...at("fence_corner_sw", [12, 5]),
     ...at("fence_corner_se", [19, 5]),
-    ...at("fence_corner_nw", [20, 9]),
-    ...at("fence_corner_ne", [27, 9]),
+    ...at("fence_corner_nw", [20, 1]),
+    ...at("fence_corner_ne", [27, 1]),
     ...at("fence_corner_sw", [20, 16]),
     ...at("fence_corner_se", [27, 16]),
     ...at("flower", [2, 7], [19, 2]),
@@ -68,7 +69,7 @@ export const townMap = defineMap(townTileset, [
 // and a brick shop stands on the right. A beige path of pavement runs from the dirt path along the front of the shop to its door.
 ], [
     { config: { width: 8, roof: "gable", roofMaterial: "ceramic", windows: 2, chimney: "right" }, x: 4, y: 1 },
-    // A barn at the east end, red with a gambrel roof and a big white door, over the cow's pen.
+    // A barn at the east end, red with a gambrel roof and a big white door, inside the pen.
     { config: { width: 7, roof: "gambrel", wall: "clapboard", wallColor: "red", roofMaterial: "wood", roofColor: "grey", windows: 0, chimney: "none", door: "centre", doorColor: "white", depth: "medium" }, x: 21, y: 2 },
     { config: { width: 6, roof: "gable", wall: "brick", roofMaterial: "shingle", windows: 2, chimney: "left", doorColor: "red" }, x: 10, y: 8 }
 ]);

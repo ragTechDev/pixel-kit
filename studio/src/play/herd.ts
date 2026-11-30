@@ -17,7 +17,16 @@ const gait: Record<string, { speed: number; stride: number; idle: number; rest: 
 };
 /** The animals that graze, doze, blink, wiggle their ears and drink at the trough: the cow and the sheep. */
 const grazer = (c: { config: AnimalConfig }) => c.config.species === "cow" || c.config.species === "sheep";
-const walk = (c: { config: AnimalConfig }) => gait[c.config.species ?? "chicken"];
+/** A calf or a lamb: the small stage of the cow and the sheep. */
+const young = (c: { config: AnimalConfig }) => c.config.stage === "calf" || c.config.sheepStage === "lamb";
+/**
+ * How the animal gets about. A calf or a lamb is a little slower on legs that swing a pixel a pose (the cow\'s and the sheep\'s swing of two is scaled down with her), so a step of hers
+ * is half as far and her feet stay where they are on the ground.
+ */
+const walk = (c: { config: AnimalConfig }) => {
+    const g = gait[c.config.species ?? "chicken"];
+    return young(c) ? { ...g, speed: g.speed * 0.85, stride: Math.max(1, Math.round(g.stride * 0.62)) } : g;
+};
 /** Seconds each pose of eating grass lasts: a bite, then the chews. */
 const EAT_STEP = 0.3;
 /** Seconds each pose of an idle tail swish lasts. */
@@ -274,7 +283,8 @@ export function createHerd(pen: Pen, random: () => number = Math.random): Herd {
     };
     // Animals that share a pen start apart: one that began with its feet in another's would be stuck there, so it starts at the top or the bottom of the pen instead.
     critters.forEach((c, i) => {
-        for (const y of [c.y, bounds.y, bounds.y + bounds.height - c.height]) {
+        // Its own height, then heights down the pen from the top to the bottom, until it is clear of those before it.
+        for (const y of [c.y, ...Array.from({ length: 7 }, (_, k) => bounds.y + (k / 6) * Math.max(0, bounds.height - c.height))]) {
             c.y = y;
             if (!critters.slice(0, i).some((o) => hits(feetAt(c, c.x, c.y), feetAt(o, o.x, o.y)))) break;
         }

@@ -120,16 +120,16 @@ export const places: Record<PlaceId, Place> = {
         map: townMap,
         npcs: [{ x: 9, y: 8, look: randomAvatar() }],
         // Three groups of animals. The hens and the duck keep to the left half of the fenced run beside the house (the hen house takes the right
-        // half); the dog runs loose on the grass in front of the house; the cow and the sheep share a pen under the barn. Areas are in tiles.
+        // half); the dog runs loose on the grass in front of the house; the cow, the sheep, a calf and a lamb share a pen that goes round the barn. Areas are in tiles.
         pens: [
             { area: { x: 13, y: 3, width: 4, height: 2 }, animals: [{ species: "chicken", coat: "golden" }, { species: "chicken", coat: "white", comb: "none" }, { species: "duck", coat: "brown" }] },
             { area: { x: 8, y: 6, width: 8, height: 2 }, animals: [{ species: "dog", coat: "golden" }] },
-            { area: { x: 21, y: 10, width: 4, height: 6 }, drink: {
+            { area: { x: 21, y: 8, width: 4, height: 8 }, drink: {
                 // Two places behind the trough, facing us, the second a little further back; or one in profile at its west end, which takes both of their room.
                 spots: [{ x: 408, y: 207, facing: "down" }, { x: 420, y: 199, facing: "down" }, { x: 416, y: 203, facing: "right", blocks: [0, 1] }],
                 left: 400,
                 over: 208
-            }, animals: [{ species: "cow", coat: "brown", spots: "some", spotSeed: 3 }, { species: "sheep", coat: "white" }] }
+            }, animals: [{ species: "cow", coat: "brown", spots: "some", spotSeed: 3 }, { species: "sheep", coat: "white" }, { species: "cow", coat: "brown", spots: "some", spotSeed: 9, stage: "calf" }, { species: "sheep", coat: "white", sheepStage: "lamb" }] }
         ],
         arrive: { x: 7, y: 6, facing: "down" },
         exits: [{ x: 7, y: 5, to: "restaurant" }, { x: 12, y: 12, to: "grocer" }]

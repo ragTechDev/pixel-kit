@@ -802,11 +802,11 @@ test("at the restaurant's till the cashier takes an order from a menu, hands ove
     assert.equal(p.carrying(), "plate_burger");
 });
 
-test("the animals keep to their own areas: hens and a duck in the fenced run, a dog loose in front of the house, a cow and a sheep under the barn", () => {
+test("the animals keep to their own areas: hens and a duck in the fenced run, a dog loose in front of the house, a cow and a sheep, with a calf and a lamb, in the pen round the barn", () => {
     const p = play();
     const pens = maps.places.town.pens;
     const animals = p.critters();
-    assert.deepEqual(animals.map((a) => a.config.species), ["chicken", "chicken", "duck", "dog", "cow", "sheep"]);
+    assert.deepEqual(animals.map((a) => a.config.species), ["chicken", "chicken", "duck", "dog", "cow", "sheep", "cow", "sheep"]);
     // Which pen each animal belongs to, in order.
     const areaOf = [];
     pens.forEach((pen) => pen.animals.forEach(() => areaOf.push({ x: pen.area.x * 16, y: pen.area.y * 16, width: pen.area.width * 16, height: pen.area.height * 16 })));
@@ -827,13 +827,21 @@ test("the animals keep to their own areas: hens and a duck in the fenced run, a 
     put(p, 13, 7, "up");
     hold(p, "up", 1);
     assert.ok(p.hero.y > 5 * 16, "the fence stops the hero south of its bottom row");
-    // Nor into the cow's pen, except by its gate.
+    // Nor into the pen round the barn, except by its gate: a gap two tiles wide in its west fence, which faces the grocer.
+    put(p, 19, 10, "right");
+    hold(p, "right", 1);
+    assert.ok(p.hero.x < 20 * 16, "the west fence stops the hero");
+    put(p, 19, 15, "right");
+    hold(p, "right", 1);
+    assert.ok(p.hero.x < 20 * 16, "and below the gate");
     put(p, 22, 17, "up");
     hold(p, "up", 1);
     assert.ok(p.hero.y > 16 * 16, "the fence stops the hero south of the pen");
-    put(p, 23, 17, "up");
-    hold(p, "up", 1);
-    assert.ok(p.hero.y < 16 * 16, "the gate lets the hero into the pen");
+    for (const row of [12, 13]) {
+        put(p, 19, row, "right");
+        hold(p, "right", 1.5);
+        assert.ok(p.hero.x > 21 * 16, `the gate lets the hero into the pen at row ${row}`);
+    }
 });
 
 test("a dog runs about faster than a cow walks, and the dog is not fenced in", () => {
