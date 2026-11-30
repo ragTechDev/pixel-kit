@@ -21,3 +21,14 @@ export function rampFromHex(hex: HexColor): Ramp {
     const scale = (k: number) => toHex(c.map((v) => v * k));
     return { base: hex, shadow: scale(0.72), highlight: toHex(c.map((v) => v + (255 - v) * 0.3)), outline: scale(0.4) };
 }
+
+/** A hex colour moved `amount` (0 to 1) of the way to white. */
+export function lightenHex(hex: HexColor, amount: number): HexColor {
+    return toHex(channels(hex).map((v) => v + (255 - v) * amount)) as HexColor;
+}
+
+/** How bright a hex colour looks, from 0 (black) to 255 (white). */
+export function brightness(hex: HexColor): number {
+    const [r, g, b] = channels(hex);
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}

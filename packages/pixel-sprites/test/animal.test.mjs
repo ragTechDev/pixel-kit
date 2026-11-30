@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { animalFleeces, animalStages, SPOT_SEEDS, blinkCycle, drinkCycle, sleepCycle, animalCoats, animalGrass, earCycle, eatCycle, tailCycle, animalCoatsFor, animalInk, animalKey, animalSize, animalSpecies, buildAnimal, buildAnimalParts, defaultAnimalConfig, randomAnimal, resolveAnimalConfig, walkCycle } from "../dist/index.js";
+import { animalChoices, animalFleeces, animalStages, SPOT_SEEDS, blinkCycle, drinkCycle, sleepCycle, animalCoats, animalGrass, earCycle, eatCycle, tailCycle, animalCoatsFor, animalInk, sheepFaces, sheepSkins, animalKey, animalSize, animalSpecies, buildAnimal, buildAnimalParts, defaultAnimalConfig, randomAnimal, resolveAnimalConfig, walkCycle } from "../dist/index.js";
 
 const allowed = new Set([...Object.values(animalCoats).flatMap((r) => Object.values(r)), ...Object.values(animalInk.comb), ...Object.values(animalInk.muzzle), ...Object.values(animalInk.patch), animalInk.beak, animalInk.legs, animalInk.horn, animalInk.eye, animalInk.nose]);
 const shape = (r) => [...r.px].map((p) => (p ? 1 : 0)).join("");
@@ -564,4 +564,73 @@ test("a sheep's wool is full, growing, patchy or sheared: each a different pictu
     assert.equal(resolveAnimalConfig({ species: "sheep", fleece: "sheared", eatPose: "reach" }).fleece, "sheared");
     assert.equal(resolveAnimalConfig({ species: "sheep", fleece: "shaggy" }).fleece, "full");
     assert.equal(animalKey({ species: "cow", fleece: "sheared" }), animalKey({ species: "cow" }));
+});
+
+const tones = (ramp) => Object.values(ramp).map((c) => c.toLowerCase());
+const coloursOf = (r) => new Set([...r.px].filter(Boolean).map((p) => r.colors[p].toLowerCase()));
+const brightness = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).reduce((a, v, i) => a + v * [0.2126, 0.7152, 0.0722][i], 0);
+
+test("a custom colour is a validated hex colour, taken only by the species that have it", () => {
+    // Which choices each species has.
+    assert.ok(animalChoices.cow.includes("coatColor"));
+    assert.deepEqual(animalChoices.sheep.filter((c) => c.endsWith("Color")), ["woolColor", "bodyColor"]);
+    for (const species of ["chicken", "dog", "duck"]) assert.ok(!animalChoices[species].some((c) => c.endsWith("Color")));
+    // A hex colour is kept as lowercase #rrggbb, and anything else is none.
+    assert.equal(resolveAnimalConfig({ species: "cow", coatColor: "#4A6FA5" }).coatColor, "#4a6fa5");
+    assert.equal(resolveAnimalConfig({ species: "cow", coatColor: "#abc" }).coatColor, "#aabbcc");
+    for (const bad of ["red", "#12345", "#gggggg", "rgb(1,2,3)", "#fff; drop", 12, null, {}, ["#ffffff"]]) {
+        assert.equal(resolveAnimalConfig({ species: "cow", coatColor: bad }).coatColor, "", `${JSON.stringify(bad)} is not a colour`);
+    }
+    // A colour the species does not have is dropped, so equivalent configs are the same animal.
+    assert.equal(resolveAnimalConfig({ species: "cow", woolColor: "#ffffff", bodyColor: "#000000" }).woolColor, "");
+    assert.equal(resolveAnimalConfig({ species: "sheep", coatColor: "#ffffff" }).coatColor, "");
+    assert.equal(animalKey({ species: "dog", coatColor: "#ff0000", woolColor: "#00ff00" }), animalKey({ species: "dog" }));
+    assert.equal(animalKey({ species: "sheep", woolColor: "#abc" }), animalKey({ species: "sheep", woolColor: "#AABBCC" }));
+    assert.notEqual(animalKey({ species: "sheep", woolColor: "#abc" }), animalKey({ species: "sheep" }));
+    assert.equal(defaultAnimalConfig.coatColor, "");
+});
+
+test("a cow's coat colour replaces her coat's tones, and the spots stay light on a dark colour and dark on a light one", () => {
+    for (const coat of animalCoatsFor("cow")) {
+        const plain = buildAnimal({ species: "cow", coat, spots: "many", spotSeed: 5 });
+        const blue = buildAnimal({ species: "cow", coat, spots: "many", spotSeed: 5, coatColor: "#3366cc" });
+        assert.deepEqual([blue.width, blue.height], [plain.width, plain.height]);
+        assert.deepEqual([...blue.px].map(Boolean), [...plain.px].map(Boolean), `${coat}: the same shape`);
+        const colours = coloursOf(blue);
+        assert.ok(colours.has("#3366cc"), `${coat}: the colour is the base of her coat`);
+        for (const original of tones(animalCoats[coat])) if (!tones(animalCoats.white).includes(original)) assert.ok(!colours.has(original), `${coat}: ${original} is replaced`);
+        for (const kept of ["#1e1e26", "#22222a", "#eba4ac"]) assert.ok(colours.has(kept), `${coat}: ${kept} is kept`);
+    }
+    const dark = coloursOf(buildAnimal({ species: "cow", spots: "many", spotSeed: 5, coatColor: "#223355" }));
+    const light = coloursOf(buildAnimal({ species: "cow", spots: "many", spotSeed: 5, coatColor: "#f0e0d0" }));
+    assert.ok(dark.has(animalCoats.white.base.toLowerCase()), "light spots on a dark coat");
+    assert.ok(light.has(animalInk.patch.base.toLowerCase()) && !light.has(animalCoats.white.base.toLowerCase()), "dark spots on a light coat");
+    // It goes with her through her stages and poses, at the same size.
+    for (const stage of ["calf", "young", "adult", "mother"]) {
+        const r = buildAnimal({ species: "cow", stage, coatColor: "#3366cc", eatPose: "reach", headOrientation: "front" });
+        assert.ok(coloursOf(r).has("#3366cc"), `${stage}: her colour`);
+        assert.deepEqual([r.width, r.height], [animalSize("cow").width, animalSize("cow").height]);
+    }
+});
+
+test("a sheep's wool colour and body colour are separate: the wool is the fleece, the body her face, ears, legs and a paler skin when she is sheared", () => {
+    for (const coat of animalCoatsFor("sheep")) {
+        const plain = buildAnimal({ species: "sheep", coat });
+        const woolly = coloursOf(buildAnimal({ species: "sheep", coat, woolColor: "#cc3366" }));
+        assert.ok(woolly.has("#cc3366"), `${coat}: the wool colour`);
+        for (const original of tones(animalCoats[coat])) assert.ok(!woolly.has(original), `${coat}: wool ${original} is replaced`);
+        for (const original of tones(sheepFaces[coat])) assert.ok(woolly.has(original), `${coat}: her face ${original} is not touched`);
+        const bodied = coloursOf(buildAnimal({ species: "sheep", coat, bodyColor: "#33cc66" }));
+        assert.ok(bodied.has("#33cc66"), `${coat}: the body colour`);
+        for (const original of tones(sheepFaces[coat])) assert.ok(!bodied.has(original), `${coat}: face ${original} is replaced`);
+        for (const original of tones(animalCoats[coat])) assert.ok(bodied.has(original), `${coat}: wool ${original} is not touched`);
+        assert.deepEqual([...buildAnimal({ species: "sheep", coat, woolColor: "#cc3366" }).px].map(Boolean), [...plain.px].map(Boolean));
+        // Sheared, her skin is a paler shade of the body colour, and her wool colour shows only in what is left of it.
+        const shorn = coloursOf(buildAnimal({ species: "sheep", coat, fleece: "sheared", bodyColor: "#336699", woolColor: "#cc3366" }));
+        assert.ok(shorn.has("#336699"), `${coat}: sheared, her face`);
+        assert.ok([...shorn].some((c) => brightness(c) > brightness("#336699") && c !== "#ffffff" && !tones(sheepSkins[coat]).includes(c)), `${coat}: sheared, a paler skin`);
+        assert.ok(!shorn.has("#cc3366"), `${coat}: sheared, no wool to colour`);
+        const patchy = coloursOf(buildAnimal({ species: "sheep", coat, fleece: "patchy", bodyColor: "#336699", woolColor: "#cc3366" }));
+        assert.ok(patchy.has("#cc3366"), `${coat}: patchy, the patches are in the wool colour`);
+    }
 });

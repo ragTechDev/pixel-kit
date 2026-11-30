@@ -1,4 +1,5 @@
 import type { LegPose } from "../../../avatar/legPoses";
+import { brightness, rampFromHex, type HexColor } from "../../../core/customColor";
 import type { Ramp } from "../../../core/sprite";
 import { animalCoats, animalGrass, animalInk, type AnimalCoat } from "../../palette";
 import { cowBackBodyMask } from "../../masks/ruminant/cow/backBody.mask";
@@ -93,6 +94,9 @@ const spotRamps: Record<string, Ramp> = {
     tan: animalCoats.brown
 };
 
+/** The colour of her coat: a custom hex colour shaded the way an icon's is, or the coat's own fixed colour. */
+const coatOf = (t: AnimalTraits): Ramp => (t.coatColor ? rampFromHex(t.coatColor as HexColor) : animalCoats[t.coat as AnimalCoat]);
+
 export const cow: Species = {
     // The first is the default.
     coats: ["brown", "black", "red", "white", "cream", "tan"],
@@ -109,17 +113,17 @@ export const cow: Species = {
     stages: animalStages,
     // The cow at her stage of growth: drawn as an adult, then scaled (see `atStage`).
     groups(view, pose, t) {
-        return atStage(adultGroups(view, pose, t), view, t.stage, animalCoats[t.coat as AnimalCoat]);
+        return atStage(adultGroups(view, pose, t), view, t.stage, coatOf(t));
     }
 };
 
 /** The groups of an adult cow, which every stage is made from. */
 function adultGroups(view: AnimalView, pose: LegPose, t: AnimalTraits): readonly AnimalGroup[] {
     {
-        const coat = animalCoats[t.coat as AnimalCoat];
+        const coat = coatOf(t);
         // Spots, if it has any, are made from its seed and painted over the body and above the eyes of the face. Each shape gets its own (salt), so
         // the two sides of a cow differ, but the same cow is always the same.
-        const spotRamp = spotRamps[t.coat] ?? animalCoats.white;
+        const spotRamp = t.coatColor ? (brightness(t.coatColor as HexColor) < 128 ? animalCoats.white : animalInk.patch) : (spotRamps[t.coat] ?? animalCoats.white);
         const bodySpots = (mask: readonly string[], x: number, salt: number): AnimalPart[] =>
             t.spots === "none" ? [] : [flat(spotsOn(mask, t.spots, t.spotSeed, salt), x, BODY_Y, spotRamp, "base")];
         const faceSpots = (mask: readonly string[], x: number, salt: number): AnimalPart[] =>

@@ -1,7 +1,8 @@
 import type { PixelMask } from "../../../core/maskUtils";
 import type { LegPose } from "../../../avatar/legPoses";
+import { lightenHex, rampFromHex, type HexColor } from "../../../core/customColor";
 import type { Ramp } from "../../../core/sprite";
-import { animalCoats, animalGrass, animalInk, type AnimalCoat } from "../../palette";
+import { animalCoats, animalGrass, animalInk, sheepFaces, sheepSkins, type AnimalCoat } from "../../palette";
 import { ruminantBackTailMask } from "../../masks/ruminant/backTail.mask";
 import { ruminantBubbleLargeMask } from "../../masks/ruminant/bubbleLarge.mask";
 import { ruminantBubbleSmallMask } from "../../masks/ruminant/bubbleSmall.mask";
@@ -76,18 +77,13 @@ const FRONT_GRASS_X = 10;
 const frontSnout: PixelMask = ["11"];
 const sideSnout: PixelMask = ["111"];
 
+/** How far a sheared sheep's skin is moved towards white from her body colour, so her skin is paler than her face. */
+const SKIN_PALER = 0.35;
+
 // The legs are the cow's. From the side the back pair and the front pair; from the front one on each side, the right one the left one mirrored.
 const sideLegs = [{ x: 4 }, { x: 7 }, { x: 12 }, { x: 15 }];
 const frontLegs = [{ x: 6 }, { x: 14, mirror: true }];
 
-/** The colour of her face, ears and legs, for each fleece: a lighter or a darker one than the wool, so the face shows. */
-const faces: Record<string, Ramp> = {
-    white: animalCoats.tan,
-    cream: animalCoats.tan,
-    grey: animalCoats.brown,
-    brown: animalCoats.tan,
-    black: animalCoats.grey
-};
 
 /**
  * What each state of her wool is drawn with, in the pixels of a sheep with her full fleece. The body of a growing sheep is a pixel smaller each way with a softer outline, and a
@@ -129,14 +125,6 @@ const fleeces: Record<AnimalFleece, Fleece> = {
     sheared: { side: sheepSideBodyShornMask, front: sheepFrontBodyShornMask, back: sheepBackBodyShornMask, sideX: 3, frontX: 6, y: BODY_Y + 2, curls: false, bare: true }
 };
 
-/** The colour of a sheared sheep's skin, for each fleece: a paler or a plainer shade of her wool. */
-const skins: Record<string, Ramp> = {
-    white: animalCoats.cream,
-    cream: animalCoats.tan,
-    grey: animalCoats.white,
-    brown: animalCoats.tan,
-    black: animalCoats.grey
-};
 
 export const sheep: Species = {
     // The first is the default.
@@ -151,9 +139,11 @@ export const sheep: Species = {
 function groupsOf(view: AnimalView, pose: LegPose, t: AnimalTraits): readonly AnimalGroup[] {
     const fleece = fleeces[t.fleece];
     // The wool, or the skin of a sheared sheep, is what the body is drawn in; the curls and the puff are always in the wool's own colour.
-    const wool = animalCoats[t.coat as AnimalCoat];
-    const body = fleece.bare ? (skins[t.coat] ?? animalCoats.cream) : wool;
-    const face = faces[t.coat] ?? animalCoats.tan;
+    // A custom wool or body colour is a hex colour shaded the way an icon's is; a sheared sheep's skin is a paler shade of her body colour.
+    const wool = t.woolColor ? rampFromHex(t.woolColor as HexColor) : animalCoats[t.coat as AnimalCoat];
+    const skin = t.bodyColor ? rampFromHex(lightenHex(t.bodyColor as HexColor, SKIN_PALER)) : (sheepSkins[t.coat as keyof typeof sheepSkins] ?? animalCoats.cream);
+    const body = fleece.bare ? skin : wool;
+    const face = t.bodyColor ? rampFromHex(t.bodyColor as HexColor) : (sheepFaces[t.coat as keyof typeof sheepFaces] ?? animalCoats.tan);
     const cheeks = animalInk.muzzle;
     // The curls of the fleece: dashes in the shadow tone over the body.
     const bodyCurls = (mask: readonly string[], x: number): AnimalPart[] => (fleece.curls ? [flat(curlsOn(mask), x, fleece.y, body, "shadow")] : []);

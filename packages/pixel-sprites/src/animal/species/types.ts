@@ -87,6 +87,11 @@ export interface AnimalTraits {
     tailPose: AnimalTailPose;
     stage: AnimalStage;
     fleece: AnimalFleece;
+    /** A validated hex colour for the cow's coat, or "" for the coat's own fixed colour. */
+    coatColor: string;
+    /** The same for a sheep's wool, and for her body (her face, ears, legs and bare skin). */
+    woolColor: string;
+    bodyColor: string;
     earPose: AnimalEarPose;
     eatPose: AnimalEatPose;
     eyePose: AnimalEyePose;

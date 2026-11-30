@@ -2,7 +2,11 @@ import { useEffect, useState, type CSSProperties } from "react";
 import { PixelImage } from "@ragtechdev/pixel-sprites/react";
 import {
     animalChoices,
+    animalCoats,
     animalCoatsFor,
+    sheepFaces,
+    type AnimalCoat,
+    type HexColor,
     animalSize,
     animalSpecies,
     buildAnimal,
@@ -69,6 +73,14 @@ const CHOICES = {
     grass: { title: "Grass", hint: "What she eats when you press Eat grass: fresh green, bright spring lime, olive, or dry hay.", options: Object.keys(animalGrass) as (keyof typeof animalGrass)[] },
     headPose: { title: "Head", hint: "The head moves on its own: level, raised, or lowered to graze.", options: animalHeadPoses }
 } as const;
+
+/** The custom colours a species can have (`animalChoices` says which), with the fixed colour each replaces, to start the colour picker at. */
+const COLOURS = {
+    coatColor: { title: "Colour", hint: "Her coat. Her spots keep their colour.", fixed: (coat: string) => animalCoats[coat as AnimalCoat].base },
+    woolColor: { title: "Wool", hint: "Her fleece, the patches of it growing back and the puff on her head.", fixed: (coat: string) => animalCoats[coat as AnimalCoat].base },
+    bodyColor: { title: "Body", hint: "Her face, ears and legs, and her skin when she is sheared.", fixed: (coat: string) => sheepFaces[coat as keyof typeof sheepFaces].base }
+} as const;
+type ColourField = keyof typeof COLOURS;
 
 function loadLook(): AnimalConfig {
     try {
@@ -195,6 +207,7 @@ export function AnimalsPage({ route }: { route: Route }) {
     const facing = FACING.indexOf(look.headOrientation);
     const turn = (by: number) => setCfg((prev) => ({ ...resolveAnimalConfig(prev), headOrientation: FACING[(Math.max(0, facing) + by + FACING.length) % FACING.length] }));
     const own = animalChoices[look.species] as readonly (keyof typeof CHOICES)[];
+    const colourFields = (Object.keys(COLOURS) as ColourField[]).filter((field) => (animalChoices[look.species] as readonly string[]).includes(field));
 
     const changed = (Object.keys(defaultAnimalConfig) as (keyof ResolvedAnimalConfig)[])
         .filter((k) => k === "species" || k === "coat" || own.includes(k as keyof typeof CHOICES) || k === "headOrientation")
@@ -222,7 +235,7 @@ export function AnimalsPage({ route }: { route: Route }) {
                         </div>
                     </section>
                     <div className="stage-actions">
-                        <button className="btn primary" onClick={() => setCfg((prev) => ({ ...randomAnimal(look.species), headOrientation: resolveAnimalConfig(prev).headOrientation }))}>Random</button>
+                        <button className="btn primary" onClick={() => { setCfg((prev) => ({ ...randomAnimal(look.species), headOrientation: resolveAnimalConfig(prev).headOrientation })); }}>Random</button>
                         <button className="btn" aria-pressed={walking} onClick={() => { setStep(0); setWalking((w) => !w); setSleeping(false); setDrinking(false); }}>{walking ? "Stop walking" : "Walk"}</button>
                         {grazer && <button className="btn" aria-pressed={eating} onClick={() => { setEatStep(0); setEating((e) => !e); setSleeping(false); setDrinking(false); }}>{eating ? "Stop eating" : "Eat grass"}</button>}
                         {grazer && <button className="btn" aria-pressed={sleeping} onClick={() => { setSleepStep(0); setSleeping((s) => !s); setDrinking(false); setEating(false); setWalking(false); }}>{sleeping ? "Wake up" : "Sleep"}</button>}
@@ -235,7 +248,25 @@ export function AnimalsPage({ route }: { route: Route }) {
 
                 <section className="panel dressing" aria-label="Customise">
                     <Options title="Species" options={animalSpecies} value={look.species} make={(species) => buildAnimal({ species })} onPick={pickSpecies} />
-                    <Options title="Coat" hint="Each species has its own colours." options={animalCoatsFor(look.species)} value={look.coat} make={(coat) => buildAnimal({ ...look, coat, headOrientation: "right" })} onPick={(coat) => choose("coat", coat)} />
+                    <Options title="Coat" hint="Each species has its own colours." options={animalCoatsFor(look.species)} value={look.coat} make={(coat) => buildAnimal({ ...look, coat, coatColor: "", woolColor: "", bodyColor: "", headOrientation: "right" })} onPick={(coat) => setCfg((prev) => ({ ...resolveAnimalConfig(prev), coat, coatColor: "", woolColor: "", bodyColor: "" }))} />
+                    {colourFields.length > 0 && (
+                        <div className="opt-section">
+                            <div className="h opt-title">Custom colour</div>
+                            <p className="muted opt-note">Pick any colour; the other tones are shaded from it. It is in the code below as a hex colour.</p>
+                            <div className="swatches">
+                                {colourFields.map((field) => (
+                                    <div key={field} className="swatch-item" title={COLOURS[field].hint}>
+                                        <label className="swatch swatch-custom" aria-pressed={!!look[field]} style={{ background: look[field] || "conic-gradient(#e24d4d, #e8c557, #5e9a55, #3e9c9a, #4a6fa5, #8a63b0, #e24d4d)" }}>
+                                            <input type="color" aria-label={`Custom ${COLOURS[field].title.toLowerCase()} colour`} value={look[field] || COLOURS[field].fixed(look.coat)}
+                                                onChange={(e) => choose(field, e.target.value.toLowerCase() as HexColor)} />
+                                        </label>
+                                        <span className="swatch-name">{COLOURS[field].title}</span>
+                                        {look[field] && <button className="btn" onClick={() => choose(field, "")}>Clear</button>}
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                    )}
                     {own.filter((field) => field in CHOICES).map((field) => (
                         <div key={field}>
                             <Options title={CHOICES[field].title} hint={CHOICES[field].hint} options={CHOICES[field].options as readonly string[]} value={look[field]}

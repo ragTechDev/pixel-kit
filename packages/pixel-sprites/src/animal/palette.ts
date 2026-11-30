@@ -15,6 +15,13 @@ export const animalCoats = {
 } as const satisfies Record<string, Ramp>;
 export type AnimalCoat = keyof typeof animalCoats;
 
+/**
+ * The colours of a sheep's face, ears and legs, and of her bare skin when she is sheared, for each of her coats: a plainer shade than the wool, so her face shows. They are fixed
+ * ramps from \`animalCoats\`, as the wool is.
+ */
+export const sheepFaces = { white: animalCoats.tan, cream: animalCoats.tan, grey: animalCoats.brown, brown: animalCoats.tan, black: animalCoats.grey } as const satisfies Partial<Record<AnimalCoat, Ramp>>;
+export const sheepSkins = { white: animalCoats.cream, cream: animalCoats.tan, grey: animalCoats.white, brown: animalCoats.tan, black: animalCoats.grey } as const satisfies Partial<Record<AnimalCoat, Ramp>>;
+
 /** The colours grass can be, for an animal grazing: fresh, bright spring growth, olive, and dry hay. */
 export const animalGrass = {
     green: "#5C9A3E",
