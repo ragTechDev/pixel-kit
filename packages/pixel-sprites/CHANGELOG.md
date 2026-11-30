@@ -10,7 +10,7 @@ To draft the next entry from the commit history, run `pnpm changelog pixel-sprit
 
 <!-- next-release -->
 
-## [Unreleased]
+## [0.14.0] - 2026-12-01
 
 ### Added
 - **A chicken can open her wings, flap them and fold them.** A new chicken-only `wingPose` (`animalWingPoses`: `folded`, the default and the chicken as she was drawn, then `hang`, `down`, `out` and `up`) holds her wings at her sides, or turns one wing about the shoulder: loose from her body, lowered, level with her back, or raised. It is the same wing of the same length at each angle, so a flap sweeps instead of bending at an elbow. Three cycles are the order to play them in, a tenth of a second or so a pose, and each begins one angle from where the last ends: `spreadCycle` (`hang`, `down`, `out`) opens her wings from rest, `flapCycle` (`up`, `out`, `down`, `out`) is the flap, and `foldCycle` (`down`, `hang`, `folded`) closes them again. A wing that is not folded is a shape of its own with an outline: from the front and from behind a pair, one the mirror image of the other, drawn behind her body, and from the side the near wing, pointing back. Her canvas is now 18×13 (it was 13×13) to hold them. The Animals page has a Wings option and a Flap wings button that opens her wings, flaps them, and when it is pressed again finishes the flap and folds them.
