@@ -66,6 +66,10 @@ export const objectInfo: Record<ObjectId, ObjectInfo> = {
     sink: { width: 1, height: 1, layer: "standing", footprint: ["#"] },
     fridge: { width: 2, height: 2, layer: "standing", footprint: ["##", "##"] },
     cash_register: { width: 1, height: 1, layer: "standing", footprint: ["#"], counter: true },
+    // Only the lower row blocks, like a tree: the roof is open to walk behind.
+    chicken_coop: { width: 2, height: 2, layer: "standing", footprint: ["..", "##"] },
+    // Blocks like a counter, with its lower row.
+    water_trough: { width: 2, height: 1, layer: "standing", footprint: ["##"] },
     grocery_shelf: { width: 1, height: 2, layer: "standing", footprint: ["#", "#"] },
     produce_crate: { width: 1, height: 1, layer: "standing", footprint: ["#"] },
     chalkboard: { width: 1, height: 1, layer: "standing", footprint: ["#"] }

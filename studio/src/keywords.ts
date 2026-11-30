@@ -64,6 +64,8 @@ export const objectKeywords: Record<ObjectId, string> = {
     fence_corner_ne: "barrier gate border boundary pen corner turn",
     fence_corner_sw: "barrier gate border boundary pen corner turn",
     fence_corner_se: "barrier gate border boundary pen corner turn",
+    water_trough: "drinking water animals cow horse farm pen stock drink",
+    chicken_coop: "hen house hutch farm animals poultry nest roost henhouse",
     fence_side: "barrier gate border boundary wall pen side end angle",
     fence: "barrier gate border boundary wall",
     door: "entrance exit entry warp enter",

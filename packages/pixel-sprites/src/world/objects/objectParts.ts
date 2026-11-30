@@ -57,6 +57,14 @@ import type { ObjectId } from "../types";
 import type { TileTheme } from "../tiles/palettes";
 import type { ObjectRampId } from "./ramps";
 import { fruitItemParts, fruitTreeParts } from "./fruitTree";
+import { chickenCoopBodyMask } from "../masks/objects/chickenCoop/body.mask";
+import { chickenCoopDoorMask } from "../masks/objects/chickenCoop/door.mask";
+import { chickenCoopNestMask } from "../masks/objects/chickenCoop/nest.mask";
+import { chickenCoopRampMask } from "../masks/objects/chickenCoop/ramp.mask";
+import { chickenCoopRoofMask } from "../masks/objects/chickenCoop/roof.mask";
+import { waterTroughBodyMask } from "../masks/objects/waterTrough/body.mask";
+import { waterTroughGlintMask } from "../masks/objects/waterTrough/glint.mask";
+import { waterTroughWaterMask } from "../masks/objects/waterTrough/water.mask";
 import { fenceCornerParts } from "./fences";
 import { plateItemParts } from "./plates";
 import { cropParts, vegItemParts } from "./vegetables";
@@ -172,6 +180,20 @@ export const objectParts: Record<ObjectId, readonly ObjectPart[]> = {
         { mask: fridgeVentMask, ramp: "steel", tone: "shadow", x: 10, y: 4 }
     ],
     // 1×1 tile. A counter with a till on it.
+    // 2×2 tiles (32×32). A little hutch for hens: a red gable roof over a wooden house with a dark pop hole, a ramp down from it and a nest box on the side.
+    chicken_coop: [
+        { mask: chickenCoopNestMask, ramp: "wood", x: 27, y: 20 },
+        { mask: chickenCoopBodyMask, ramp: "wood_light", x: 5, y: 16 },
+        { mask: chickenCoopRoofMask, ramp: "cloth_red", x: 3, y: 9 },
+        { mask: chickenCoopDoorMask, ramp: "cast_iron", tone: "shadow", x: 13, y: 21 },
+        { mask: chickenCoopRampMask, ramp: "wood", x: 13, y: 28 }
+    ],
+    // 2×1 tiles (32×16). A wooden drinking trough full of water, for animals: a box with the water showing in it and a glint along it.
+    water_trough: [
+        { mask: waterTroughBodyMask, ramp: "wood", x: 1, y: 6 },
+        { mask: waterTroughWaterMask, ramp: "glass", tone: "shadow", x: 3, y: 7 },
+        { mask: waterTroughGlintMask, ramp: "glass", tone: "highlight", x: 5, y: 7 }
+    ],
     cash_register: [
         { mask: cashRegisterBodyMask, ramp: "wood", x: 1, y: 8 },
         { mask: cashRegisterTopMask, ramp: "wood_light", x: 1, y: 5 },

@@ -49,5 +49,5 @@ export type FenceCornerId = `fence_corner_${"nw" | "ne" | "sw" | "se"}`;
 
 /** Things that stand on or sit over the terrain. They are shaded sprites, not tiles. */
 /** Furniture and fittings for a kitchen, a dining room and a grocer's. */
-export type FurnishingId = "table" | "chair" | "stove" | "sink" | "fridge" | "cash_register" | "grocery_shelf" | "produce_crate" | "chalkboard";
+export type FurnishingId = "table" | "chair" | "stove" | "sink" | "fridge" | "cash_register" | "grocery_shelf" | "produce_crate" | "chalkboard" | "chicken_coop" | "water_trough";
 export type ObjectId = "tree" | "fruit_tree" | FruitId | CropId | VegId | PlateId | "fence" | "fence_side" | FenceCornerId | "door" | "window" | "counter" | "bookshelf" | "rug" | "flower" | FurnishingId;

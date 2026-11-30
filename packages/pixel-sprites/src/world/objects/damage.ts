@@ -312,6 +312,8 @@ const recipes: Record<ObjectId, Recipe> = {
     },
     fence_side: base.fence,
     ...(Object.fromEntries(fenceCornerIds.map((id) => [id, base.fence])) as unknown as Record<FenceCornerId, Recipe>),
+    chicken_coop: base.door,
+    water_trough: base.door,
     cash_register: base.door,
     grocery_shelf: base.bookshelf,
     produce_crate: base.door,
