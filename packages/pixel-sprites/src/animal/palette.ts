@@ -31,6 +31,25 @@ export const animalGrass = {
 } as const;
 export type AnimalGrass = keyof typeof animalGrass;
 
+/**
+ * The colours of a chicken's tail feathers, which are often not the colour of the rest of her: a rooster's long sickle feathers are black with a green sheen, or a bronze, and a white
+ * hen's are white. A chicken's tail is her coat's colour unless it is one of these.
+ */
+export const chickenPlumage = {
+    black: animalCoats.black,
+    green: { outline: "#10301F", base: "#2B6B49", shadow: "#1D4E34", highlight: "#55A27B" },
+    bronze: { outline: "#4A2A12", base: "#B2652A", shadow: "#8C4C1E", highlight: "#D58A4E" },
+    white: animalCoats.white
+} as const satisfies Record<string, Ramp>;
+export type ChickenPlumage = keyof typeof chickenPlumage;
+
+/** The reds of a chicken's comb and wattle, which are the same red: `bright` (as she was drawn, the red of `animalInk.comb`) and a `pale` one, a pinker red that is darker than the orange of her beak, so the two are not mistaken for one another. */
+export const chickenCombColours = {
+    bright: { outline: "#7A2E3A", base: "#E0525F", shadow: "#B53A4A", highlight: "#F4909A" },
+    pale: { outline: "#8F434E", base: "#E2808A", shadow: "#C26871", highlight: "#F2B0B6" }
+} as const satisfies Record<string, Ramp>;
+export type ChickenCombColour = keyof typeof chickenCombColours;
+
 /** Fixed colours for the parts every animal of a kind shares: comb, beak, horns, muzzle, eyes. */
 export const animalInk = {
     patch: { outline: "#0F0F14", base: "#3A3A44", shadow: "#26262E", highlight: "#5A5A68" },

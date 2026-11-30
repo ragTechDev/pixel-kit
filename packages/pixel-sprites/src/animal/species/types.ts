@@ -6,8 +6,26 @@ import type { AnimalCoat, AnimalGrass } from "../palette";
 export const animalViews = ["front", "side", "back"] as const;
 export type AnimalView = (typeof animalViews)[number];
 
-export const chickenCombs = ["single", "none"] as const;
+/**
+ * How tall a chicken's comb is: `short` (two rows), `medium` (three, as she was drawn) or `tall` (four). A chicken always has a comb, and always a wattle: they vary, they are not left out.
+ */
+export const chickenCombs = ["short", "medium", "tall"] as const;
 export type ChickenComb = (typeof chickenCombs)[number];
+/**
+ * A chicken's tail: `normal`, a short one, or a `sickle`, the long arching feathers of a rooster. Its colour is her coat's unless she has a `tailPlumage`, one of the colours
+ * feathers are (`black`, `green`, `bronze`, `white`), or a custom `tailColor`.
+ */
+export const chickenTails = ["normal", "sickle"] as const;
+export type ChickenTail = (typeof chickenTails)[number];
+/** What colour a chicken's tail is: `coat`, the colour of the rest of her, or one of the fixed colours of feathers (`chickenPlumage`). */
+export const chickenTailPlumages = ["coat", "black", "green", "bronze", "white"] as const;
+export type ChickenTailPlumage = (typeof chickenTailPlumages)[number];
+/** The red of a chicken's comb and wattle: `bright` (as she was drawn) or `pale`. A custom `combColor` is used in place of either. */
+export const chickenCombShades = ["bright", "pale"] as const;
+export type ChickenCombShade = (typeof chickenCombShades)[number];
+/** How long a chicken's wattle is, hanging under her beak: `short` (one row), `medium` (two, as she was drawn) or `long` (three). */
+export const chickenWattles = ["short", "medium", "long"] as const;
+export type ChickenWattle = (typeof chickenWattles)[number];
 export const dogEars = ["floppy", "pointed"] as const;
 export type DogEars = (typeof dogEars)[number];
 export const cowHorns = ["horns", "none"] as const;
@@ -42,6 +60,15 @@ export const flapCycle = ["up", "out", "down", "out"] as const satisfies readonl
 export const spreadCycle = ["hang", "down", "out"] as const satisfies readonly AnimalWingPose[];
 /** The wings closing again after a flap, in order: lowered, loose from the body, then `folded`. */
 export const foldCycle = ["down", "hang", "folded"] as const satisfies readonly AnimalWingPose[];
+
+/**
+ * What a chicken's feet are doing: `none` (standing, or walking by her `legPose`), or scratching the ground with one foot, which she lifts (`lift`) and rakes back along the ground
+ * (`rake`) while she stands on the other. Play `scratchCycle`, a fifth of a second or so a pose, and she scratches.
+ */
+export const animalScratchPoses = ["none", "lift", "rake"] as const;
+export type AnimalScratchPose = (typeof animalScratchPoses)[number];
+/** The poses of a scratch in order: the foot lifted, then raked back. Play them in a loop. */
+export const scratchCycle = ["lift", "rake"] as const satisfies readonly AnimalScratchPose[];
 
 /**
  * Where a cow holds its ears: level, or flicked up or down a pixel. Play `earCycle` a few times, quickly, and the ears wiggle.
@@ -91,6 +118,12 @@ export const sheepStages = ["lamb", "growing", "adult", "pregnant"] as const;
 export type SheepStage = (typeof sheepStages)[number];
 
 /**
+ * The head poses of a chicken pecking, in order: her head `raised` as she looks at the ground, `lowered` to it, and back `level`. Play them in a loop, a fifth of a second or so a
+ * pose, and she pecks. Her head is moved on its own (see `animalHeadPoses`), and her body stays where it is.
+ */
+export const peckCycle = ["raised", "lowered", "level"] as const satisfies readonly AnimalHeadPose[];
+
+/**
  * How much wool a sheep has: `full` (as she is drawn by default, round and fluffy), `growing` (her wool grown back short after shearing: a smaller, smoother body and a
  * smaller puff on her head), `patchy` (only just growing back: patches of wool on her skin and a tuft on her head) or `sheared` (the fleece off: a slim body in the colour
  * of her skin, with her legs showing and no puff on her head).
@@ -102,6 +135,14 @@ export type AnimalFleece = (typeof animalFleeces)[number];
 export interface AnimalTraits {
     coat: string;
     comb: ChickenComb;
+    wattle: ChickenWattle;
+    combShade: ChickenCombShade;
+    /** A validated hex colour for her comb and wattle, or "" for the red she has from her `combShade`. */
+    combColor: string;
+    tail: ChickenTail;
+    tailPlumage: ChickenTailPlumage;
+    /** A validated hex colour for her tail, or "" for the colour it has from her coat or her plumage. */
+    tailColor: string;
     ears: DogEars;
     horns: CowHorns;
     spots: CowSpots;
@@ -109,6 +150,7 @@ export interface AnimalTraits {
     stage: AnimalStage;
     fleece: AnimalFleece;
     wingPose: AnimalWingPose;
+    scratchPose: AnimalScratchPose;
     sheepStage: SheepStage;
     /** A validated hex colour for the cow's coat, or "" for the coat's own fixed colour. */
     coatColor: string;
@@ -166,6 +208,11 @@ export interface Species {
     readonly fleeces?: readonly AnimalFleece[];
     /** The positions of its wings, if it can move them. */
     readonly wingPoses?: readonly AnimalWingPose[];
+    /** The heights of its comb and the lengths of its wattle, if it has them. */
+    readonly combs?: readonly ChickenComb[];
+    readonly wattles?: readonly ChickenWattle[];
+    /** The tails it can have, if it has a choice. */
+    readonly tails?: readonly ChickenTail[];
     /** The stages of growth of a sheep, if it has them. */
     readonly sheepStages?: readonly SheepStage[];
     groups(view: AnimalView, pose: LegPose, traits: AnimalTraits): readonly AnimalGroup[];

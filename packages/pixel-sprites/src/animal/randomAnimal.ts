@@ -1,6 +1,6 @@
 import { generator } from "./random";
 import { resolveAnimalConfig, type AnimalConfig, type ResolvedAnimalConfig } from "./animal";
-import { chickenCombs, cowHorns, cowSpots, dogEars, animalSpecies, speciesTable, type AnimalSpecies } from "./species";
+import { chickenCombs, chickenWattles, chickenTails, chickenTailPlumages, chickenCombShades, cowHorns, cowSpots, dogEars, animalSpecies, speciesTable, type AnimalSpecies } from "./species";
 import { SPOT_SEEDS } from "./species/ruminant/spots";
 
 /**
@@ -11,6 +11,6 @@ export function randomAnimal(species?: AnimalSpecies, seed: number = Math.floor(
     const next = generator(seed);
     const pick = <T,>(options: readonly T[]): T => options[Math.floor(next() * options.length)];
     const kind = species ?? pick(animalSpecies);
-    const config: AnimalConfig = { species: kind, coat: pick(speciesTable[kind].coats), comb: pick(chickenCombs), ears: pick(dogEars), horns: pick(cowHorns), spots: pick(cowSpots), spotSeed: Math.floor(next() * SPOT_SEEDS) };
+    const config: AnimalConfig = { species: kind, coat: pick(speciesTable[kind].coats), comb: pick(chickenCombs), wattle: pick(chickenWattles), combShade: pick(chickenCombShades), tail: pick(chickenTails), tailPlumage: pick(chickenTailPlumages), ears: pick(dogEars), horns: pick(cowHorns), spots: pick(cowSpots), spotSeed: Math.floor(next() * SPOT_SEEDS) };
     return resolveAnimalConfig(config);
 }

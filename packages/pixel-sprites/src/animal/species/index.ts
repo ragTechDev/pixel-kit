@@ -12,4 +12,4 @@ export * from "./types";
 export const animalSpecies = ["chicken", "cow", "dog", "duck", "sheep"] as const;
 export type AnimalSpecies = (typeof animalSpecies)[number];
 
-export const speciesTable: Record<AnimalSpecies, Species> = { chicken: simple(chicken), cow, dog: simple(dog), duck: simple(duck), sheep };
+export const speciesTable: Record<AnimalSpecies, Species> = { chicken, cow, dog: simple(dog), duck: simple(duck), sheep };
