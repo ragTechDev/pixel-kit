@@ -22,7 +22,8 @@ const field: PlacedObject[] = [
 // A pen for the hens to the right of the house (tiles x 12 to 19, y 2 to 5), with 6 by 2 tiles of grass inside, the right-hand 2 by 2 of it taken by the hen house. The top and bottom are fence seen
 // from the front, the two ends are fence seen from its end (at an angle), a corner joins each pair, and the bottom has a gap at x 15 for a gate.
 const pen: [number, number][] = [];
-for (let x = 13; x <= 18; x += 1) pen.push([x, 2]);
+// The hen house stands in the top fence at the right-hand end (x 17 and 18), so the fence is only there to its left.
+for (let x = 13; x <= 16; x += 1) pen.push([x, 2]);
 for (let x = 13; x <= 18; x += 1) if (x !== 15) pen.push([x, 5]);
 const penEnds: [number, number][] = [[12, 3], [12, 4], [19, 3], [19, 4]];
 
@@ -50,8 +51,8 @@ export const townMap = defineMap(townTileset, [
     ...at("tree", [17, 0], [19, 0], [16, 10]),
     ...at("fence", ...pen, ...cowPen),
     ...at("fence_side", ...penEnds, ...cowPenEnds),
-    // The hen house, at the end of the hens' pen (the hens keep to the left of it).
-    ...at("chicken_coop", [17, 3]),
+    // The hen house, set back into the top fence at the end of the hens' pen: its ramp comes down onto the grass at (288, 63), which the hens walk up to go in.
+    ...at("chicken_coop", [17, 2]),
     // A trough at the east end of the pen, where the cows and the sheep go to drink.
     ...at("water_trough", [25, 12]),
     ...at("fence_corner_nw", [12, 2]),

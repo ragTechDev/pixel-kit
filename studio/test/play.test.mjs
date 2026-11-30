@@ -817,7 +817,7 @@ test("the animals keep to their own areas: hens in the fenced run, a cow and a s
         animals.forEach((a, k) => {
             const area = areaOf[k];
             // A cow going to the water, or drinking, or coming back, is out of her area, over by the trough.
-            if (a.goal || a.drinking) return;
+            if (a.goal || a.drinking || a.inside) return;
             assert.ok(a.x >= area.x && a.x + a.width <= area.x + area.width && a.y >= area.y && a.y + a.height <= area.y + area.height, `${a.config.species} ${k} stays in its area`);
             if (a.x !== start[k][0] || a.y !== start[k][1]) moved[k] = true;
         });
@@ -842,6 +842,36 @@ test("the animals keep to their own areas: hens in the fenced run, a cow and a s
         hold(p, "right", 1.5);
         assert.ok(p.hero.x > 21 * 16, `the gate lets the hero into the pen at row ${row}`);
     }
+});
+
+test("a hen goes up the ramp and in to the hen house now and then, is out of sight and out of the way while she is in, and comes out again to her run", () => {
+    const p = play();
+    const pen = maps.places.town.pens[0];
+    const hens = p.critters().filter((a) => a.config.species === "chicken");
+    const coop = p.map().objects.find((o) => o.id === "chicken_coop");
+    assert.ok(coop && coop.x === 17 && coop.y === 2, "the hen house is set back one tile, into the top fence");
+    assert.ok(!p.map().objects.some((o) => o.id === "fence" && o.y === 2 && o.x >= 17 && o.x <= 18), "with no fence in front of its back");
+    const went = hens.map(() => ({ in: 0, out: 0, was: false }));
+    for (let i = 0; i < 60 * 400; i += 1) {
+        p.game.advance(frame);
+        hens.forEach((hen, k) => {
+            if (hen.inside && !went[k].was) went[k].in += 1;
+            if (!hen.inside && went[k].was) {
+                went[k].out += 1;
+                // She comes out at the top of the ramp, and is walking down it.
+                assert.ok(hen.goal && hen.goal.then === "leave", "she walks down the ramp");
+            }
+            went[k].was = hen.inside;
+            if (hen.inside) {
+                assert.ok(hens.filter((o) => o.inside).length === 1, "one hen at a time");
+            }
+        });
+    }
+    hens.forEach((hen, k) => {
+        assert.ok(went[k].in >= 2 && went[k].out >= 2, `hen ${k} went in ${went[k].in} times and came out ${went[k].out}`);
+        assert.ok(hen.x >= 0 && hen.y >= 0, "and is somewhere sensible");
+    });
+    assert.ok(pen.coop, "the pen knows its hen house");
 });
 
 test("the hero can go in at the gate: animals block them and turn to be petted", () => {

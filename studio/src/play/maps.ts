@@ -100,6 +100,11 @@ export interface Pen {
      * `over` the line it is sorted on, so a drinking animal's head is drawn over it.
      */
     readonly drink?: { readonly spots: readonly DrinkSpot[]; readonly left: number; readonly over: number };
+    /**
+     * A hen house the hens of this pen go in and out of, now and then. `foot` is where a hen stands (her feet, in pixels) at the bottom of its ramp, and `door` where she stands at the
+     * top of it, at the hole she goes in by and comes out of.
+     */
+    readonly coop?: { readonly foot: { readonly x: number; readonly y: number }; readonly door: { readonly x: number; readonly y: number } };
     readonly animals: readonly AnimalConfig[];
 }
 
@@ -125,7 +130,7 @@ export const places: Record<PlaceId, Place> = {
         // Two groups of animals. The hens keep to the left half of the fenced run beside the house (the hen house takes the right
         // half); the cow, the sheep, a calf and a lamb share a pen that goes round the barn. Areas are in tiles.
         pens: [
-            { area: { x: 13, y: 3, width: 4, height: 2 }, animals: [{ species: "chicken", coat: "golden", comb: "tall", wattle: "long", tail: "sickle", tailPlumage: "green" }, { species: "chicken", coat: "white", comb: "short", wattle: "short", combShade: "pale" }] },
+            { area: { x: 13, y: 3, width: 4, height: 2 }, animals: [{ species: "chicken", coat: "golden", comb: "tall", wattle: "long", tail: "sickle", tailPlumage: "green" }, { species: "chicken", coat: "white", comb: "short", wattle: "short", combShade: "pale" }], coop: { foot: { x: 288, y: 65 }, door: { x: 288, y: 59 } } },
             { area: { x: 21, y: 8, width: 4, height: 8 }, drink: {
                 // Two places behind the trough, facing us, the second a little further back; or one in profile at its west end, which takes both of their room.
                 spots: [{ x: 408, y: 207, tongue: 201, facing: "down" }, { x: 420, y: 199, tongue: 199, facing: "down" }, { x: 416, y: 203, tongue: 201, facing: "right", blocks: [0, 1] }],

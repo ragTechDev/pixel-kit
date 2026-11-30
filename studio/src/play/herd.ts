@@ -67,6 +67,10 @@ const DRINK_FOR = { min: 6, spread: 4 };
 const DRINK_STEP = 0.2;
 /** How long she waits for the way to her goal to clear before giving up on it, in seconds. */
 const WAIT_FOR = 4;
+/** A hen goes in to the hen house for this many seconds. */
+const INSIDE_FOR = { min: 3, spread: 3 };
+/** The chance, each time a hen stops and chooses, that she goes in to the hen house. */
+const COOP_CHANCE = 0.1;
 
 const orientation: Record<Direction, HeadOrientation> = { up: "back", down: "front", left: "left", right: "right" };
 const directions: readonly Direction[] = ["up", "down", "left", "right"];
@@ -89,7 +93,10 @@ export interface Critter {
     drinkFor: number;
     drinkClock: number;
     /** Where she is walking to, in pixels (the top-left of her picture), and what she does when she gets there. Only a cow with water to go to has one. */
-    goal: { x: number; y: number; then: "drink" | "rest" } | undefined;
+    goal: { x: number; y: number; then: "drink" | "rest" | "enter" | "hide" | "leave" } | undefined;
+    /** A hen that has gone into the hen house, and how many more seconds she stays there. She is not drawn, and not in anyone's way, until she comes out. */
+    inside: boolean;
+    insideFor: number;
     /** Which of the trough's places (`Pen.drink.spots`) she is going to or drinking at. Only meaningful while she is. */
     spot: number;
     /** Seconds she has been held up on the way to her goal by another animal in her way. She gives up the goal after a few. */
@@ -231,6 +238,8 @@ export function createHerd(pen: Pen, random: () => number = Math.random): Herd {
             drinkFor: 0,
             drinkClock: 0,
             goal: undefined,
+            inside: false,
+            insideFor: 0,
             spot: 0,
             waited: 0,
             blink: 0,
@@ -273,8 +282,32 @@ export function createHerd(pen: Pen, random: () => number = Math.random): Herd {
         c.flapFor = FLAP_FOR.min + random() * FLAP_FOR.spread;
         c.timer = 1e6;
     };
+    // Where a picture goes so her feet are at (x, y), as she is seen from behind or the front.
+    const pictureAt = (c: Critter, x: number, y: number) => {
+        const v = visible(buildAnimal({ ...c.config, headOrientation: "back", legPose: "neutral" }));
+        return { x: Math.round(x - (v.left + v.right) / 2), y: Math.round(y - v.bottom) };
+    };
+    // Somewhere in her pen to walk back to.
+    const restGoal = (c: Critter) => ({ x: Math.min(Math.max(c.x, bounds.x), bounds.x + bounds.width - c.width), y: Math.round(bounds.y + random() * Math.max(0, bounds.height - c.height)), then: "rest" as const });
+    const within = (c: Critter) => c.x >= bounds.x && c.x <= bounds.x + bounds.width - c.width && c.y >= bounds.y && c.y <= bounds.y + bounds.height - c.height;
     const decide = (c: Critter) => {
         const g = walk(c);
+        if (hen(c) && !within(c)) {
+            // A hen that was stopped on the ramp (spoken to) walks back to her run.
+            c.heading = undefined;
+            c.goal = restGoal(c);
+            c.timer = 1e6;
+            return;
+        }
+        // Now and then a hen goes up the ramp and in to the hen house, one at a time.
+        if (hen(c) && pen.coop && random() < COOP_CHANCE && !critters.some((o) => o.inside || (o.goal && o.goal.then !== "rest"))) {
+            c.heading = undefined;
+            c.motion = "none";
+            c.headPose = "level";
+            c.goal = { ...pictureAt(c, pen.coop.foot.x, pen.coop.foot.y), then: "enter" };
+            c.timer = 1e6;
+            return;
+        }
         if (grazer(c)) {
             const roll = random();
             // Now and then she goes to the water to drink, or dozes off where she stands.
@@ -359,7 +392,7 @@ export function createHerd(pen: Pen, random: () => number = Math.random): Herd {
     const tooClose = (c: Critter, there: Box) => {
         const now = feetAt(c, c.x, c.y);
         return critters.some((o) => {
-            if (o === c) return false;
+            if (o === c || o.inside) return false;
             // Two animals at the trough, each at its own place, are not in one another\'s way: they are close, one behind the other.
             if (atTrough(c) && atTrough(o)) return false;
             const feet = feetAt(o, o.x, o.y);
@@ -400,6 +433,17 @@ export function createHerd(pen: Pen, random: () => number = Math.random): Herd {
         },
         update(dt, blockers = []) {
             for (const c of critters) {
+                if (c.inside) {
+                    // In the hen house: out of sight until the time is up, and then she comes out at the top of the ramp and walks down it.
+                    c.insideFor -= dt;
+                    if (c.insideFor <= 0 && pen.coop) {
+                        c.inside = false;
+                        c.facing = "down";
+                        ({ x: c.x, y: c.y } = pictureAt(c, pen.coop.door.x, pen.coop.door.y));
+                        c.goal = { ...pictureAt(c, pen.coop.foot.x, pen.coop.foot.y), then: "leave" };
+                    }
+                    continue;
+                }
                 if (c.motion !== "none") c.motionClock += dt;
                 if (c.motion === "flap") {
                     // Her wings go on a pose at a time: open, flap, and when she has flapped long enough, finish the flap and fold.
@@ -425,7 +469,7 @@ export function createHerd(pen: Pen, random: () => number = Math.random): Herd {
                         }
                     }
                 }
-                if (grazer(c)) {
+                if (grazer(c) || c.goal) {
                     // Her eyes shut for a moment every few seconds.
                     if (c.blink > 0) c.blink = c.blink + dt >= BLINK_TIME ? 0 : c.blink + dt;
                     else {
@@ -479,12 +523,25 @@ export function createHerd(pen: Pen, random: () => number = Math.random): Herd {
                                 c.drinkClock = 0;
                                 c.drinkFor = DRINK_FOR.min + random() * DRINK_FOR.spread;
                                 c.facing = pen.drink!.spots[c.spot].facing === "right" ? "right" : "down";
+                            } else if (c.goal.then === "enter" && pen.coop) {
+                                // At the foot of the ramp: she goes up it to the hole.
+                                c.goal = { ...pictureAt(c, pen.coop.door.x, pen.coop.door.y), then: "hide" };
+                                continue;
+                            } else if (c.goal.then === "hide") {
+                                c.inside = true;
+                                c.insideFor = INSIDE_FOR.min + random() * INSIDE_FOR.spread;
+                                c.waited = 0;
+                                c.goal = undefined;
+                                continue;
+                            } else if (c.goal.then === "leave") {
+                                c.goal = restGoal(c);
+                                continue;
                             } else c.timer = 0.5 + random();
                             c.goal = undefined;
                             continue;
                         }
                         // She goes to the water up or down first and then across, so she is never walking across the front of the trough; coming back she goes across first.
-                        const across = Math.abs(dx) >= 0.5 && !(c.goal.then === "drink" && Math.abs(dy) >= 0.5);
+                        const across = Math.abs(dx) >= 0.5 && !(c.goal.then !== "rest" && Math.abs(dy) >= 0.5);
                         const toward: Direction = across ? (dx > 0 ? "right" : "left") : dy > 0 ? "down" : "up";
                         const speed = walk(c).speed;
                         const [sx, sy] = step[toward];
@@ -500,7 +557,7 @@ export function createHerd(pen: Pen, random: () => number = Math.random): Herd {
                             if (c.waited > WAIT_FOR) {
                                 c.waited = 0;
                                 // She gives up on the water, or on the spot she was walking back to, and picks another spot in her pen: near the trough she is outside it, and has to get in.
-                                c.goal = { x: Math.min(c.x, bounds.x + bounds.width - c.width), y: Math.round(bounds.y + random() * Math.max(0, bounds.height - c.height)), then: "rest" };
+                                c.goal = restGoal(c);
                             }
                             continue;
                         }
@@ -543,6 +600,8 @@ export function createHerd(pen: Pen, random: () => number = Math.random): Herd {
         parts: (c, grass) => buildAnimalParts(configOf(c, grass)),
         bodyLine(c) {
             // Going to the trough, drinking at it, or coming away from it, an animal that is over it is behind it: sorted on the line her feet are on at her place.
+            // Going up the ramp to the hole, or coming down it, a hen is in front of the hen house though her feet are higher than its bottom edge.
+            if (pen.coop && (c.goal?.then === "hide" || c.goal?.then === "leave")) return pen.coop.foot.y;
             const drink = pen.drink;
             if (!drink || !(c.drinking || c.goal)) return undefined;
             const over = c.x + visible(picture(c)).right > drink.left;

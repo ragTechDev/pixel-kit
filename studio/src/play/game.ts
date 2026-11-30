@@ -154,7 +154,7 @@ export function createPlay(options: PlayOptions = { theme: "summer" }, view: Vie
         const npcBoxes: Box[] = place.npcs.map((npc) => ({ x: npc.x * TILE_SIZE, y: npc.y * TILE_SIZE + (npc.dy ?? 0), width: TILE_SIZE, height: TILE_SIZE }));
         // The animals in the pens block the hero like a character does, by their feet.
         const critters = () => herdsOf(place).flatMap((h) => h.critters);
-        const open = (box: Box) => isOpen(mapNow(), box, [...npcBoxes, ...herdsOf(place).flatMap((h) => h.critters.map((c) => h.feetOf(c)))]);
+        const open = (box: Box) => isOpen(mapNow(), box, [...npcBoxes, ...herdsOf(place).flatMap((h) => h.critters.filter((c) => !c.inside).map((c) => h.feetOf(c)))]);
         const speakToAhead = () => {
             const point = hero.ahead(12);
             const npc = place.npcs.find((n) => point.x >= n.x * TILE_SIZE && point.x < (n.x + 1) * TILE_SIZE && point.y >= n.y * TILE_SIZE && point.y < (n.y + 1) * TILE_SIZE);
@@ -175,6 +175,7 @@ export function createPlay(options: PlayOptions = { theme: "summer" }, view: Vie
             const points = [hero.ahead(4), hero.ahead(12)];
             for (const herd of herdsOf(place)) {
                 const critter = herd.critters.find((c) => {
+                    if (c.inside) return false;
                     // Near enough in front of what is drawn: its lower part, not the empty corners of the picture.
                     const body = herd.bodyOf(c);
                     return points.some((p) => p.x >= body.x && p.x < body.x + body.width && p.y >= body.y + body.height - 14 && p.y < body.y + body.height);
@@ -354,6 +355,7 @@ export function createPlay(options: PlayOptions = { theme: "summer" }, view: Vie
                     ...drawables.standing.map((d) => ({ sortY: d.sortY, draw: stand(d.raster, d.x, d.y) })),
                     ...herdsOf(place).flatMap((herd) =>
                         herd.critters.flatMap((c) => {
+                            if (c.inside) return [];
                             const grass = seasonGrass[options.theme];
                             const at = [Math.round(c.x), Math.round(c.y)] as const;
                             const front = herd.headLine(c);
