@@ -61,6 +61,8 @@ export interface Critter {
     drinkClock: number;
     /** Where she is walking to, in pixels (the top-left of her picture), and what she does when she gets there. Only a cow with water to go to has one. */
     goal: { x: number; y: number; then: "drink" | "rest" } | undefined;
+    /** Which of the trough's places (`Pen.drink.spots`) she is going to or drinking at. Only meaningful while she is. */
+    spot: number;
     /** Seconds she has been held up on the way to her goal by another animal in her way. She gives up the goal after a few. */
     waited: number;
     /** Seconds into a blink (0 when her eyes are open), and until the next one. */
@@ -95,6 +97,8 @@ export interface Herd {
     parts(critter: Critter, grass?: AnimalGrass): { body: Raster; head: Raster };
     /** While a cow is drinking, the line to sort her head on, which is in front of the trough she drinks from, so her head and tongue show over it and her body stays behind it. Otherwise undefined. */
     headLine(critter: Critter): number | undefined;
+    /** The line to sort an animal's body on while it is going to, at or leaving the trough and over it, which is behind the trough; otherwise undefined and it is sorted on its bottom edge. */
+    bodyLine(critter: Critter): number | undefined;
     /** The row of feet along the bottom of what is drawn, which blocks the hero and the other animals: as wide as the animal looks from where it is facing, not as the whole canvas. */
     feetOf(critter: Critter): Box;
     /** Everything that is drawn of an animal, for telling whether the hero is in front of it. */
@@ -168,6 +172,7 @@ export function createHerd(pen: Pen, random: () => number = Math.random): Herd {
             drinkFor: 0,
             drinkClock: 0,
             goal: undefined,
+            spot: 0,
             waited: 0,
             blink: 0,
             blinkIn: BLINK_GAP.min + random() * BLINK_GAP.spread,
@@ -180,22 +185,31 @@ export function createHerd(pen: Pen, random: () => number = Math.random): Herd {
         };
         critters.push(critter);
     });
-    // Where her picture goes to drink: her muzzle at the water's edge and her feet on the line, from the picture of her drinking.
-    const drinkSpot = (c: Critter) => {
-        const v = visible(buildAnimal({ ...c.config, headOrientation: "right", legPose: "neutral", ...drinkCycle[0] }));
-        return { x: Math.round(pen.drink!.x - v.right), y: Math.round(pen.drink!.y - v.bottom) };
+    // Where her picture goes to drink at a place: in profile her muzzle is at the water's edge, facing us the middle of her is at the place, and either way her feet are on its line.
+    const drinkSpot = (c: Critter, spot: number) => {
+        const at = pen.drink!.spots[spot];
+        const v = visible(buildAnimal({ ...c.config, headOrientation: at.facing === "right" ? "right" : "front", legPose: "neutral", ...drinkCycle[0] }));
+        return { x: Math.round(at.facing === "right" ? at.x - v.right : at.x - (v.left + v.right) / 2), y: Math.round(at.y - v.bottom) };
+    };
+    // The places at the trough that are free: nobody is going to or drinking at one, or at one that would be in the way of it.
+    const freeSpots = (c: Critter) => {
+        const spots = pen.drink!.spots;
+        const taken = critters.filter((o) => o !== c && (o.drinking || o.goal?.then === "drink")).map((o) => o.spot);
+        return spots.map((_, i) => i).filter((i) => !taken.some((t) => t === i || spots[i].blocks?.includes(t) || spots[t].blocks?.includes(i)));
     };
     const decide = (c: Critter) => {
         const g = walk(c);
         if (grazer(c)) {
             const roll = random();
             // Now and then she goes to the water to drink, or dozes off where she stands.
-            // Only one animal goes to the trough at a time: two walking to the same place would block each other for good.
-            if (pen.drink && roll < 0.12 && !critters.some((o) => o !== c && (o.goal || o.drinking))) {
+            // The trough has room for two, each at its own place; one that finds both places taken does something else.
+            const free = pen.drink ? freeSpots(c) : [];
+            if (free.length > 0 && roll < 0.12) {
                 c.heading = undefined;
                 c.grazing = false;
                 c.headPose = "level";
-                c.goal = { ...drinkSpot(c), then: "drink" };
+                c.spot = free[Math.floor(random() * free.length)];
+                c.goal = { ...drinkSpot(c, c.spot), then: "drink" };
                 c.timer = 1e6;
                 return;
             }
@@ -247,6 +261,16 @@ export function createHerd(pen: Pen, random: () => number = Math.random): Herd {
     const feetAt = (c: Critter, x: number, y: number): Box => {
         const v = visible(picture(c));
         return { x: x + v.feetLeft, y: y + v.bottom - FEET, width: v.feetRight - v.feetLeft, height: FEET };
+    };
+    // Whether feet at `there` would be in another animal's way. An animal she is already overlapping does not count, so two that end up on top of one another (leaving the trough
+    // together) can walk apart and are not stuck for good.
+    const tooClose = (c: Critter, there: Box) => {
+        const now = feetAt(c, c.x, c.y);
+        return critters.some((o) => {
+            if (o === c) return false;
+            const feet = feetAt(o, o.x, o.y);
+            return hits(there, feet) && !hits(now, feet);
+        });
     };
     // Animals that share a pen start apart: one that began with its feet in another's would be stuck there, so it starts at the top or the bottom of the pen instead.
     critters.forEach((c, i) => {
@@ -324,6 +348,14 @@ export function createHerd(pen: Pen, random: () => number = Math.random): Herd {
                     }
                     if (c.goal) {
                         // Walking to the water (or back from it): along one way and then the other, in step with her walk, stopping for anything in her way.
+                        // Coming back from the water, she is done as soon as she is inside her pen again.
+                        if (c.goal.then === "rest" && c.x >= bounds.x && c.x <= bounds.x + bounds.width - c.width && c.y >= bounds.y && c.y <= bounds.y + bounds.height - c.height) {
+                            c.goal = undefined;
+                            c.heading = undefined;
+                            c.waited = 0;
+                            c.timer = 0.5 + random();
+                            continue;
+                        }
                         const dx = c.goal.x - c.x;
                         const dy = c.goal.y - c.y;
                         if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5) {
@@ -333,19 +365,21 @@ export function createHerd(pen: Pen, random: () => number = Math.random): Herd {
                                 c.drinking = true;
                                 c.drinkClock = 0;
                                 c.drinkFor = DRINK_FOR.min + random() * DRINK_FOR.spread;
-                                c.facing = "right";
+                                c.facing = pen.drink!.spots[c.spot].facing === "right" ? "right" : "down";
                             } else c.timer = 0.5 + random();
                             c.goal = undefined;
                             continue;
                         }
-                        const toward: Direction = Math.abs(dx) >= 0.5 ? (dx > 0 ? "right" : "left") : dy > 0 ? "down" : "up";
+                        // She goes to the water up or down first and then across, so she is never walking across the front of the trough; coming back she goes across first.
+                        const across = Math.abs(dx) >= 0.5 && !(c.goal.then === "drink" && Math.abs(dy) >= 0.5);
+                        const toward: Direction = across ? (dx > 0 ? "right" : "left") : dy > 0 ? "down" : "up";
                         const speed = walk(c).speed;
                         const [sx, sy] = step[toward];
                         const along = Math.min(speed * dt, Math.abs(toward === "left" || toward === "right" ? dx : dy));
                         const x = c.x + sx * along;
                         const y = c.y + sy * along;
                         const there = feetAt(c, x, y);
-                        if (critters.some((o) => o !== c && hits(there, feetAt(o, o.x, o.y))) || blockers.some((b) => hits(there, b))) {
+                        if (tooClose(c, there) || blockers.some((b) => hits(there, b))) {
                             c.heading = undefined;
                             c.idle += dt;
                             // Held up for too long (the way is taken by a neighbour dozing there), she gives up and wanders instead.
@@ -380,7 +414,7 @@ export function createHerd(pen: Pen, random: () => number = Math.random): Herd {
                 const y = c.y + dy * speed * dt;
                 const inside = x >= bounds.x && x <= bounds.x + bounds.width - c.width && y >= bounds.y && y <= bounds.y + bounds.height - c.height;
                 const there = feetAt(c, x, y);
-                const crowded = critters.some((o) => o !== c && hits(there, feetAt(o, o.x, o.y))) || blockers.some((b) => hits(there, b));
+                const crowded = tooClose(c, there) || blockers.some((b) => hits(there, b));
                 if (!inside || crowded) {
                     // Stopped by the fence or a neighbour: stand a moment, then choose again.
                     c.heading = undefined;
@@ -394,6 +428,14 @@ export function createHerd(pen: Pen, random: () => number = Math.random): Herd {
         },
         frame: picture,
         parts: (c, grass) => buildAnimalParts(configOf(c, grass)),
-        headLine: (c) => (c.drinking && pen.drink?.over !== undefined ? pen.drink.over + 0.5 : undefined)
+        bodyLine(c) {
+            // Going to the trough, drinking at it, or coming away from it, an animal that is over it is behind it: sorted on the line her feet are on at her place.
+            const drink = pen.drink;
+            if (!drink || !(c.drinking || c.goal)) return undefined;
+            const over = c.x + visible(picture(c)).right > drink.left;
+            return c.drinking || (over && (c.goal?.then === "drink" || c.goal?.then === "rest")) ? drink.spots[c.spot].y - 0.5 : undefined;
+        },
+        // Her head is drawn after the trough, so it dips over it, and of two drinkers the one nearer to us last.
+        headLine: (c) => (c.drinking && pen.drink ? pen.drink.over + 0.5 + pen.drink.spots[c.spot].y / 1000 : undefined)
     };
 }

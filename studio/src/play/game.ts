@@ -353,11 +353,12 @@ export function createPlay(options: PlayOptions = { theme: "summer" }, view: Vie
                             const grass = seasonGrass[options.theme];
                             const at = [Math.round(c.x), Math.round(c.y)] as const;
                             const front = herd.headLine(c);
-                            // Drinking, her body is where it is in the order, behind the trough, and her head is drawn after the trough so it dips over it.
-                            if (front === undefined) return [{ sortY: Math.round(c.y) + c.height, draw: stand(herd.frame(c, grass), at[0], at[1]) }];
+                            // At the trough she is behind it (and so, on her way to it and away from it, once she is over it), and her head is drawn after the trough so it dips over it.
+                            const sortY = herd.bodyLine(c) ?? Math.round(c.y) + c.height;
+                            if (front === undefined) return [{ sortY, draw: stand(herd.frame(c, grass), at[0], at[1]) }];
                             const { body, head } = herd.parts(c, grass);
                             return [
-                                { sortY: Math.round(c.y) + c.height, draw: stand(body, at[0], at[1]) },
+                                { sortY, draw: stand(body, at[0], at[1]) },
                                 { sortY: front, draw: stand(head, at[0], at[1]) }
                             ];
                         })

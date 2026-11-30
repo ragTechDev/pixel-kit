@@ -80,10 +80,23 @@ export interface Npc {
 }
 
 /** Where animals wander: `area` is the grass they keep to, in tiles, usually inside a fence but open for an animal let loose. */
+/** One place to drink at the trough: see `Pen.drink`. */
+export interface DrinkSpot {
+    readonly x: number;
+    readonly y: number;
+    readonly facing: "right" | "down";
+    readonly blocks?: readonly number[];
+}
+
 export interface Pen {
     readonly area: { readonly x: number; readonly y: number; readonly width: number; readonly height: number };
-    /** Water the animals of this pen go to drink from: where the tip of a cow's muzzle goes (x), the line her feet stand on (y) and the line the water's trough is sorted on (`over`), in pixels. While she drinks her body is behind the trough and her head over it. */
-    readonly drink?: { readonly x: number; readonly y: number; readonly over?: number };
+    /**
+     * Water the animals of this pen go to drink from, and where each stands. The animals stand behind the trough, so its front is drawn over their legs and their heads dip over it. A
+     * place with `facing: "right"` is for one drinking in profile, with the tip of its muzzle at `x` (the water's edge); one with `facing: "down"` is for one facing us, with the middle
+     * of its picture at `x`. `y` is the line the feet stand on. A place may `block` others, which is where its animal would be in their way. `left` is where the trough starts, and
+     * `over` the line it is sorted on, so a drinking animal's head is drawn over it.
+     */
+    readonly drink?: { readonly spots: readonly DrinkSpot[]; readonly left: number; readonly over: number };
     readonly animals: readonly AnimalConfig[];
 }
 
@@ -111,7 +124,12 @@ export const places: Record<PlaceId, Place> = {
         pens: [
             { area: { x: 13, y: 3, width: 4, height: 2 }, animals: [{ species: "chicken", coat: "golden" }, { species: "chicken", coat: "white", comb: "none" }, { species: "duck", coat: "brown" }] },
             { area: { x: 8, y: 6, width: 8, height: 2 }, animals: [{ species: "dog", coat: "golden" }] },
-            { area: { x: 21, y: 10, width: 4, height: 6 }, drink: { x: 416, y: 203, over: 208 }, animals: [{ species: "cow", coat: "brown", spots: "some", spotSeed: 3 }, { species: "sheep", coat: "white" }] }
+            { area: { x: 21, y: 10, width: 4, height: 6 }, drink: {
+                // Two places behind the trough, facing us, the second a little further back; or one in profile at its west end, which takes both of their room.
+                spots: [{ x: 408, y: 207, facing: "down" }, { x: 420, y: 199, facing: "down" }, { x: 416, y: 203, facing: "right", blocks: [0, 1] }],
+                left: 400,
+                over: 208
+            }, animals: [{ species: "cow", coat: "brown", spots: "some", spotSeed: 3 }, { species: "sheep", coat: "white" }] }
         ],
         arrive: { x: 7, y: 6, facing: "down" },
         exits: [{ x: 7, y: 5, to: "restaurant" }, { x: 12, y: 12, to: "grocer" }]

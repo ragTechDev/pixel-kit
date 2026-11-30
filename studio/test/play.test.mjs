@@ -1017,7 +1017,7 @@ test("a cow dozes off where she stands: eyes shut, a snot bubble, not moving, an
 test("over a few minutes the cow blinks, naps and walks to the trough to drink, and drinks with her head down at the water", () => {
     const p = play();
     const cow = p.critters().find((a) => a.config.species === "cow");
-    // Keep everyone else out of her way and the hero away from her pen.
+    // Keep the hero away from her pen. The sheep shares the trough, which has a place for each of them.
     p.hero.teleport(2 * 16, 12 * 16, "down");
     let blinks = 0;
     let wasBlinking = false;
@@ -1032,7 +1032,7 @@ test("over a few minutes the cow blinks, naps and walks to the trough to drink, 
         if (cow.goal && cow.goal.then === "drink") walkedToWater = true;
         if (cow.drinking) {
             sawDrink = true;
-            assert.equal(cow.facing, "right", "she drinks facing the water");
+            assert.ok(cow.facing === "right" || cow.facing === "down", "she drinks facing the water, in profile or facing us");
             assert.ok(cow.x > 23 * 16, "at the trough end of her pen");
         }
     }
