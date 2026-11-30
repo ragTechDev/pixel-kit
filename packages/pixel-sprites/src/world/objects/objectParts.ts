@@ -180,9 +180,10 @@ export const objectParts: Record<ObjectId, readonly ObjectPart[]> = {
         { mask: fridgeVentMask, ramp: "steel", tone: "shadow", x: 10, y: 4 }
     ],
     // 1×1 tile. A counter with a till on it.
-    // 2×2 tiles (32×32). A little hutch for hens: a red gable roof over a wooden house with a dark pop hole, a ramp down from it and a nest box on the side.
+    // 2×2 tiles (32×32). A little hutch for hens: a red gable roof over a wooden house with a dark pop hole, a ramp down from it and a nest box on each side, which reach the edges of its tiles so a fence runs up to it from either side.
     chicken_coop: [
         { mask: chickenCoopNestMask, ramp: "wood", x: 27, y: 20 },
+        { mask: chickenCoopNestMask, ramp: "wood", x: 0, y: 20 },
         { mask: chickenCoopBodyMask, ramp: "wood_light", x: 5, y: 16 },
         { mask: chickenCoopRoofMask, ramp: "cloth_red", x: 3, y: 9 },
         { mask: chickenCoopDoorMask, ramp: "cast_iron", tone: "shadow", x: 13, y: 21 },
