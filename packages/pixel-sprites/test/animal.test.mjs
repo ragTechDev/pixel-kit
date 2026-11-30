@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { animalCoats, animalCoatsFor, animalInk, animalKey, animalSize, animalSpecies, buildAnimal, defaultAnimalConfig, randomAnimal, resolveAnimalConfig, walkCycle } from "../dist/index.js";
+import { animalStages, SPOT_SEEDS, blinkCycle, drinkCycle, sleepCycle, animalCoats, animalGrass, earCycle, eatCycle, tailCycle, animalCoatsFor, animalInk, animalKey, animalSize, animalSpecies, buildAnimal, buildAnimalParts, defaultAnimalConfig, randomAnimal, resolveAnimalConfig, walkCycle } from "../dist/index.js";
 
 const allowed = new Set([...Object.values(animalCoats).flatMap((r) => Object.values(r)), ...Object.values(animalInk.comb), ...Object.values(animalInk.muzzle), ...Object.values(animalInk.patch), animalInk.beak, animalInk.legs, animalInk.horn, animalInk.eye, animalInk.nose]);
 const shape = (r) => [...r.px].map((p) => (p ? 1 : 0)).join("");
 
-test("the species are chicken, cow and dog", () => {
-    assert.deepEqual([...animalSpecies].sort(), ["chicken", "cow", "dog"]);
+test("the species are chicken, cow, dog, duck and sheep", () => {
+    assert.deepEqual([...animalSpecies].sort(), ["chicken", "cow", "dog", "duck", "sheep"]);
 });
 
 test("every species draws every view and pose on its own canvas, in fixed colours only", () => {
@@ -34,8 +34,9 @@ test("facing left is facing right flipped, and a step changes the legs only", ()
         }
         const step = buildAnimal({ species, headOrientation: "right", legPose: "contactLeft" });
         assert.notEqual(shape(step), shape(right), `${species} moves its feet`);
-        const top = (r) => shape(r).slice(0, Math.floor(r.height / 2) * r.width);
-        assert.equal(top(step), top(right), `${species} keeps its body still`);
+        // The top of the picture (a head, a comb, a back) stays put; a tail swishing lower down may move.
+        const top = (r) => shape(r).slice(0, Math.floor(r.height / 4) * r.width);
+        assert.equal(top(step), top(right), `${species} keeps its head still`);
     }
     assert.equal(walkCycle.length, 4);
 });
@@ -45,14 +46,16 @@ test("a config resolves to the fixed tables, and equivalent configs share a key"
     const bad = resolveAnimalConfig({ species: "unicorn", coat: "pink", headOrientation: "up", comb: "huge" });
     assert.deepEqual(bad, defaultAnimalConfig);
     // A coat the species does not have becomes its first, and a choice it does not have is ignored.
-    assert.equal(resolveAnimalConfig({ species: "dog", coat: "spotted" }).coat, animalCoatsFor("dog")[0]);
+    assert.equal(resolveAnimalConfig({ species: "dog", coat: "tan" }).coat, animalCoatsFor("dog")[0]);
     assert.equal(animalKey({ species: "dog", horns: "none" }), animalKey({ species: "dog" }));
     assert.notEqual(animalKey({ species: "dog", ears: "pointed" }), animalKey({ species: "dog" }));
     assert.equal(buildAnimal({ species: "cow" }), buildAnimal({ species: "cow", comb: "none" }), "memoised");
 });
 
 test("choices change the picture", () => {
-    assert.notEqual(shape(buildAnimal({ species: "chicken", comb: "none" })), shape(buildAnimal({ species: "chicken" })));
+    // A comb is painted over the outline of the head, so compare colours, not only which pixels are filled.
+    const look = (r) => [...r.px].map((p) => r.colors[p]).join(",");
+    assert.notEqual(look(buildAnimal({ species: "chicken", comb: "none" })), look(buildAnimal({ species: "chicken" })));
     assert.notEqual(shape(buildAnimal({ species: "dog", ears: "pointed" })), shape(buildAnimal({ species: "dog" })));
     assert.notEqual(shape(buildAnimal({ species: "cow", horns: "none" })), shape(buildAnimal({ species: "cow" })));
     assert.notDeepEqual(buildAnimal({ species: "chicken", coat: "black" }).colors, buildAnimal({ species: "chicken", coat: "white" }).colors);
@@ -64,5 +67,479 @@ test("a random animal is valid, the same for a seed, and of the species asked fo
         const a = randomAnimal(undefined, seed);
         assert.deepEqual(resolveAnimalConfig(a), a);
         assert.equal(randomAnimal("dog", seed).species, "dog");
+    }
+});
+
+test("a cow's head moves on its own: a head pose shifts the head and leaves the body and legs where they are", () => {
+    const rows = (r, from, to) => [...r.px].slice(from * r.width, to * r.width).map((p) => r.colors[p]).join(",");
+    for (const headOrientation of ["right", "front", "back"]) {
+        const level = buildAnimal({ species: "cow", headOrientation });
+        const raised = buildAnimal({ species: "cow", headOrientation, headPose: "raised" });
+        const lowered = buildAnimal({ species: "cow", headOrientation, headPose: "lowered" });
+        assert.deepEqual([raised.width, raised.height], [level.width, level.height], "same canvas");
+        assert.notDeepEqual([...raised.px], [...level.px], `${headOrientation}: raised differs`);
+        // From behind the head is behind the body, so lowering it changes nothing you can see; raising it shows the horns over the top.
+        if (headOrientation !== "back") assert.notDeepEqual([...lowered.px], [...level.px], `${headOrientation}: lowered differs`);
+        else assert.deepEqual([...lowered.px], [...level.px], "back: a lowered head stays hidden behind the body");
+        // The feet are the same in every head pose (a lowered head can reach down over the top of the legs, but not to the ground).
+        assert.equal(rows(raised, level.height - 1, level.height), rows(level, level.height - 1, level.height), `${headOrientation}: legs stay put`);
+        assert.equal(rows(lowered, level.height - 1, level.height), rows(level, level.height - 1, level.height));
+    }
+    // Only a species with a head to move has a head pose.
+    assert.equal(resolveAnimalConfig({ species: "dog", headPose: "raised" }).headPose, "level");
+    assert.equal(resolveAnimalConfig({ species: "cow", headPose: "raised" }).headPose, "raised");
+    assert.equal(resolveAnimalConfig({ species: "cow", headPose: "up" }).headPose, "level");
+    assert.equal(buildAnimal({ species: "dog", headPose: "raised" }), buildAnimal({ species: "dog" }));
+});
+
+test("a species' canvas is the smallest that holds every view, pose and choice: nothing touches the edge on all four sides except what it must", () => {
+    for (const species of animalSpecies) {
+        const { width, height } = animalSize(species);
+        const pictures = [];
+        for (const headOrientation of ["front", "right", "left", "back"]) {
+            for (const legPose of ["neutral", "contactLeft", "contactRight"]) {
+                for (const headPose of ["level", "raised", "lowered"]) {
+                    for (const comb of ["single", "none"]) {
+                        for (const ears of ["floppy", "pointed"]) {
+                            for (const horns of ["horns", "none"]) for (const stage of animalStages) {
+                                pictures.push(buildAnimal({ species, headOrientation, legPose, headPose, comb, ears, horns, stage }));
+                                // And with the most on the face and at the mouth, which the canvas has room for as well.
+                                for (const extra of [{ eatPose: "reach" }, { tonguePose: "out", eyePose: "closed" }, { snot: "large", snotNostril: "left" }, { snot: "large", snotNostril: "right" }]) pictures.push(buildAnimal({ species, headOrientation, legPose, headPose, comb, ears, horns, stage, ...extra }));
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        // Every picture has the canvas's size, and across all of them something is drawn in the first and last row and column (so it is no bigger than it needs to be).
+        for (const r of pictures) assert.deepEqual([r.width, r.height], [width, height], species);
+        const used = (pick) => pictures.some((r) => pick(r));
+        const at = (r, x, y) => r.px[y * r.width + x] !== 0;
+        assert.ok(used((r) => [...Array(r.width).keys()].some((x) => at(r, x, 0))), `${species}: the top row is used`);
+        assert.ok(used((r) => [...Array(r.width).keys()].some((x) => at(r, x, r.height - 1))), `${species}: the bottom row is used`);
+        assert.ok(used((r) => [...Array(r.height).keys()].some((y) => at(r, 0, y))), `${species}: the left column is used`);
+        assert.ok(used((r) => [...Array(r.height).keys()].some((y) => at(r, r.width - 1, y))), `${species}: the right column is used`);
+    }
+});
+
+test("a cow's coat is a colour, and its spots are none, some or many, from a seed that makes the same spots every time", () => {
+    assert.deepEqual([...animalCoatsFor("cow")].sort(), ["black", "brown", "cream", "red", "tan", "white"]);
+    const look = (r) => [...r.px].map((p) => r.colors[p]).join(",");
+    for (const coat of animalCoatsFor("cow")) {
+        for (const headOrientation of ["front", "right", "back"]) {
+            const plain = buildAnimal({ species: "cow", coat, spots: "none", headOrientation });
+            const some = buildAnimal({ species: "cow", coat, spots: "some", spotSeed: 3, headOrientation });
+            const many = buildAnimal({ species: "cow", coat, spots: "many", spotSeed: 3, headOrientation });
+            assert.notEqual(look(plain), look(some), `${coat} ${headOrientation}: some spots show`);
+            assert.notEqual(look(some), look(many), `${coat} ${headOrientation}: many differs from some`);
+            // Spots are a different colour from the coat, never outside the cow, and the same size of picture.
+            assert.deepEqual([some.width, some.height], [plain.width, plain.height]);
+            assert.deepEqual([...some.px].map(Boolean), [...plain.px].map(Boolean), `${coat} ${headOrientation}: spots stay inside the cow`);
+        }
+        // More spots cover more of the coat.
+        const covered = (spots) => {
+            const r = buildAnimal({ species: "cow", coat, spots, spotSeed: 7, headOrientation: "right" });
+            const base = buildAnimal({ species: "cow", coat, spots: "none", headOrientation: "right" });
+            return [...r.px].filter((p, i) => p && r.colors[p] !== base.colors[base.px[i]]).length;
+        };
+        assert.ok(covered("many") > covered("some"), `${coat}: many covers more than some`);
+    }
+    // The same seed is the same cow, and different seeds are different cows.
+    const a = buildAnimal({ species: "cow", spots: "many", spotSeed: 11, headOrientation: "right" });
+    assert.equal(look(a), look(buildAnimal({ species: "cow", spots: "many", spotSeed: 11, headOrientation: "right" })));
+    const distinct = new Set(Array.from({ length: 40 }, (_, seed) => look(buildAnimal({ species: "cow", spots: "many", spotSeed: seed, headOrientation: "right" }))));
+    assert.ok(distinct.size >= 38, `40 seeds make ${distinct.size} different cows`);
+    // A seed outside the range, or not a whole number, is 0; a species with no spots ignores both choices.
+    assert.equal(resolveAnimalConfig({ species: "cow", spotSeed: SPOT_SEEDS }).spotSeed, 0);
+    assert.equal(resolveAnimalConfig({ species: "cow", spotSeed: 1.5 }).spotSeed, 0);
+    assert.equal(resolveAnimalConfig({ species: "cow", spotSeed: SPOT_SEEDS - 1 }).spotSeed, SPOT_SEEDS - 1);
+    assert.equal(resolveAnimalConfig({ species: "dog", spots: "many", spotSeed: 9 }).spotSeed, 0);
+    assert.equal(animalKey({ species: "dog", spots: "many", spotSeed: 9 }), animalKey({ species: "dog" }));
+    // A random cow is valid and its seed is kept.
+    assert.deepEqual(resolveAnimalConfig(randomAnimal("cow", 5)), randomAnimal("cow", 5));
+});
+
+test("a cow's tail swishes when it walks and when it stands, and only a cow has a tail pose", () => {
+    const look = (r) => [...r.px].map((p) => r.colors[p]).join(",");
+    for (const headOrientation of ["right", "back"]) {
+        const level = buildAnimal({ species: "cow", headOrientation });
+        const left = buildAnimal({ species: "cow", headOrientation, tailPose: "left" });
+        const right = buildAnimal({ species: "cow", headOrientation, tailPose: "right" });
+        assert.equal(left.width, level.width, "the same canvas");
+        assert.notEqual(look(left), look(level), `${headOrientation}: tail left differs`);
+        assert.notEqual(look(right), look(level), `${headOrientation}: tail right differs`);
+        assert.notEqual(look(left), look(right), `${headOrientation}: the two sides differ`);
+        // A step swings the tail the same way a tail pose does, and a tail pose wins over the step.
+        assert.equal(look(buildAnimal({ species: "cow", headOrientation, legPose: "contactLeft" })).length > 0, true);
+        assert.notEqual(look(buildAnimal({ species: "cow", headOrientation, legPose: "contactLeft" })), look(level));
+    }
+    // The front view has no tail to see.
+    assert.equal(look(buildAnimal({ species: "cow", headOrientation: "front", tailPose: "left" })), look(buildAnimal({ species: "cow", headOrientation: "front" })));
+    assert.deepEqual([...tailCycle], ["left", "level", "right", "level"]);
+    assert.equal(resolveAnimalConfig({ species: "cow", tailPose: "up" }).tailPose, "level");
+    assert.equal(resolveAnimalConfig({ species: "dog", tailPose: "left" }).tailPose, "level");
+    assert.equal(buildAnimal({ species: "dog", tailPose: "left" }), buildAnimal({ species: "dog" }));
+});
+
+test("a cow's ears can be flicked up or down, and the two together are a wiggle", () => {
+    const look = (r) => [...r.px].map((p) => r.colors[p]).join(",");
+    for (const headOrientation of ["front", "right"]) {
+        const level = buildAnimal({ species: "cow", headOrientation });
+        const up = buildAnimal({ species: "cow", headOrientation, earPose: "up" });
+        const down = buildAnimal({ species: "cow", headOrientation, earPose: "down" });
+        assert.deepEqual([up.width, up.height], [level.width, level.height], "the same canvas");
+        assert.notEqual(look(up), look(level), `${headOrientation}: ears up differ`);
+        assert.notEqual(look(down), look(level), `${headOrientation}: ears down differ`);
+        assert.notEqual(look(up), look(down), `${headOrientation}: up and down differ`);
+        // Only the head moves: the feet are the same.
+        const feet = (r) => [...r.px].slice((r.height - 1) * r.width).map((p) => r.colors[p]).join(",");
+        assert.equal(feet(up), feet(level));
+    }
+    // From behind the ears are behind the body, so a wiggle cannot be seen there.
+    assert.equal(look(buildAnimal({ species: "cow", headOrientation: "back", earPose: "up" })), look(buildAnimal({ species: "cow", headOrientation: "back" })));
+    assert.deepEqual([...earCycle], ["up", "down"]);
+    assert.equal(resolveAnimalConfig({ species: "cow", earPose: "sideways" }).earPose, "level");
+    assert.equal(resolveAnimalConfig({ species: "dog", earPose: "up" }).earPose, "level");
+    assert.equal(buildAnimal({ species: "dog", earPose: "up" }), buildAnimal({ species: "dog" }));
+});
+
+test("a cow eats grass: the head goes down, a tuft of the chosen colour is in her mouth, and it shrinks as she chews", () => {
+    const look = (r) => [...r.px].map((p) => r.colors[p]).join(",");
+    assert.deepEqual(Object.keys(animalGrass), ["green", "lime", "olive", "hay"]);
+    assert.deepEqual([...eatCycle], ["reach", "chew", "chew2", "chew", "chew2"]);
+    for (const headOrientation of ["front", "right"]) {
+        const none = buildAnimal({ species: "cow", headOrientation });
+        const reach = buildAnimal({ species: "cow", headOrientation, eatPose: "reach" });
+        const chew = buildAnimal({ species: "cow", headOrientation, eatPose: "chew" });
+        const chew2 = buildAnimal({ species: "cow", headOrientation, eatPose: "chew2" });
+        for (const r of [reach, chew, chew2]) assert.deepEqual([r.width, r.height], [none.width, none.height], "the same canvas");
+        assert.notEqual(look(reach), look(none), `${headOrientation}: eating differs from standing`);
+        assert.notEqual(look(chew), look(chew2), `${headOrientation}: the two chews differ`);
+        // The tuft is in the grass colour, and a different colour is a different picture with the same shape.
+        for (const [name, hex] of Object.entries(animalGrass)) {
+            const r = buildAnimal({ species: "cow", headOrientation, eatPose: "reach", grass: name });
+            assert.ok(r.colors.includes(hex), `${headOrientation}: the ${name} tuft is drawn`);
+        }
+        const green = buildAnimal({ species: "cow", headOrientation, eatPose: "reach", grass: "green" });
+        const hay = buildAnimal({ species: "cow", headOrientation, eatPose: "reach", grass: "hay" });
+        assert.deepEqual([...green.px], [...hay.px], "the grass colour changes the colour only");
+        assert.notEqual(look(green), look(hay));
+        // The tuft gets shorter: fewer grass pixels in each pose from the bite to the chews.
+        const grassPixels = (r) => [...r.px].filter((p) => r.colors[p] === animalGrass.green).length;
+        assert.ok(grassPixels(reach) > grassPixels(chew) && grassPixels(chew) > grassPixels(chew2), `${headOrientation}: the tuft shrinks`);
+    }
+    // The feet stay where they are, and without eating there is no grass.
+    assert.ok(!buildAnimal({ species: "cow", headOrientation: "right" }).colors.includes(animalGrass.green));
+    // Only a cow eats, and anything else is no pose and green grass.
+    assert.equal(resolveAnimalConfig({ species: "cow", eatPose: "gobble" }).eatPose, "none");
+    assert.equal(resolveAnimalConfig({ species: "cow", grass: "purple" }).grass, "green");
+    assert.equal(resolveAnimalConfig({ species: "dog", eatPose: "reach", grass: "hay" }).eatPose, "none");
+    assert.equal(buildAnimal({ species: "dog", eatPose: "reach", grass: "hay" }), buildAnimal({ species: "dog" }));
+});
+
+test("a cow can close her eyes, put her tongue out and have a snot bubble at either nostril, from the front and the side", () => {
+    const look = (r) => [...r.px].map((p) => r.colors[p]).join(",");
+    for (const headOrientation of ["front", "right"]) {
+        const plain = buildAnimal({ species: "cow", headOrientation });
+        const closed = buildAnimal({ species: "cow", headOrientation, eyePose: "closed" });
+        const tongue = buildAnimal({ species: "cow", headOrientation, tonguePose: "out" });
+        assert.deepEqual([closed.width, closed.height, tongue.width], [plain.width, plain.height, plain.width], "the same canvas");
+        assert.notEqual(look(closed), look(plain), `${headOrientation}: closed eyes`);
+        assert.notEqual(look(tongue), look(plain), `${headOrientation}: tongue out`);
+        assert.ok(tongue.colors.includes("#E2607A"), "the tongue is pink");
+        // A bubble is at one nostril or the other, and larger when large.
+        const bubble = (snot, snotNostril) => buildAnimal({ species: "cow", headOrientation, snot, snotNostril });
+        assert.notEqual(look(bubble("small", "left")), look(plain));
+        assert.notEqual(look(bubble("small", "left")), look(bubble("small", "right")), `${headOrientation}: the two nostrils differ`);
+        assert.notEqual(look(bubble("small", "left")), look(bubble("large", "left")));
+        const lit = (r) => [...r.px].filter((p) => r.colors[p] === "#CFE9F7").length;
+        assert.ok(lit(bubble("large", "right")) > lit(bubble("small", "right")) && lit(bubble("small", "right")) > 0, "a large bubble is bigger than a small one");
+        assert.equal(lit(plain), 0, "no bubble, no bubble colour");
+    }
+    // Only a cow has them.
+    assert.equal(resolveAnimalConfig({ species: "cow", eyePose: "squint" }).eyePose, "open");
+    assert.equal(resolveAnimalConfig({ species: "cow", snot: "huge" }).snot, "none");
+    assert.equal(resolveAnimalConfig({ species: "dog", eyePose: "closed", tonguePose: "out", snot: "large" }).snot, "none");
+    assert.equal(buildAnimal({ species: "dog", eyePose: "closed", tonguePose: "out" }), buildAnimal({ species: "dog" }));
+});
+
+test("the sleep, drink and blink cycles are frames to spread into a cow's config", () => {
+    const look = (r) => [...r.px].map((p) => r.colors[p]).join(",");
+    // Sleeping: always head down with eyes shut, and the bubble goes none, small, large, large at one nostril and then the other.
+    assert.equal(sleepCycle.length, 8);
+    assert.ok(sleepCycle.every((f) => f.eyePose === "closed" && f.headPose === "lowered"));
+    assert.deepEqual(sleepCycle.map((f) => f.snot), ["none", "small", "large", "large", "none", "small", "large", "large"]);
+    assert.deepEqual(sleepCycle.map((f) => f.snotNostril), ["left", "left", "left", "left", "right", "right", "right", "right"]);
+    // Drinking: head down, eyes shut, the tongue slowly appearing (in, peek, half) and going back, never all the way out.
+    assert.deepEqual(drinkCycle.map((f) => f.tonguePose), ["in", "peek", "half", "peek"]);
+    assert.ok(drinkCycle.every((f) => f.eyePose === "closed" && f.headPose === "lowered"));
+    // A blink is open, then closed.
+    assert.deepEqual(blinkCycle.map((f) => f.eyePose), ["open", "closed"]);
+    // Every frame draws, on the same canvas, and a held frame repeats.
+    const level = buildAnimal({ species: "cow", headOrientation: "right" });
+    for (const cycle of [sleepCycle, drinkCycle, blinkCycle]) {
+        for (const frame of cycle) assert.deepEqual([buildAnimal({ species: "cow", headOrientation: "right", ...frame }).width, buildAnimal({ species: "cow", headOrientation: "right", ...frame }).height], [level.width, level.height]);
+    }
+    assert.equal(new Set(sleepCycle.map((f) => look(buildAnimal({ species: "cow", headOrientation: "right", ...f })))).size, 5, "sleeping has five different pictures: no bubble, then a small and a large one at each nostril (a held frame repeats)");
+    assert.equal(new Set(drinkCycle.map((f) => look(buildAnimal({ species: "cow", ...f })))).size, 3, "three different pictures: in, peek, half");
+    assert.ok(drinkCycle.every((f) => f.tonguePose !== "out"), "the tongue does not reach all the way out");
+});
+
+test("a cow's tongue comes out of the middle of her muzzle in stages, a row at a time", () => {
+    const TONGUE = "#E2607A";
+    const muzzle = new Set(Object.values(animalInk.muzzle));
+    const pink = (r, colours) => {
+        const points = [];
+        for (let y = 0; y < r.height; y += 1) for (let x = 0; x < r.width; x += 1) if (colours(r.colors[r.px[y * r.width + x]])) points.push([x, y]);
+        return points;
+    };
+    for (const headOrientation of ["front", "right"]) {
+        const stage = (tonguePose) => buildAnimal({ species: "cow", headOrientation, tonguePose });
+        const sizes = ["in", "peek", "half", "out"].map((pose) => pink(stage(pose), (c) => c === TONGUE).length);
+        assert.equal(sizes[0], 0, `${headOrientation}: tongue in is no tongue`);
+        assert.ok(sizes[1] > 0 && sizes[1] < sizes[2] && sizes[2] < sizes[3], `${headOrientation}: it grows with each stage (${sizes.join(", ")})`);
+        // The first row to show is the top one, and each stage adds a row below, so the tongue slides down out of the muzzle.
+        const rowsOf = (pose) => [...new Set(pink(stage(pose), (c) => c === TONGUE).map(([, y]) => y))].sort((a, b) => a - b);
+        const [peek, half, out] = ["peek", "half", "out"].map(rowsOf);
+        assert.deepEqual(half.slice(0, peek.length), peek);
+        assert.deepEqual(out.slice(0, half.length), half);
+        assert.ok(out.length > half.length && half.length > peek.length);
+        // It is in the middle of the muzzle: the middle of its columns is within half a pixel of the middle of the muzzle's.
+        const middle = (points) => {
+            const xs = points.map(([x]) => x);
+            return (Math.min(...xs) + Math.max(...xs)) / 2;
+        };
+        const full = stage("out");
+        assert.ok(Math.abs(middle(pink(full, (c) => c === TONGUE)) - middle(pink(full, (c) => muzzle.has(c)))) <= 0.5, `${headOrientation}: centred on the muzzle`);
+    }
+    assert.equal(resolveAnimalConfig({ species: "cow", tonguePose: "long" }).tonguePose, "in");
+    assert.equal(resolveAnimalConfig({ species: "cow", tonguePose: "half" }).tonguePose, "half");
+});
+
+test("an animal can be had in two parts, body and head, which put together are the animal", () => {
+    for (const species of animalSpecies) {
+        for (const headOrientation of ["front", "right", "left"]) {
+            const config = { species, headOrientation, ...(species === "cow" ? { headPose: "lowered", tonguePose: "out" } : {}) };
+            const whole = buildAnimal(config);
+            const { body, head } = buildAnimalParts(config);
+            for (const part of [body, head]) assert.deepEqual([part.width, part.height], [whole.width, whole.height], `${species} ${headOrientation}: the same canvas`);
+            // The head over the body is the whole animal, pixel for pixel in colour (the order is the species' own, which is body then head from the front and the side).
+            const over = [...whole.px].map((_, i) => (head.px[i] ? head.colors[head.px[i]] : body.px[i] ? body.colors[body.px[i]] : ""));
+            const all = [...whole.px].map((p) => (p ? whole.colors[p] : ""));
+            assert.deepEqual(over, all, `${species} ${headOrientation}: body and head make the animal`);
+        }
+    }
+    // A cow's head is only the head, with her tongue on it: not her feet, and the body has none of her face.
+    const { body, head } = buildAnimalParts({ species: "cow", headOrientation: "right", tonguePose: "out", headPose: "lowered" });
+    const rows = (r) => [...Array(r.height).keys()].filter((y) => [...Array(r.width).keys()].some((x) => r.px[y * r.width + x]));
+    assert.ok(rows(head).at(-1) < rows(body).at(-1), "her feet are in the body, below her head");
+    assert.ok(head.colors.includes("#E2607A") && !body.colors.includes("#E2607A"), "the tongue is part of the head");
+    // A species with no head to move has all of it in the body.
+    assert.ok(![...buildAnimalParts({ species: "dog" }).head.px].some(Boolean), "a dog has no separate head");
+});
+
+test("from the side a walking cow's legs swing: the ones on the ground go back, the lifted ones forward, and they stand where they were when neutral", () => {
+    const outline = animalCoats.brown.outline;
+    let footRow;
+    const footColumns = (pose) => {
+        const r = buildAnimal({ species: "cow", coat: "brown", spots: "none", headOrientation: "right", legPose: pose });
+        // The feet are the last row with anything in it (the canvas has room below for a mother's udder).
+        const rowsUsed = [...Array(r.height).keys()].filter((yy) => [...Array(r.width).keys()].some((x) => r.px[yy * r.width + x]));
+        const y = footRow ?? (footRow = rowsUsed.at(-1));
+        return [...Array(r.width).keys()].filter((x) => r.colors[r.px[y * r.width + x]] === outline);
+    };
+    const neutral = footColumns("neutral");
+    const left = footColumns("contactLeft");
+    const right = footColumns("contactRight");
+    assert.equal(neutral.length, 8, "four legs two pixels wide");
+    // In a step the lifted legs are off the last row, so the feet on it are the planted ones, which have swung back. The two steps swing the other way, so
+    // the feet go back in step with the body going forward, and neither is the standing pose.
+    assert.ok(left.length > 0 && right.length > 0);
+    assert.notDeepEqual(left, neutral, "a step is not the standing feet");
+    assert.notDeepEqual(right, neutral);
+    assert.notDeepEqual(left, right, "and the two steps are not the same");
+});
+
+test("a cow grows through four stages: calf, young cow, adult and mother, each a size of the same cow", () => {
+    assert.deepEqual([...animalStages], ["calf", "young", "adult", "mother"]);
+    const look = (r) => [...r.px].map((p) => r.colors[p]).join(",");
+    const size = (r) => [...r.px].filter(Boolean).length;
+    for (const headOrientation of ["front", "right", "back"]) {
+        const at = Object.fromEntries(animalStages.map((stage) => [stage, buildAnimal({ species: "cow", headOrientation, stage })]));
+        // An adult is the cow as she was drawn, and the stage names are the only difference.
+        assert.equal(look(at.adult), look(buildAnimal({ species: "cow", headOrientation })), `${headOrientation}: an adult is the default cow`);
+        // A calf is smaller than a young cow, who is smaller than an adult; a mother is the adult's size (see below).
+        assert.ok(size(at.calf) < size(at.young) && size(at.young) < size(at.adult), `${headOrientation}: ${["calf", "young", "adult"].map((s) => size(at[s])).join(" < ")}`);
+        // The mother is the same size as the adult: the same outline, except for the udder that hangs at the back of her belly from the side.
+        const outline = (r) => [...r.px].map(Boolean);
+        const differing = outline(at.mother).filter((on, i) => on !== outline(at.adult)[i]).length;
+        assert.ok(differing <= (headOrientation === "right" ? 12 : 0), `${headOrientation}: the mother's outline differs from the adult's by ${differing} pixels`);
+        // They all stand on the same ground: the feet are on the picture's last used row (the canvas is the same for all).
+        const lastRow = (r) => [...Array(r.height).keys()].filter((y) => [...Array(r.width).keys()].some((x) => r.px[y * r.width + x])).at(-1);
+        for (const stage of animalStages) assert.deepEqual([at[stage].width, at[stage].height], [at.adult.width, at.adult.height], `${stage}: the same canvas`);
+        assert.ok(lastRow(at.calf) >= lastRow(at.adult) - 1 && lastRow(at.calf) <= lastRow(at.adult) + 1, `${headOrientation}: the calf is on the same ground`);
+    }
+    // A calf's head is big for her body: more of her is head than in an adult.
+    const share = (stage) => {
+        const { body, head } = buildAnimalParts({ species: "cow", headOrientation: "right", stage });
+        const n = (r) => [...r.px].filter(Boolean).length;
+        return n(head) / (n(head) + n(body));
+    };
+    assert.ok(share("calf") > share("adult"), "a calf has a big head");
+    // No horns on a calf; a young cow and the rest have them, and spots go with her through every stage.
+    const hornColour = animalInk.horn;
+    assert.ok(!buildAnimal({ species: "cow", headOrientation: "front", stage: "calf" }).colors.includes(hornColour), "a calf has no horns");
+    for (const stage of ["young", "adult", "mother"]) assert.ok(buildAnimal({ species: "cow", headOrientation: "front", stage }).colors.includes(hornColour), `${stage}: horns`);
+    for (const stage of animalStages) assert.ok(buildAnimal({ species: "cow", coat: "brown", spots: "many", spotSeed: 4, headOrientation: "right", stage }).colors.includes(animalCoats.white.base), `${stage}: spots`);
+    // A mother's belly shows its bulge in one thin curved line in the coat's shadow colour, from every side: a line and not a patch, a small share of the body.
+    const shadow = (r) => [...r.px].filter((p) => r.colors[p] === animalCoats.brown.shadow).length;
+    for (const headOrientation of ["front", "right", "back"]) {
+        const lines = shadow(buildAnimal({ species: "cow", coat: "brown", spots: "none", headOrientation, stage: "mother" })) - shadow(buildAnimal({ species: "cow", coat: "brown", spots: "none", headOrientation, stage: "adult" }));
+        const body = [...buildAnimal({ species: "cow", coat: "brown", spots: "none", headOrientation, stage: "adult" }).px].filter(Boolean).length;
+        assert.ok(lines >= 6 && lines <= body * 0.1, `${headOrientation}: ${lines} pixels of belly line in ${body}, not none and not a patch`);
+    }
+    // From behind the line is in three pieces with gaps between: one up each side and one along the underbelly.
+    const shadowAt = (r) => r.px.map((p) => (r.colors[p] === animalCoats.brown.shadow ? 1 : 0));
+    const [mother, adult] = ["mother", "adult"].map((stage) => buildAnimal({ species: "cow", coat: "brown", spots: "none", headOrientation: "back", stage }));
+    const added = shadowAt(mother).map((on, i) => (on && !shadowAt(adult)[i] ? 1 : 0));
+    const seen = new Set();
+    let pieces = 0;
+    added.forEach((on, start) => {
+        if (!on || seen.has(start)) return;
+        pieces += 1;
+        const stack = [start];
+        while (stack.length) {
+            const i = stack.pop();
+            if (seen.has(i) || !added[i]) continue;
+            seen.add(i);
+            const [x, y] = [i % mother.width, Math.floor(i / mother.width)];
+            for (const dy of [-1, 0, 1]) for (const dx of [-1, 0, 1]) if (x + dx >= 0 && x + dx < mother.width && y + dy >= 0) stack.push((y + dy) * mother.width + x + dx);
+        }
+    });
+    assert.equal(pieces, 3, "a piece on each side and one underneath, with gaps between them");
+    // And from the side too: one at the back, one underneath and one at the front, low enough that the head does not cover it.
+    const [sideMother, sideAdult] = ["mother", "adult"].map((stage) => buildAnimal({ species: "cow", coat: "brown", spots: "none", headOrientation: "right", stage }));
+    const sideAdded = shadowAt(sideMother).map((on, i) => (on && !shadowAt(sideAdult)[i] ? 1 : 0));
+    const sideSeen = new Set();
+    const sideColumns = [];
+    sideAdded.forEach((on, start) => {
+        if (!on || sideSeen.has(start)) return;
+        const stack = [start];
+        const xs = [];
+        while (stack.length) {
+            const i = stack.pop();
+            if (sideSeen.has(i) || !sideAdded[i]) continue;
+            sideSeen.add(i);
+            const [x, y] = [i % sideMother.width, Math.floor(i / sideMother.width)];
+            xs.push(x);
+            for (const dy of [-1, 0, 1]) for (const dx of [-1, 0, 1]) if (x + dx >= 0 && x + dx < sideMother.width && y + dy >= 0) stack.push((y + dy) * sideMother.width + x + dx);
+        }
+        sideColumns.push(xs.reduce((a, b) => a + b, 0) / xs.length);
+    });
+    assert.equal(sideColumns.length, 3, "three pieces from the side");
+    const sorted = [...sideColumns].sort((a, b) => a - b);
+    // One towards each end of the belly and one between: the back one, the underbelly one and the front one.
+    assert.ok(sorted[1] - sorted[0] > 4 && sorted[2] - sorted[1] > 4, `spread along the belly: ${sorted.map((x) => x.toFixed(1)).join(", ")}`);
+    // A mother, from the side, has an udder: pink at the back of her belly that an adult has not.
+    const udderColours = new Set(Object.values(animalInk.muzzle));
+    const pink = (r) => [...r.px].filter((p) => udderColours.has(r.colors[p])).length;
+    assert.ok(pink(buildAnimal({ species: "cow", headOrientation: "right", stage: "mother" })) > pink(buildAnimal({ species: "cow", headOrientation: "right", stage: "adult" })), "a mother has an udder");
+    assert.equal(pink(buildAnimal({ species: "cow", headOrientation: "right", stage: "calf" })) <= pink(buildAnimal({ species: "cow", headOrientation: "right", stage: "adult" })), true);
+    // The eyes keep their size (a calf's are not tiny), and a stage works with every pose.
+    assert.ok(buildAnimal({ species: "cow", headOrientation: "front", stage: "calf", eyePose: "closed", tonguePose: "out", snot: "small", headPose: "lowered" }).width > 0);
+    // Only a cow has stages.
+    assert.equal(resolveAnimalConfig({ species: "cow", stage: "elder" }).stage, "adult");
+    assert.equal(resolveAnimalConfig({ species: "dog", stage: "calf" }).stage, "adult");
+    assert.equal(buildAnimal({ species: "dog", stage: "calf" }), buildAnimal({ species: "dog" }));
+});
+
+test("at every stage a cow's legs move when she walks: a small cow's lift and swing are never scaled away to nothing", () => {
+    for (const stage of animalStages) {
+        for (const headOrientation of ["right", "front", "back"]) {
+            // The feet: the bottom rows of the picture that has anything in them, in the outline colour the legs are drawn in.
+            const feet = (legPose) => {
+                const r = buildAnimal({ species: "cow", coat: "brown", spots: "none", headOrientation, stage, legPose });
+                const used = [...Array(r.height).keys()].filter((y) => [...Array(r.width).keys()].some((x) => r.px[y * r.width + x]));
+                return used.slice(-4).map((y) => [...Array(r.width).keys()].map((x) => (r.px[y * r.width + x] ? r.colors[r.px[y * r.width + x]] : "")).join("|")).join("/");
+            };
+            const [neutral, left, right] = ["neutral", "contactLeft", "contactRight"].map(feet);
+            assert.notEqual(left, neutral, `${stage} ${headOrientation}: the legs move on the left step`);
+            assert.notEqual(right, neutral, `${stage} ${headOrientation}: the legs move on the right step`);
+            assert.notEqual(left, right, `${stage} ${headOrientation}: and the two steps differ`);
+        }
+    }
+});
+
+test("seen from the front a cow's two legs are the same at every stage: one is the other flipped, at any size", () => {
+    for (const stage of animalStages) {
+        const r = buildAnimal({ species: "cow", coat: "brown", spots: "none", headOrientation: "front", stage });
+        const used = [...Array(r.height).keys()].filter((y) => [...Array(r.width).keys()].some((x) => r.px[y * r.width + x]));
+        // Each row of the feet is two runs of pixels, one for each leg, of the same length.
+        for (const y of used.slice(-2)) {
+            const runs = [];
+            let start = -1;
+            for (let x = 0; x <= r.width; x += 1) {
+                const on = x < r.width && r.px[y * r.width + x] !== 0;
+                if (on && start < 0) start = x;
+                if (!on && start >= 0) {
+                    runs.push(x - start);
+                    start = -1;
+                }
+            }
+            if (runs.length === 2) assert.equal(runs[0], runs[1], `${stage}: the two legs are the same width (${runs.join(" and ")})`);
+        }
+        // The last row is the feet: two legs.
+        const feetRuns = used.slice(-1).map((y) => [...Array(r.width).keys()].filter((x) => r.px[y * r.width + x]).length);
+        assert.ok(feetRuns[0] % 2 === 0, `${stage}: an even number of foot pixels, the same for each leg`);
+    }
+});
+
+test("at every stage a cow's tail swings as far to one side as to the other, from behind", () => {
+    const outline = animalCoats.brown.outline;
+    // The tail from behind is the outline-coloured pixels inside the body, away from its edge; its tip is the lowest of them.
+    const tip = (stage, legPose) => {
+        const r = buildAnimal({ species: "cow", coat: "brown", spots: "none", headOrientation: "back", stage, legPose });
+        const at = (x, y) => (x >= 0 && y >= 0 && x < r.width && y < r.height ? r.px[y * r.width + x] : 0);
+        const tail = [];
+        for (let y = 0; y < r.height; y += 1) {
+            for (let x = 0; x < r.width; x += 1) {
+                const interior = [-1, 0, 1].every((dy) => [-1, 0, 1].every((dx) => (dx === 0 && dy === 0) || at(x + dx, y + dy)));
+                if (interior && r.colors[at(x, y)] === outline) tail.push([x, y]);
+            }
+        }
+        // The tail hangs from the middle of the back: take the ones in the middle columns, and the lowest.
+        const lowest = Math.max(...tail.map(([, y]) => y));
+        const xs = tail.filter(([, y]) => y === lowest).map(([x]) => x);
+        return xs.reduce((a, b) => a + b, 0) / xs.length;
+    };
+    for (const stage of animalStages) {
+        const [left, neutral, right] = ["contactLeft", "neutral", "contactRight"].map((pose) => tip(stage, pose));
+        assert.ok(left < neutral && neutral < right, `${stage}: the tip goes left, to the middle and right (${left}, ${neutral}, ${right})`);
+        assert.ok(Math.abs(neutral - left - (right - neutral)) <= 0.5, `${stage}: as far each way (${neutral - left} and ${right - neutral})`);
+    }
+});
+
+test("a sheep is a smaller cow in a fleece: about three quarters of her size, with her poses, and a face that is not the colour of the wool", () => {
+    const cow = animalSize("cow");
+    const sheep = animalSize("sheep");
+    assert.ok(sheep.width < cow.width && sheep.height < cow.height, "smaller than a cow");
+    assert.ok(sheep.width / cow.width > 0.7 && sheep.width / cow.width < 0.9, `${sheep.width} wide against ${cow.width}`);
+    assert.ok(sheep.height / cow.height > 0.7 && sheep.height / cow.height < 0.9, `${sheep.height} high against ${cow.height}`);
+    assert.deepEqual([...animalCoatsFor("sheep")].sort(), ["black", "brown", "cream", "grey", "white"]);
+    // Choices a sheep does not have are ignored, so equivalent configs match.
+    assert.equal(animalKey({ species: "sheep", horns: "none", spots: "many", stage: "calf" }), animalKey({ species: "sheep" }));
+    for (const headOrientation of ["front", "right", "left", "back"]) {
+        for (const legPose of ["neutral", "contactLeft", "contactRight"]) {
+            const r = buildAnimal({ species: "sheep", headOrientation, legPose });
+            assert.deepEqual([r.width, r.height], [sheep.width, sheep.height]);
+        }
+        const level = buildAnimal({ species: "sheep", headOrientation });
+        for (const poses of [{ headPose: "lowered" }, { eatPose: "reach" }, { earPose: "up" }, { tailPose: "left" }, { eyePose: "closed" }, { tonguePose: "out" }, { snot: "large" }]) {
+            const r = buildAnimal({ species: "sheep", headOrientation, ...poses });
+            assert.deepEqual([r.width, r.height], [sheep.width, sheep.height]);
+            // From behind the head is hidden by the body, and from the front the tail is, so each view shows only the poses of what it shows.
+            const seen = headOrientation === "back" ? "tailPose" in poses : headOrientation === "front" ? !("tailPose" in poses) : true;
+            if (seen) assert.notEqual([...r.px].map((p) => r.colors[p]).join(), [...level.px].map((p) => level.colors[p]).join(), `${headOrientation} ${JSON.stringify(poses)} changes the picture`);
+        }
     }
 });

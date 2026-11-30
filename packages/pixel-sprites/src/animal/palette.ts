@@ -4,15 +4,25 @@ import type { Ramp } from "../core/sprite";
 export const animalCoats = {
     white: { outline: "#6F6A62", base: "#F4F0E6", shadow: "#D6CFBF", highlight: "#FFFFFF" },
     cream: { outline: "#7A6440", base: "#EBD9AE", shadow: "#CDB78A", highlight: "#F8EFD2" },
+    yellow: { outline: "#7A5E10", base: "#F4D45A", shadow: "#D6B53C", highlight: "#FAE792" },
     golden: { outline: "#6E4A18", base: "#DFA64A", shadow: "#BC8532", highlight: "#F2C97E" },
+    red: { outline: "#4E1D12", base: "#A83C24", shadow: "#82301C", highlight: "#CC6A4A" },
+    tan: { outline: "#5A4126", base: "#C9A272", shadow: "#A9824F", highlight: "#E0C298" },
     ginger: { outline: "#5E2C12", base: "#C8682C", shadow: "#A04F1E", highlight: "#E49456" },
     brown: { outline: "#3B2314", base: "#8A5A36", shadow: "#6A4226", highlight: "#A97C56" },
     black: { outline: "#0F0F14", base: "#3A3A44", shadow: "#26262E", highlight: "#5A5A68" },
-    grey: { outline: "#40475A", base: "#A3ABBA", shadow: "#828B9E", highlight: "#C6CCD8" },
-    // White with black patches (a cow's patches are painted by the species, in `animalInk.patch`).
-    spotted: { outline: "#6F6A62", base: "#F4F0E6", shadow: "#D6CFBF", highlight: "#FFFFFF" }
+    grey: { outline: "#40475A", base: "#A3ABBA", shadow: "#828B9E", highlight: "#C6CCD8" }
 } as const satisfies Record<string, Ramp>;
 export type AnimalCoat = keyof typeof animalCoats;
+
+/** The colours grass can be, for an animal grazing: fresh, bright spring growth, olive, and dry hay. */
+export const animalGrass = {
+    green: "#5C9A3E",
+    lime: "#9AD14F",
+    olive: "#8C9440",
+    hay: "#D9B54C"
+} as const;
+export type AnimalGrass = keyof typeof animalGrass;
 
 /** Fixed colours for the parts every animal of a kind shares: comb, beak, horns, muzzle, eyes. */
 export const animalInk = {
@@ -20,6 +30,8 @@ export const animalInk = {
     comb: { outline: "#7A2E3A", base: "#E0525F", shadow: "#B53A4A", highlight: "#F4909A" },
     muzzle: { outline: "#8A4A54", base: "#EBA4AC", shadow: "#CC8590", highlight: "#F7CBD0" },
     beak: "#E8A83A",
+    tongue: "#E2607A",
+    bubble: "#CFE9F7",
     legs: "#D9902E",
     horn: "#F2E8C8",
     eye: "#1E1E26",

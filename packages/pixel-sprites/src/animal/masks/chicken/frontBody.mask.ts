@@ -5,7 +5,6 @@ export const chickenFrontBodyMask: PixelMask = [
     "01111110",
     "11111111",
     "11111111",
-    "11111111",
     "01111110",
     "00111100"
 ];

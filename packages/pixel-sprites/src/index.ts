@@ -4,12 +4,14 @@ export { legPoses, walkCycle } from "./avatar/legPoses";
 export { eyePoses, mouthPoses, tonguePoses, snotBubbles, nostrils, headPoses, type EyePose, type MouthPose, type TonguePose, type SnotBubble, type Nostril, type HeadPose } from "./avatar/face";
 export { avatarBlinkCycle, avatarEatCycle, avatarSleepCycle, type AvatarFrame } from "./avatar/cycles";
 export {
-    buildAnimal, animalKey, animalSize, animalCoatsFor, animalChoices, resolveAnimalConfig, defaultAnimalConfig,
+    buildAnimal, buildAnimalParts, animalKey, animalSize, animalCoatsFor, animalChoices, resolveAnimalConfig, defaultAnimalConfig,
     type AnimalConfig, type ResolvedAnimalConfig
 } from "./animal/animal";
+export { blinkCycle, sleepCycle, drinkCycle, type AnimalFrame } from "./animal/cycles";
 export { randomAnimal } from "./animal/randomAnimal";
-export { animalSpecies, chickenCombs, dogEars, cowHorns, type AnimalSpecies, type ChickenComb, type DogEars, type CowHorns } from "./animal/species";
-export { animalCoats, animalInk, type AnimalCoat } from "./animal/palette";
+export { animalSpecies, animalHeadPoses, animalTailPoses, animalEarPoses, animalEatPoses, animalStages, animalEyePoses, animalTonguePoses, animalSnots, animalNostrils, tailCycle, earCycle, eatCycle, chickenCombs, dogEars, cowHorns, cowSpots, type AnimalHeadPose, type AnimalTailPose, type AnimalEarPose, type AnimalEatPose, type AnimalStage, type AnimalEyePose, type AnimalTonguePose, type AnimalSnot, type AnimalNostril, type CowSpots, type AnimalSpecies, type ChickenComb, type DogEars, type CowHorns } from "./animal/species";
+export { SPOT_SEEDS } from "./animal/species/ruminant/spots";
+export { animalCoats, animalGrass, animalInk, type AnimalCoat, type AnimalGrass } from "./animal/palette";
 export * from "./core/palette";
 export {
     buildAvatar,
