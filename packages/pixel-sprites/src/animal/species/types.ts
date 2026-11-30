@@ -69,6 +69,14 @@ export type AnimalNostril = (typeof animalNostrils)[number];
 export const animalStages = ["calf", "young", "adult", "mother"] as const;
 export type AnimalStage = (typeof animalStages)[number];
 
+/**
+ * How much wool a sheep has: `full` (as she is drawn by default, round and fluffy), `growing` (her wool grown back short after shearing: a smaller, smoother body and a
+ * smaller puff on her head), `patchy` (only just growing back: patches of wool on her skin and a tuft on her head) or `sheared` (the fleece off: a slim body in the colour
+ * of her skin, with her legs showing and no puff on her head).
+ */
+export const animalFleeces = ["full", "growing", "patchy", "sheared"] as const;
+export type AnimalFleece = (typeof animalFleeces)[number];
+
 /** The choices that are not the same for every species. A choice a species does not have is ignored for it. */
 export interface AnimalTraits {
     coat: string;
@@ -78,6 +86,7 @@ export interface AnimalTraits {
     spots: CowSpots;
     tailPose: AnimalTailPose;
     stage: AnimalStage;
+    fleece: AnimalFleece;
     earPose: AnimalEarPose;
     eatPose: AnimalEatPose;
     eyePose: AnimalEyePose;
@@ -123,6 +132,8 @@ export interface Species {
     eatOffset?(view: AnimalView, pose: AnimalEatPose): { readonly x: number; readonly y: number };
     /** The stages of growth it goes through, if it has them. */
     readonly stages?: readonly AnimalStage[];
+    /** The states of its wool, if it has them. */
+    readonly fleeces?: readonly AnimalFleece[];
     groups(view: AnimalView, pose: LegPose, traits: AnimalTraits): readonly AnimalGroup[];
 }
 

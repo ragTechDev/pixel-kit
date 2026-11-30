@@ -1,5 +1,5 @@
-import type { LegPose } from "../../../avatar/legPoses";
 import type { PixelMask } from "../../../core/maskUtils";
+import type { LegPose } from "../../../avatar/legPoses";
 import type { Ramp } from "../../../core/sprite";
 import { animalCoats, animalGrass, animalInk, type AnimalCoat } from "../../palette";
 import { ruminantBackTailMask } from "../../masks/ruminant/backTail.mask";
@@ -17,6 +17,19 @@ import { ruminantSideEarMask } from "../../masks/ruminant/sideEar.mask";
 import { ruminantSideLegMask } from "../../masks/ruminant/sideLeg.mask";
 import { ruminantSideTailMask } from "../../masks/ruminant/sideTail.mask";
 import { sheepBackBodyMask } from "../../masks/ruminant/sheep/backBody.mask";
+import { sheepBackBodyPatchyMask } from "../../masks/ruminant/sheep/backBodyPatchy.mask";
+import { sheepFrontBodyPatchyMask } from "../../masks/ruminant/sheep/frontBodyPatchy.mask";
+import { sheepFrontWoolPatchyMask } from "../../masks/ruminant/sheep/frontWoolPatchy.mask";
+import { sheepSideBodyPatchyMask } from "../../masks/ruminant/sheep/sideBodyPatchy.mask";
+import { sheepSideWoolPatchyMask } from "../../masks/ruminant/sheep/sideWoolPatchy.mask";
+import { sheepBackBodyGrowingMask } from "../../masks/ruminant/sheep/backBodyGrowing.mask";
+import { sheepBackBodyShornMask } from "../../masks/ruminant/sheep/backBodyShorn.mask";
+import { sheepFrontBodyGrowingMask } from "../../masks/ruminant/sheep/frontBodyGrowing.mask";
+import { sheepFrontBodyShornMask } from "../../masks/ruminant/sheep/frontBodyShorn.mask";
+import { sheepFrontWoolGrowingMask } from "../../masks/ruminant/sheep/frontWoolGrowing.mask";
+import { sheepSideBodyGrowingMask } from "../../masks/ruminant/sheep/sideBodyGrowing.mask";
+import { sheepSideBodyShornMask } from "../../masks/ruminant/sheep/sideBodyShorn.mask";
+import { sheepSideWoolGrowingMask } from "../../masks/ruminant/sheep/sideWoolGrowing.mask";
 import { sheepFrontBodyMask } from "../../masks/ruminant/sheep/frontBody.mask";
 import { sheepFrontHeadMask } from "../../masks/ruminant/sheep/frontHead.mask";
 import { sheepFrontWoolMask } from "../../masks/ruminant/sheep/frontWool.mask";
@@ -26,7 +39,7 @@ import { sheepSideTongueMask } from "../../masks/ruminant/sheep/sideTongue.mask"
 import { sheepSideWoolMask } from "../../masks/ruminant/sheep/sideWool.mask";
 import { LEG_SWING, cow } from "./cow";
 import { EYE, dot, eye, flat, own, shaded, standOn, swish } from "../helpers";
-import type { AnimalGroup, AnimalPart, AnimalTraits, AnimalView, Species } from "../types";
+import { animalFleeces, type AnimalFleece, type AnimalGroup, type AnimalPart, type AnimalTraits, type AnimalView, type Species } from "../types";
 import { curlsOn } from "./wool";
 
 // A sheep is a cow at about three quarters of the size, in a fleece: her body is 19 pixels long and 15 high where a cow's is 25 and 20, so she comes up to
@@ -76,9 +89,59 @@ const faces: Record<string, Ramp> = {
     black: animalCoats.grey
 };
 
+/**
+ * What each state of her wool is drawn with, in the pixels of a sheep with her full fleece. The body of a growing sheep is a pixel smaller each way with a softer outline, and a
+ * sheared one is slimmer and sits two pixels lower, so her legs show longer; each is placed to stay centred where the full one is. The puff on her head is smaller when the wool
+ * is short and gone when it is off, and a sheared sheep's body is the colour of her skin, with no curls.
+ */
+interface Fleece {
+    readonly side: PixelMask;
+    readonly front: PixelMask;
+    readonly back: PixelMask;
+    /** Where the body goes: the left edge from the side, from the front and from behind, and its top. */
+    readonly sideX: number;
+    readonly frontX: number;
+    readonly y: number;
+    /** The puff on her head from the side and from the front, and the row it starts on. None when the wool is off. */
+    readonly puff?: { readonly side: PixelMask; readonly front: PixelMask; readonly y: number; readonly sideX: number; readonly frontX: number };
+    readonly curls: boolean;
+    /** Patches of wool on the bare skin, as masks the size of the body, painted flat in the colour of her wool. */
+    readonly patches?: { readonly side: PixelMask; readonly front: PixelMask; readonly back: PixelMask };
+    /** Whether the body is the colour of her skin, not her wool. */
+    readonly bare: boolean;
+}
+const fleeces: Record<AnimalFleece, Fleece> = {
+    full: { side: sheepSideBodyMask, front: sheepFrontBodyMask, back: sheepBackBodyMask, sideX: 2, frontX: 4, y: BODY_Y, puff: { side: sheepSideWoolMask, front: sheepFrontWoolMask, y: WOOL_Y, sideX: 15, frontX: 6 }, curls: true, bare: false },
+    growing: { side: sheepSideBodyGrowingMask, front: sheepFrontBodyGrowingMask, back: sheepBackBodyGrowingMask, sideX: 2, frontX: 5, y: BODY_Y + 1, puff: { side: sheepSideWoolGrowingMask, front: sheepFrontWoolGrowingMask, y: WOOL_Y + 1, sideX: 15, frontX: 6 }, curls: true, bare: false },
+    patchy: {
+        side: sheepSideBodyShornMask,
+        front: sheepFrontBodyShornMask,
+        back: sheepBackBodyShornMask,
+        sideX: 3,
+        frontX: 6,
+        y: BODY_Y + 2,
+        // The tuft is narrower, so it is moved to stay in the middle of the top of her head.
+        puff: { side: sheepSideWoolPatchyMask, front: sheepFrontWoolPatchyMask, y: WOOL_Y + 1, sideX: 16, frontX: 9 },
+        curls: false,
+        patches: { side: sheepSideBodyPatchyMask, front: sheepFrontBodyPatchyMask, back: sheepBackBodyPatchyMask },
+        bare: true
+    },
+    sheared: { side: sheepSideBodyShornMask, front: sheepFrontBodyShornMask, back: sheepBackBodyShornMask, sideX: 3, frontX: 6, y: BODY_Y + 2, curls: false, bare: true }
+};
+
+/** The colour of a sheared sheep's skin, for each fleece: a paler or a plainer shade of her wool. */
+const skins: Record<string, Ramp> = {
+    white: animalCoats.cream,
+    cream: animalCoats.tan,
+    grey: animalCoats.white,
+    brown: animalCoats.tan,
+    black: animalCoats.grey
+};
+
 export const sheep: Species = {
     // The first is the default.
     coats: ["white", "cream", "grey", "brown", "black"],
+    fleeces: animalFleeces,
     // She holds her head as a cow does, and chews as a cow does.
     headOffset: cow.headOffset,
     eatOffset: cow.eatOffset,
@@ -86,11 +149,18 @@ export const sheep: Species = {
 };
 
 function groupsOf(view: AnimalView, pose: LegPose, t: AnimalTraits): readonly AnimalGroup[] {
+    const fleece = fleeces[t.fleece];
+    // The wool, or the skin of a sheared sheep, is what the body is drawn in; the curls and the puff are always in the wool's own colour.
     const wool = animalCoats[t.coat as AnimalCoat];
+    const body = fleece.bare ? (skins[t.coat] ?? animalCoats.cream) : wool;
     const face = faces[t.coat] ?? animalCoats.tan;
     const cheeks = animalInk.muzzle;
-    // The curls of the fleece: dashes in the shadow tone over the body and the puff on her head.
-    const curls = (mask: readonly string[], x: number, y: number): AnimalPart => flat(curlsOn(mask), x, y, wool, "shadow");
+    // The curls of the fleece: dashes in the shadow tone over the body.
+    const bodyCurls = (mask: readonly string[], x: number): AnimalPart[] => (fleece.curls ? [flat(curlsOn(mask), x, fleece.y, body, "shadow")] : []);
+    // The puff of wool on her head, if she has any: it starts on the row the fleece says, and is in the colour of her wool.
+    // Patches of wool on the skin of a sheep whose wool is only just growing back: flat, in the colour of her wool.
+    const patches = (mask: PixelMask | undefined, x: number): AnimalPart[] => (mask ? [flat(mask, x, fleece.y, wool, "base")] : []);
+    const puff = (view: "side" | "front"): AnimalPart[] => (fleece.puff ? [shaded(fleece.puff[view], view === "side" ? fleece.puff.sideX : fleece.puff.frontX, fleece.puff.y, wool)] : []);
     // Ears flicked up or down move on their own, a pixel, in the head group; flicked up they also go a pixel outward.
     const flick = t.earPose === "up" ? -EAR_FLICK : t.earPose === "down" ? EAR_FLICK : 0;
     const out = t.earPose === "up" ? EAR_FLICK : 0;
@@ -131,7 +201,7 @@ function groupsOf(view: AnimalView, pose: LegPose, t: AnimalTraits): readonly An
         return [
             {
                 name: "body",
-                parts: [...legs(), tail(ruminantSideTailMask, 0, SIDE_TAIL_Y, wool), shaded(sheepSideBodyMask, 2, BODY_Y, wool), curls(sheepSideBodyMask, 2, BODY_Y)]
+                parts: [...legs(), tail(ruminantSideTailMask, fleece.sideX - 2, SIDE_TAIL_Y, body), shaded(fleece.side, fleece.sideX, fleece.y, body), ...bodyCurls(fleece.side, fleece.sideX), ...patches(fleece.patches?.side, fleece.sideX)]
             },
             {
                 name: "head",
@@ -140,7 +210,7 @@ function groupsOf(view: AnimalView, pose: LegPose, t: AnimalTraits): readonly An
                     shaded(ruminantSideEarMask, 12 - out, EAR_Y + flick, face),
                     shaded(ruminantSideEarMask, 21 + out, EAR_Y + flick, face),
                     shaded(sheepSideHeadMask, 14, HEAD_Y, face),
-                    shaded(sheepSideWoolMask, 15, WOOL_Y, wool),
+                    ...puff("side"),
                     ...tuft(SIDE_GRASS_X),
                     // Cheeks: the near one on the side of her face, and the far one a pixel showing past it.
                     flat(ruminantFrontBlushMask, 15, BLUSH_Y, cheeks, "shadow"),
@@ -160,21 +230,21 @@ function groupsOf(view: AnimalView, pose: LegPose, t: AnimalTraits): readonly An
     if (view === "back") {
         return [
             // Seen from behind the head is behind the body: the ears are where they are from the front, and the body is drawn over them.
-            { name: "head", parts: [...ears, shaded(sheepFrontWoolMask, 6, WOOL_Y, wool)] },
+            { name: "head", parts: [...ears, ...puff("front")] },
             {
                 name: "body",
-                parts: [...legs(), shaded(sheepBackBodyMask, 4, BODY_Y, wool), curls(sheepBackBodyMask, 4, BODY_Y), tail(ruminantBackTailMask, 12, BACK_TAIL_Y, wool, "outline")]
+                parts: [...legs(), shaded(fleece.back, fleece.frontX, fleece.y, body), ...bodyCurls(fleece.back, fleece.frontX), ...patches(fleece.patches?.back, fleece.frontX), tail(ruminantBackTailMask, 12, BACK_TAIL_Y, body, "outline")]
             }
         ];
     }
     return [
-        { name: "body", parts: [...legs(), shaded(sheepFrontBodyMask, 4, BODY_Y, wool), curls(sheepFrontBodyMask, 4, BODY_Y)] },
+        { name: "body", parts: [...legs(), shaded(fleece.front, fleece.frontX, fleece.y, body), ...bodyCurls(fleece.front, fleece.frontX), ...patches(fleece.patches?.front, fleece.frontX)] },
         {
             name: "head",
             parts: [
                 ...ears,
                 shaded(sheepFrontHeadMask, 7, HEAD_Y, face),
-                shaded(sheepFrontWoolMask, 6, WOOL_Y, wool),
+                ...puff("front"),
                 ...tuft(FRONT_GRASS_X),
                 flat(ruminantFrontBlushMask, 7, BLUSH_Y, cheeks, "shadow"),
                 flat(ruminantFrontBlushMask, 15, BLUSH_Y, cheeks, "shadow"),

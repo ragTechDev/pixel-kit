@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { animalStages, SPOT_SEEDS, blinkCycle, drinkCycle, sleepCycle, animalCoats, animalGrass, earCycle, eatCycle, tailCycle, animalCoatsFor, animalInk, animalKey, animalSize, animalSpecies, buildAnimal, buildAnimalParts, defaultAnimalConfig, randomAnimal, resolveAnimalConfig, walkCycle } from "../dist/index.js";
+import { animalFleeces, animalStages, SPOT_SEEDS, blinkCycle, drinkCycle, sleepCycle, animalCoats, animalGrass, earCycle, eatCycle, tailCycle, animalCoatsFor, animalInk, animalKey, animalSize, animalSpecies, buildAnimal, buildAnimalParts, defaultAnimalConfig, randomAnimal, resolveAnimalConfig, walkCycle } from "../dist/index.js";
 
 const allowed = new Set([...Object.values(animalCoats).flatMap((r) => Object.values(r)), ...Object.values(animalInk.comb), ...Object.values(animalInk.muzzle), ...Object.values(animalInk.patch), animalInk.beak, animalInk.legs, animalInk.horn, animalInk.eye, animalInk.nose]);
 const shape = (r) => [...r.px].map((p) => (p ? 1 : 0)).join("");
@@ -542,4 +542,26 @@ test("a sheep is a smaller cow in a fleece: about three quarters of her size, wi
             if (seen) assert.notEqual([...r.px].map((p) => r.colors[p]).join(), [...level.px].map((p) => level.colors[p]).join(), `${headOrientation} ${JSON.stringify(poses)} changes the picture`);
         }
     }
+});
+
+test("a sheep's wool is full, growing, patchy or sheared: each a different picture of the same size, with less wool each time, and only a sheep has it", () => {
+    assert.deepEqual([...animalFleeces], ["full", "growing", "patchy", "sheared"]);
+    assert.equal(defaultAnimalConfig.fleece, "full");
+    const size = animalSize("sheep");
+    const area = (r) => [...r.px].filter(Boolean).length;
+    for (const coat of animalCoatsFor("sheep")) {
+        for (const headOrientation of ["front", "right", "left", "back"]) {
+            const states = animalFleeces.map((fleece) => buildAnimal({ species: "sheep", coat, fleece, headOrientation }));
+            for (const r of states) assert.deepEqual([r.width, r.height], [size.width, size.height]);
+            const look = (r) => [...r.px].map((p) => r.colors[p]).join(",");
+            for (let i = 1; i < states.length; i += 1) assert.notEqual(look(states[i - 1]), look(states[i]), `${coat} ${headOrientation}: ${animalFleeces[i]} differs from ${animalFleeces[i - 1]}`);
+            // From behind there is no head, so the tuft of a patchy sheep is not there to tell it from a sheared one by size; its patches are what differ.
+            const areas = states.map(area);
+            for (let i = 1; i < areas.length; i += 1) assert.ok(areas[i - 1] >= areas[i], `${coat} ${headOrientation}: less wool is no more sheep (${areas})`);
+        }
+    }
+    // The wool is the same in every pose of a sheep, and a species without it ignores the choice.
+    assert.equal(resolveAnimalConfig({ species: "sheep", fleece: "sheared", eatPose: "reach" }).fleece, "sheared");
+    assert.equal(resolveAnimalConfig({ species: "sheep", fleece: "shaggy" }).fleece, "full");
+    assert.equal(animalKey({ species: "cow", fleece: "sheared" }), animalKey({ species: "cow" }));
 });

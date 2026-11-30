@@ -9,7 +9,7 @@ export {
 } from "./animal/animal";
 export { blinkCycle, sleepCycle, drinkCycle, type AnimalFrame } from "./animal/cycles";
 export { randomAnimal } from "./animal/randomAnimal";
-export { animalSpecies, animalHeadPoses, animalTailPoses, animalEarPoses, animalEatPoses, animalStages, animalEyePoses, animalTonguePoses, animalSnots, animalNostrils, tailCycle, earCycle, eatCycle, chickenCombs, dogEars, cowHorns, cowSpots, type AnimalHeadPose, type AnimalTailPose, type AnimalEarPose, type AnimalEatPose, type AnimalStage, type AnimalEyePose, type AnimalTonguePose, type AnimalSnot, type AnimalNostril, type CowSpots, type AnimalSpecies, type ChickenComb, type DogEars, type CowHorns } from "./animal/species";
+export { animalSpecies, animalHeadPoses, animalTailPoses, animalEarPoses, animalEatPoses, animalStages, animalFleeces, animalEyePoses, animalTonguePoses, animalSnots, animalNostrils, tailCycle, earCycle, eatCycle, chickenCombs, dogEars, cowHorns, cowSpots, type AnimalHeadPose, type AnimalTailPose, type AnimalEarPose, type AnimalEatPose, type AnimalStage, type AnimalFleece, type AnimalEyePose, type AnimalTonguePose, type AnimalSnot, type AnimalNostril, type CowSpots, type AnimalSpecies, type ChickenComb, type DogEars, type CowHorns } from "./animal/species";
 export { SPOT_SEEDS } from "./animal/species/ruminant/spots";
 export { animalCoats, animalGrass, animalInk, type AnimalCoat, type AnimalGrass } from "./animal/palette";
 export * from "./core/palette";

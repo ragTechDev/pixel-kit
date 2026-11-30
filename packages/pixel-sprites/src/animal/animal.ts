@@ -4,7 +4,7 @@ import { legPoses, type LegPose } from "../avatar/legPoses";
 import { headOrientations, type HeadOrientation } from "../avatar/orientation";
 import { rampSlots, shadeMask, SLOT, type Sprite } from "../core/sprite";
 import type { PixelMask } from "../core/maskUtils";
-import { animalEarPoses, animalEatPoses, animalStages, animalEyePoses, animalNostrils, animalSnots, animalTonguePoses, animalHeadPoses, animalTailPoses, animalViews, chickenCombs, cowHorns, cowSpots, dogEars, animalSpecies, speciesTable, type AnimalEarPose, type AnimalEatPose, type AnimalStage, type AnimalEyePose, type AnimalNostril, type AnimalSnot, type AnimalTonguePose, type AnimalHeadPose, type AnimalTailPose, type AnimalPart, type Species, type AnimalSpecies, type AnimalTraits, type AnimalView, type ChickenComb, type CowHorns, type CowSpots, type DogEars } from "./species";
+import { animalEarPoses, animalEatPoses, animalStages, animalFleeces, animalEyePoses, animalNostrils, animalSnots, animalTonguePoses, animalHeadPoses, animalTailPoses, animalViews, chickenCombs, cowHorns, cowSpots, dogEars, animalSpecies, speciesTable, type AnimalEarPose, type AnimalEatPose, type AnimalStage, type AnimalFleece, type AnimalEyePose, type AnimalNostril, type AnimalSnot, type AnimalTonguePose, type AnimalHeadPose, type AnimalTailPose, type AnimalPart, type Species, type AnimalSpecies, type AnimalTraits, type AnimalView, type ChickenComb, type CowHorns, type CowSpots, type DogEars } from "./species";
 import { SPOT_SEEDS } from "./species/ruminant/spots";
 import { animalCoats, animalGrass, type AnimalCoat, type AnimalGrass } from "./palette";
 
@@ -28,6 +28,8 @@ export interface AnimalConfig {
     spotSeed?: number;
     /** Cow only: how grown she is, `calf`, `young`, `adult` or `mother`. An adult is the cow as she is drawn; the other stages scale her (and a mother has an udder). */
     stage?: AnimalStage;
+    /** Sheep only: how much wool she has, `full`, `growing` (grown back short) or `sheared` (off). */
+    fleece?: AnimalFleece;
     /** Cow only: `open` eyes, or `closed` in a line. */
     eyePose?: AnimalEyePose;
     /** Cow only: the tongue `in`, or `out` under the muzzle. */
@@ -66,6 +68,7 @@ export const defaultAnimalConfig: Readonly<ResolvedAnimalConfig> = {
     eatPose: "none",
     grass: "green",
     stage: "adult",
+    fleece: "full",
     eyePose: "open",
     tonguePose: "in",
     snot: "none",
@@ -76,7 +79,7 @@ export const defaultAnimalConfig: Readonly<ResolvedAnimalConfig> = {
 export const animalCoatsFor = (species: AnimalSpecies): readonly AnimalCoat[] => speciesTable[species].coats;
 
 /** The choices each species has beyond its coat. */
-export const animalChoices = { chicken: ["comb"], cow: ["horns", "headPose", "spots", "spotSeed", "tailPose", "earPose", "eatPose", "grass", "eyePose", "tonguePose", "snot", "snotNostril", "stage"], dog: ["ears"], duck: [], sheep: ["headPose", "tailPose", "earPose", "eatPose", "grass", "eyePose", "tonguePose", "snot", "snotNostril"] } as const satisfies Record<AnimalSpecies, readonly string[]>;
+export const animalChoices = { chicken: ["comb"], cow: ["horns", "headPose", "spots", "spotSeed", "tailPose", "earPose", "eatPose", "grass", "eyePose", "tonguePose", "snot", "snotNostril", "stage"], dog: ["ears"], duck: [], sheep: ["fleece", "headPose", "tailPose", "earPose", "eatPose", "grass", "eyePose", "tonguePose", "snot", "snotNostril"] } as const satisfies Record<AnimalSpecies, readonly string[]>;
 
 const own = (table: object, value: unknown): boolean => typeof value === "string" && Object.prototype.hasOwnProperty.call(table, value);
 
@@ -100,6 +103,7 @@ export function resolveAnimalConfig(config: AnimalConfig = {}): ResolvedAnimalCo
         spots: choices.includes("spots") ? pick("spots", Object.fromEntries(cowSpots.map((c) => [c, 1]))) : defaultAnimalConfig.spots,
         spotSeed: choices.includes("spotSeed") && Number.isInteger(config.spotSeed) && (config.spotSeed as number) >= 0 && (config.spotSeed as number) < SPOT_SEEDS ? (config.spotSeed as number) : 0,
         stage: choices.includes("stage") ? pick("stage", Object.fromEntries(animalStages.map((c) => [c, 1]))) : defaultAnimalConfig.stage,
+        fleece: choices.includes("fleece") ? pick("fleece", Object.fromEntries(animalFleeces.map((c) => [c, 1]))) : defaultAnimalConfig.fleece,
         eyePose: choices.includes("eyePose") ? pick("eyePose", Object.fromEntries(animalEyePoses.map((c) => [c, 1]))) : defaultAnimalConfig.eyePose,
         tonguePose: choices.includes("tonguePose") ? pick("tonguePose", Object.fromEntries(animalTonguePoses.map((c) => [c, 1]))) : defaultAnimalConfig.tonguePose,
         snot: choices.includes("snot") ? pick("snot", Object.fromEntries(animalSnots.map((c) => [c, 1]))) : defaultAnimalConfig.snot,
@@ -192,13 +196,14 @@ function canvasOf(species: AnimalSpecies): Canvas {
         { eyePose: "closed", tonguePose: "out", snot: "large", snotNostril: "right" }
     ] as const;
     const stages = def.stages ?? (["adult"] as const);
+    const fleeces = def.fleeces ?? (["full"] as const);
     const eatPoses = def.eatOffset ? animalEatPoses : (["none"] as const);
     for (const coat of def.coats) {
         for (const comb of chickenCombs) {
             for (const ears of dogEars) {
                 for (const horns of cowHorns) {
-                    for (const eatPose of eatPoses) for (const face of faces) for (const stage of stages) {
-                        const traits: AnimalTraits = { coat, comb, ears, horns, spots: "many", spotSeed: 0, tailPose: "level", earPose: "level", eatPose, grass: "green", stage, ...face };
+                    for (const eatPose of eatPoses) for (const face of faces) for (const stage of stages) for (const fleece of fleeces) {
+                        const traits: AnimalTraits = { coat, comb, ears, horns, spots: "many", spotSeed: 0, tailPose: "level", earPose: "level", eatPose, grass: "green", stage, fleece, ...face };
                         for (const view of animalViews) {
                             for (const legPose of Object.keys(legPoses) as LegPose[]) {
                                 for (const headPose of headPoses) {
@@ -230,7 +235,7 @@ const builtGroups = new Map<string, { body: Raster; head: Raster }>();
 /** The layers of an animal group by group, in the order the species draws them (back to front), each placed on the species' canvas, the head moved by its pose. */
 function groupLayers(resolved: ResolvedAnimalConfig): { groups: { name: "body" | "head"; layers: Layer[] }[]; canvas: Canvas } {
     const def = speciesTable[resolved.species];
-    const traits: AnimalTraits = { coat: resolved.coat, comb: resolved.comb, ears: resolved.ears, horns: resolved.horns, spots: resolved.spots, spotSeed: resolved.spotSeed, tailPose: resolved.tailPose, earPose: resolved.earPose, eatPose: resolved.eatPose, grass: resolved.grass, eyePose: resolved.eyePose, tonguePose: resolved.tonguePose, snot: resolved.snot, snotNostril: resolved.snotNostril, stage: resolved.stage };
+    const traits: AnimalTraits = { coat: resolved.coat, comb: resolved.comb, ears: resolved.ears, horns: resolved.horns, spots: resolved.spots, spotSeed: resolved.spotSeed, tailPose: resolved.tailPose, earPose: resolved.earPose, eatPose: resolved.eatPose, grass: resolved.grass, eyePose: resolved.eyePose, tonguePose: resolved.tonguePose, snot: resolved.snot, snotNostril: resolved.snotNostril, stage: resolved.stage, fleece: resolved.fleece };
     const view = viewOf[resolved.headOrientation];
     const canvas = canvasOf(resolved.species);
     // Each group is placed on its own: the head is moved by the head pose, relative to the body, which stays where it is.
