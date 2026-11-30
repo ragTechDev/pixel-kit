@@ -858,3 +858,18 @@ test("a lamb's closed eyes are further apart than the other stages' are, because
     const [open, closed] = [undefined, "closed"].map((eyePose) => extent(buildAnimal({ species: "sheep", sheepStage: "lamb", headOrientation: "front", ...(eyePose ? { eyePose } : {}) })));
     assert.equal(open.first + open.last, closed.first + closed.last);
 });
+
+test("a lamb's tongue is two pixels wide from the front and from the side; the others' are four and three", () => {
+    const tongue = animalInk.tongue.toLowerCase();
+    const width = (sheepStage, headOrientation) => {
+        const r = buildAnimal({ species: "sheep", sheepStage, headOrientation, tonguePose: "out" });
+        const xs = [];
+        for (let y = 0; y < r.height; y += 1) for (let x = 0; x < r.width; x += 1) if (r.colors[r.px[y * r.width + x]]?.toLowerCase() === tongue) xs.push(x);
+        return Math.max(...xs) - Math.min(...xs) + 1;
+    };
+    for (const headOrientation of ["front", "right", "left"]) assert.equal(width("lamb", headOrientation), 2, `lamb ${headOrientation}`);
+    for (const sheepStage of ["growing", "adult", "pregnant"]) {
+        assert.equal(width(sheepStage, "front"), 4, `${sheepStage} front`);
+        assert.equal(width(sheepStage, "right"), 3, `${sheepStage} right`);
+    }
+});

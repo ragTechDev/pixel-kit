@@ -36,6 +36,7 @@ import { sheepFrontHeadMask } from "../../masks/ruminant/sheep/frontHead.mask";
 import { sheepFrontWoolMask } from "../../masks/ruminant/sheep/frontWool.mask";
 import { sheepSideBodyMask } from "../../masks/ruminant/sheep/sideBody.mask";
 import { sheepSideHeadMask } from "../../masks/ruminant/sheep/sideHead.mask";
+import { sheepLambTongueMask } from "../../masks/ruminant/sheep/lambTongue.mask";
 import { sheepSideTongueMask } from "../../masks/ruminant/sheep/sideTongue.mask";
 import { sheepSideWoolMask } from "../../masks/ruminant/sheep/sideWool.mask";
 import { LEG_SWING, cow } from "./cow";
@@ -235,7 +236,8 @@ function groupsOf(view: AnimalView, pose: LegPose, t: AnimalTraits): readonly An
                     // Cheeks: the near one on the side of her face, and the far one a pixel showing past it.
                     flat(ruminantFrontBlushMask, 15, BLUSH_Y, cheeks, "shadow"),
                     flat(dot, 24, BLUSH_Y, cheeks, "shadow"),
-                    ...tongue(sheepSideTongueMask, 6, 18),
+                    // A lamb's tongue is two pixels wide, from the side as well as from the front, on a face that small.
+                    ...tongue(t.sheepStage === "lamb" ? sheepLambTongueMask : sheepSideTongueMask, 6, 18),
                     // From the side the eye nearest her body is not spread: it stays a pixel nearer the other one.
                     eyeAt(17, 16, 0),
                     eyeAt(22, 22, 1),
@@ -269,7 +271,7 @@ function groupsOf(view: AnimalView, pose: LegPose, t: AnimalTraits): readonly An
                 ...tuft(FRONT_GRASS_X),
                 flat(ruminantFrontBlushMask, 7, BLUSH_Y, cheeks, "shadow"),
                 flat(ruminantFrontBlushMask, 15, BLUSH_Y, cheeks, "shadow"),
-                ...tongue(ruminantFrontTongueMask, 6, 9),
+                ...tongue(t.sheepStage === "lamb" ? sheepLambTongueMask : ruminantFrontTongueMask, 6, 9),
                 eyeAt(9, 8, -1),
                 eyeAt(14, 14, 1),
                 ...nostrils(10, 13),
