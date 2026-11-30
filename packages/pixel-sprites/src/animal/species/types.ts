@@ -30,6 +30,20 @@ export type AnimalTailPose = (typeof animalTailPoses)[number];
 export const tailCycle = ["left", "level", "right", "level"] as const satisfies readonly AnimalTailPose[];
 
 /**
+ * Where a chicken holds its wings: `folded` at its sides (as it is drawn by default), or one wing turned about the shoulder: `hang`ing loose from its body, then lowered `down`,
+ * spread `out` level with its back, or raised `up`. Play `spreadCycle` once from `folded` and the wings open; play `flapCycle`, a tenth of a second or so a pose, and it flaps;
+ * play `foldCycle` and they close again. Run one into the next and it is a chicken that opens its wings, flaps and folds them.
+ */
+export const animalWingPoses = ["folded", "hang", "down", "out", "up"] as const;
+export type AnimalWingPose = (typeof animalWingPoses)[number];
+/** The poses of a flap in order: up, out, down, out, the way a wing sweeps. Play them in a loop, quickly. It begins where `spreadCycle` ends, with the wings out. */
+export const flapCycle = ["up", "out", "down", "out"] as const satisfies readonly AnimalWingPose[];
+/** The wings opening from rest, in order: loose from the body, lowered, out. Play them once from `folded`, then `flapCycle`. */
+export const spreadCycle = ["hang", "down", "out"] as const satisfies readonly AnimalWingPose[];
+/** The wings closing again after a flap, in order: lowered, loose from the body, then `folded`. */
+export const foldCycle = ["down", "hang", "folded"] as const satisfies readonly AnimalWingPose[];
+
+/**
  * Where a cow holds its ears: level, or flicked up or down a pixel. Play `earCycle` a few times, quickly, and the ears wiggle.
  */
 export const animalEarPoses = ["level", "up", "down"] as const;
@@ -94,6 +108,7 @@ export interface AnimalTraits {
     tailPose: AnimalTailPose;
     stage: AnimalStage;
     fleece: AnimalFleece;
+    wingPose: AnimalWingPose;
     sheepStage: SheepStage;
     /** A validated hex colour for the cow's coat, or "" for the coat's own fixed colour. */
     coatColor: string;
@@ -149,6 +164,8 @@ export interface Species {
     readonly stages?: readonly AnimalStage[];
     /** The states of its wool, if it has them. */
     readonly fleeces?: readonly AnimalFleece[];
+    /** The positions of its wings, if it can move them. */
+    readonly wingPoses?: readonly AnimalWingPose[];
     /** The stages of growth of a sheep, if it has them. */
     readonly sheepStages?: readonly SheepStage[];
     groups(view: AnimalView, pose: LegPose, traits: AnimalTraits): readonly AnimalGroup[];

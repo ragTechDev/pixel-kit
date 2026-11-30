@@ -4,7 +4,7 @@ import { legPoses, type LegPose } from "../avatar/legPoses";
 import { headOrientations, type HeadOrientation } from "../avatar/orientation";
 import { rampSlots, shadeMask, SLOT, type Sprite } from "../core/sprite";
 import type { PixelMask } from "../core/maskUtils";
-import { animalEarPoses, animalEatPoses, animalStages, animalFleeces, sheepStages, animalEyePoses, animalNostrils, animalSnots, animalTonguePoses, animalHeadPoses, animalTailPoses, animalViews, chickenCombs, cowHorns, cowSpots, dogEars, animalSpecies, speciesTable, type AnimalEarPose, type AnimalEatPose, type AnimalStage, type AnimalFleece, type SheepStage, type AnimalEyePose, type AnimalNostril, type AnimalSnot, type AnimalTonguePose, type AnimalHeadPose, type AnimalTailPose, type AnimalPart, type Species, type AnimalSpecies, type AnimalTraits, type AnimalView, type ChickenComb, type CowHorns, type CowSpots, type DogEars } from "./species";
+import { animalEarPoses, animalWingPoses, animalEatPoses, animalStages, animalFleeces, sheepStages, animalEyePoses, animalNostrils, animalSnots, animalTonguePoses, animalHeadPoses, animalTailPoses, animalViews, chickenCombs, cowHorns, cowSpots, dogEars, animalSpecies, speciesTable, type AnimalEarPose, type AnimalWingPose, type AnimalEatPose, type AnimalStage, type AnimalFleece, type SheepStage, type AnimalEyePose, type AnimalNostril, type AnimalSnot, type AnimalTonguePose, type AnimalHeadPose, type AnimalTailPose, type AnimalPart, type Species, type AnimalSpecies, type AnimalTraits, type AnimalView, type ChickenComb, type CowHorns, type CowSpots, type DogEars } from "./species";
 import { parseHex, type HexColor } from "../core/customColor";
 import { SPOT_SEEDS } from "./species/ruminant/spots";
 import { animalCoats, animalGrass, type AnimalCoat, type AnimalGrass } from "./palette";
@@ -31,6 +31,8 @@ export interface AnimalConfig {
     stage?: AnimalStage;
     /** Sheep only: how much wool she has, `full`, `growing` (grown back short) or `sheared` (off). */
     fleece?: AnimalFleece;
+    /** Chicken only: where it holds its wings, `folded`, spread `out` or raised `up`. Play `flapCycle` quickly for a flap. */
+    wingPose?: AnimalWingPose;
     /** Sheep only: how grown she is, `lamb`, `growing` (a lamb on the way to an adult), `adult` or `pregnant` (the line of a bulging belly). An adult is the sheep as she is drawn; the others scale her. */
     sheepStage?: SheepStage;
     /**
@@ -81,6 +83,7 @@ export const defaultAnimalConfig: Readonly<ResolvedAnimalConfig> = {
     grass: "green",
     stage: "adult",
     fleece: "full",
+    wingPose: "folded",
     sheepStage: "adult",
     coatColor: "",
     woolColor: "",
@@ -95,7 +98,7 @@ export const defaultAnimalConfig: Readonly<ResolvedAnimalConfig> = {
 export const animalCoatsFor = (species: AnimalSpecies): readonly AnimalCoat[] => speciesTable[species].coats;
 
 /** The choices each species has beyond its coat. */
-export const animalChoices = { chicken: ["comb"], cow: ["coatColor", "horns", "headPose", "spots", "spotSeed", "tailPose", "earPose", "eatPose", "grass", "eyePose", "tonguePose", "snot", "snotNostril", "stage"], dog: ["ears"], duck: [], sheep: ["sheepStage", "woolColor", "bodyColor", "fleece", "headPose", "tailPose", "earPose", "eatPose", "grass", "eyePose", "tonguePose", "snot", "snotNostril"] } as const satisfies Record<AnimalSpecies, readonly string[]>;
+export const animalChoices = { chicken: ["comb", "wingPose"], cow: ["coatColor", "horns", "headPose", "spots", "spotSeed", "tailPose", "earPose", "eatPose", "grass", "eyePose", "tonguePose", "snot", "snotNostril", "stage"], dog: ["ears"], duck: [], sheep: ["sheepStage", "woolColor", "bodyColor", "fleece", "headPose", "tailPose", "earPose", "eatPose", "grass", "eyePose", "tonguePose", "snot", "snotNostril"] } as const satisfies Record<AnimalSpecies, readonly string[]>;
 
 const own = (table: object, value: unknown): boolean => typeof value === "string" && Object.prototype.hasOwnProperty.call(table, value);
 
@@ -120,6 +123,7 @@ export function resolveAnimalConfig(config: AnimalConfig = {}): ResolvedAnimalCo
         spotSeed: choices.includes("spotSeed") && Number.isInteger(config.spotSeed) && (config.spotSeed as number) >= 0 && (config.spotSeed as number) < SPOT_SEEDS ? (config.spotSeed as number) : 0,
         stage: choices.includes("stage") ? pick("stage", Object.fromEntries(animalStages.map((c) => [c, 1]))) : defaultAnimalConfig.stage,
         sheepStage: choices.includes("sheepStage") ? pick("sheepStage", Object.fromEntries(sheepStages.map((c) => [c, 1]))) : defaultAnimalConfig.sheepStage,
+        wingPose: choices.includes("wingPose") ? pick("wingPose", Object.fromEntries(animalWingPoses.map((c) => [c, 1]))) : defaultAnimalConfig.wingPose,
         fleece: choices.includes("fleece") ? pick("fleece", Object.fromEntries(animalFleeces.map((c) => [c, 1]))) : defaultAnimalConfig.fleece,
         // A custom colour is only taken from a validated hex colour, and only by the species that have it.
         coatColor: choices.includes("coatColor") ? (parseHex(config.coatColor) ?? "") : "",
@@ -218,14 +222,15 @@ function canvasOf(species: AnimalSpecies): Canvas {
     ] as const;
     const stages = def.stages ?? (["adult"] as const);
     const fleeces = def.fleeces ?? (["full"] as const);
+    const wingPoseList = def.wingPoses ?? (["folded"] as const);
     const sheepStageList = def.sheepStages ?? (["adult"] as const);
     const eatPoses = def.eatOffset ? animalEatPoses : (["none"] as const);
     for (const coat of def.coats) {
         for (const comb of chickenCombs) {
             for (const ears of dogEars) {
                 for (const horns of cowHorns) {
-                    for (const eatPose of eatPoses) for (const face of faces) for (const stage of stages) for (const fleece of fleeces) for (const sheepStage of sheepStageList) {
-                        const traits: AnimalTraits = { coat, comb, ears, horns, spots: "many", spotSeed: 0, tailPose: "level", earPose: "level", eatPose, grass: "green", stage, fleece, sheepStage, coatColor: "", woolColor: "", bodyColor: "", ...face };
+                    for (const eatPose of eatPoses) for (const face of faces) for (const stage of stages) for (const fleece of fleeces) for (const sheepStage of sheepStageList) for (const wingPose of wingPoseList) {
+                        const traits: AnimalTraits = { coat, comb, ears, horns, spots: "many", spotSeed: 0, tailPose: "level", earPose: "level", eatPose, grass: "green", stage, fleece, sheepStage, wingPose, coatColor: "", woolColor: "", bodyColor: "", ...face };
                         for (const view of animalViews) {
                             for (const legPose of Object.keys(legPoses) as LegPose[]) {
                                 for (const headPose of headPoses) {
@@ -257,7 +262,7 @@ const builtGroups = new Map<string, { body: Raster; head: Raster }>();
 /** The layers of an animal group by group, in the order the species draws them (back to front), each placed on the species' canvas, the head moved by its pose. */
 function groupLayers(resolved: ResolvedAnimalConfig): { groups: { name: "body" | "head"; layers: Layer[] }[]; canvas: Canvas } {
     const def = speciesTable[resolved.species];
-    const traits: AnimalTraits = { coat: resolved.coat, comb: resolved.comb, ears: resolved.ears, horns: resolved.horns, spots: resolved.spots, spotSeed: resolved.spotSeed, tailPose: resolved.tailPose, earPose: resolved.earPose, eatPose: resolved.eatPose, grass: resolved.grass, eyePose: resolved.eyePose, tonguePose: resolved.tonguePose, snot: resolved.snot, snotNostril: resolved.snotNostril, stage: resolved.stage, fleece: resolved.fleece, sheepStage: resolved.sheepStage, coatColor: resolved.coatColor, woolColor: resolved.woolColor, bodyColor: resolved.bodyColor };
+    const traits: AnimalTraits = { coat: resolved.coat, comb: resolved.comb, ears: resolved.ears, horns: resolved.horns, spots: resolved.spots, spotSeed: resolved.spotSeed, tailPose: resolved.tailPose, earPose: resolved.earPose, eatPose: resolved.eatPose, grass: resolved.grass, eyePose: resolved.eyePose, tonguePose: resolved.tonguePose, snot: resolved.snot, snotNostril: resolved.snotNostril, stage: resolved.stage, fleece: resolved.fleece, sheepStage: resolved.sheepStage, wingPose: resolved.wingPose, coatColor: resolved.coatColor, woolColor: resolved.woolColor, bodyColor: resolved.bodyColor };
     const view = viewOf[resolved.headOrientation];
     const canvas = canvasOf(resolved.species);
     // Each group is placed on its own: the head is moved by the head pose, relative to the body, which stays where it is.

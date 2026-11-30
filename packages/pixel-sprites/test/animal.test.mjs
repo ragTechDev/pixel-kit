@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { sheepStages, animalChoices, animalFleeces, animalStages, SPOT_SEEDS, blinkCycle, drinkCycle, sleepCycle, animalCoats, animalGrass, earCycle, eatCycle, tailCycle, animalCoatsFor, animalInk, sheepFaces, sheepSkins, animalKey, animalSize, animalSpecies, buildAnimal, buildAnimalParts, defaultAnimalConfig, randomAnimal, resolveAnimalConfig, walkCycle } from "../dist/index.js";
+import { sheepStages, animalChoices, animalWingPoses, flapCycle, spreadCycle, foldCycle, animalFleeces, animalStages, SPOT_SEEDS, blinkCycle, drinkCycle, sleepCycle, animalCoats, animalGrass, earCycle, eatCycle, tailCycle, animalCoatsFor, animalInk, sheepFaces, sheepSkins, animalKey, animalSize, animalSpecies, buildAnimal, buildAnimalParts, defaultAnimalConfig, randomAnimal, resolveAnimalConfig, walkCycle } from "../dist/index.js";
 
 const allowed = new Set([...Object.values(animalCoats).flatMap((r) => Object.values(r)), ...Object.values(animalInk.comb), ...Object.values(animalInk.muzzle), ...Object.values(animalInk.patch), animalInk.beak, animalInk.legs, animalInk.horn, animalInk.eye, animalInk.nose]);
 const shape = (r) => [...r.px].map((p) => (p ? 1 : 0)).join("");
@@ -98,15 +98,17 @@ test("a species' canvas is the smallest that holds every view, pose and choice: 
         const pictures = [];
         for (const headOrientation of ["front", "right", "left", "back"]) {
             for (const legPose of ["neutral", "contactLeft", "contactRight"]) {
-                for (const headPose of ["level", "raised", "lowered"]) {
+                // A chicken's wing poses go with the head poses, one for one, so a pose is not left out and the number of pictures is the same.
+                for (const [pi, headPose] of ["level", "raised", "lowered"].entries()) {
+                    const wingPose = animalWingPoses[pi];
                     for (const comb of ["single", "none"]) {
                         for (const ears of ["floppy", "pointed"]) {
                             for (const horns of ["horns", "none"]) for (const [at, stage] of animalStages.entries()) {
                                 // A sheep's stages go with the cow's, one for one (calf and lamb, young and growing, adult, mother and pregnant).
                                 const sheepStage = sheepStages[at];
-                                pictures.push(buildAnimal({ species, headOrientation, legPose, headPose, comb, ears, horns, stage, sheepStage }));
+                                pictures.push(buildAnimal({ species, headOrientation, legPose, headPose, comb, ears, horns, stage, sheepStage, wingPose }));
                                 // And with the most on the face and at the mouth, which the canvas has room for as well.
-                                for (const extra of [{ eatPose: "reach" }, { tonguePose: "out", eyePose: "closed" }, { snot: "large", snotNostril: "left" }, { snot: "large", snotNostril: "right" }]) pictures.push(buildAnimal({ species, headOrientation, legPose, headPose, comb, ears, horns, stage, sheepStage, ...extra }));
+                                for (const extra of [{ eatPose: "reach" }, { tonguePose: "out", eyePose: "closed" }, { snot: "large", snotNostril: "left" }, { snot: "large", snotNostril: "right" }]) pictures.push(buildAnimal({ species, headOrientation, legPose, headPose, comb, ears, horns, stage, sheepStage, wingPose, ...extra }));
                             }
                         }
                     }
@@ -871,5 +873,138 @@ test("a lamb's tongue is two pixels wide from the front and from the side; the o
     for (const sheepStage of ["growing", "adult", "pregnant"]) {
         assert.equal(width(sheepStage, "front"), 4, `${sheepStage} front`);
         assert.equal(width(sheepStage, "right"), 3, `${sheepStage} right`);
+    }
+});
+
+test("a chicken has a wattle from the front, under the beak and in the red of the comb, as she has from the side", () => {
+    const red = animalInk.comb.base.toLowerCase();
+    const beak = animalInk.beak.toLowerCase();
+    for (const coat of animalCoatsFor("chicken")) {
+        // With no comb, red is only the wattle.
+        const front = buildAnimal({ species: "chicken", coat, comb: "none", headOrientation: "front" });
+        const side = buildAnimal({ species: "chicken", coat, comb: "none", headOrientation: "right" });
+        const at = (r, test) => {
+            const found = [];
+            for (let y = 0; y < r.height; y += 1) for (let x = 0; x < r.width; x += 1) if (test(r.colors[r.px[y * r.width + x]]?.toLowerCase())) found.push([x, y]);
+            return found;
+        };
+        const wattle = at(front, (c) => c === red);
+        assert.ok(wattle.length >= 2, `${coat}: a wattle from the front`);
+        const beaks = at(front, (c) => c === beak);
+        const [beakTop, beakBottom] = [Math.min(...beaks.map((p) => p[1])), Math.max(...beaks.map((p) => p[1]))];
+        assert.ok(wattle.every(([, y]) => y > beakBottom), `${coat}: all of it is under the beak`);
+        assert.ok(Math.min(...wattle.map((p) => p[1])) <= beakBottom + 1, `${coat}: it hangs straight from the beak`);
+        // In the middle: the same columns as the beak, two wide.
+        assert.deepEqual([Math.min(...wattle.map((p) => p[0])), Math.max(...wattle.map((p) => p[0]))], [Math.min(...beaks.map((p) => p[0])), Math.max(...beaks.map((p) => p[0]))], `${coat}: it is under the beak`);
+        assert.ok(beakTop === beakBottom, `${coat}: the beak is one row`);
+        assert.ok(at(side, (c) => c === red).length >= 2, `${coat}: and a wattle from the side`);
+        // And not from behind.
+        assert.equal(at(buildAnimal({ species: "chicken", coat, comb: "none", headOrientation: "back" }), (c) => c === red).length, 0, `${coat}: none from behind`);
+    }
+});
+
+test("a chicken's comb and wattle are the same size in the front and the side view, and the comb is at one height in every view", () => {
+    const red = animalInk.comb.base.toLowerCase();
+    const redAt = (r) => {
+        const found = [];
+        for (let y = 0; y < r.height; y += 1) for (let x = 0; x < r.width; x += 1) if (r.colors[r.px[y * r.width + x]]?.toLowerCase() === red) found.push([x, y]);
+        return found;
+    };
+    const comb = (headOrientation) => {
+        const [single, none] = ["single", "none"].map((c) => buildAnimal({ species: "chicken", comb: c, headOrientation }));
+        // The comb is the red that is in one and not in the other.
+        const without = new Set(redAt(none).map((p) => p.join(",")));
+        return redAt(single).filter((p) => !without.has(p.join(",")));
+    };
+    const [front, side, back] = ["front", "right", "back"].map(comb);
+    for (const [name, pixels] of [["front", front], ["side", side], ["back", back]]) assert.equal(pixels.length, 6, `${name}: the comb is two across and three tall`);
+    const top = (pixels) => Math.min(...pixels.map((p) => p[1]));
+    assert.equal(top(side), top(front), "the comb is at the same height from the side as from the front");
+    assert.equal(top(back), top(front), "and from behind");
+    // The wattle hangs two rows from the chin from the front and from the side (with no comb, red is only the wattle).
+    const wattle = (headOrientation) => redAt(buildAnimal({ species: "chicken", comb: "none", headOrientation }));
+    assert.equal(wattle("front").length, 4, "two across and two long from the front");
+    assert.equal(wattle("right").length, 2, "one across and two long from the side");
+    assert.equal(new Set(wattle("right").map((p) => p[0])).size, 1, "one column");
+    assert.equal(wattle("back").length, 0, "none from behind");
+});
+
+test("a chicken's eyes, beak and wattle are at the same rows from the front and from the side", () => {
+    const rowsOf = (r, colour) => {
+        const rows = new Set();
+        for (let y = 0; y < r.height; y += 1) for (let x = 0; x < r.width; x += 1) if (r.colors[r.px[y * r.width + x]]?.toLowerCase() === colour.toLowerCase()) rows.add(y);
+        return [...rows].sort((a, b) => a - b);
+    };
+    for (const coat of animalCoatsFor("chicken")) {
+        // With no comb, red is only the wattle.
+        const [front, side] = ["front", "right"].map((headOrientation) => buildAnimal({ species: "chicken", coat, comb: "none", headOrientation }));
+        assert.deepEqual(rowsOf(side, animalInk.beak), rowsOf(front, animalInk.beak), `${coat}: the beak`);
+        assert.deepEqual(rowsOf(side, animalInk.eye), rowsOf(front, animalInk.eye), `${coat}: the eyes`);
+        assert.deepEqual(rowsOf(side, animalInk.comb.base), rowsOf(front, animalInk.comb.base), `${coat}: the wattle`);
+        // The wattle hangs from under the beak.
+        const [beak] = rowsOf(front, animalInk.beak);
+        assert.equal(rowsOf(front, animalInk.comb.base)[0], beak + 1, `${coat}: the wattle is the row under the beak`);
+    }
+});
+
+test("a chicken can hold her wings folded, loose, lowered, out or raised, and flap them: each a different picture on the same canvas, and only a chicken has the choice", () => {
+    assert.deepEqual([...animalWingPoses], ["folded", "hang", "down", "out", "up"]);
+    assert.deepEqual([...flapCycle], ["up", "out", "down", "out"]);
+    assert.deepEqual([...spreadCycle], ["hang", "down", "out"]);
+    assert.deepEqual([...foldCycle], ["down", "hang", "folded"]);
+    assert.equal(defaultAnimalConfig.wingPose, "folded");
+    assert.ok(animalChoices.chicken.includes("wingPose"));
+    for (const species of ["cow", "dog", "duck", "sheep"]) assert.ok(!animalChoices[species].includes("wingPose"), species);
+    assert.equal(resolveAnimalConfig({ species: "chicken", wingPose: "flapping" }).wingPose, "folded");
+    assert.equal(resolveAnimalConfig({ species: "chicken", wingPose: "up" }).wingPose, "up");
+    assert.equal(animalKey({ species: "duck", wingPose: "up" }), animalKey({ species: "duck" }), "a duck ignores it");
+    const size = animalSize("chicken");
+    const look = (r) => [...r.px].map((p) => r.colors[p]).join(",");
+    for (const coat of animalCoatsFor("chicken")) {
+        for (const headOrientation of ["front", "right", "left", "back"]) {
+            const pictures = animalWingPoses.map((wingPose) => buildAnimal({ species: "chicken", coat, wingPose, headOrientation }));
+            for (const r of pictures) assert.deepEqual([r.width, r.height], [size.width, size.height], `${coat} ${headOrientation}: one canvas`);
+            for (let a = 0; a < pictures.length; a += 1) for (let b = a + 1; b < pictures.length; b += 1) assert.notEqual(look(pictures[a]), look(pictures[b]), `${coat} ${headOrientation}: ${animalWingPoses[a]} differs from ${animalWingPoses[b]}`);
+        }
+    }
+    // Seen from the front or from behind, the wings are a pair: each row of her is as far to one side of the middle as to the other.
+    for (const headOrientation of ["front", "back"]) {
+        for (const wingPose of animalWingPoses) {
+            const r = buildAnimal({ species: "chicken", wingPose, headOrientation });
+            const middles = new Set();
+            for (let y = 0; y < r.height; y += 1) {
+                const xs = [...Array(r.width).keys()].filter((x) => r.px[y * r.width + x]);
+                if (xs.length) middles.add((xs[0] + xs[xs.length - 1]) / 2);
+            }
+            assert.equal(middles.size, 1, `${headOrientation} ${wingPose}: symmetric (${[...middles]})`);
+        }
+    }
+    // Flapping only moves the wings: her head and her feet are where they were.
+    const [folded, up] = ["folded", "up"].map((wingPose) => buildAnimal({ species: "chicken", wingPose, headOrientation: "front" }));
+    const row = (r, y) => [...r.px].slice(y * r.width, (y + 1) * r.width).map((p) => r.colors[p]).join(",");
+    assert.equal(row(up, size.height - 1), row(folded, size.height - 1), "her feet");
+});
+
+test("a chicken's wing is the same wing at every angle: as long raised, out and lowered, and joined to her body at the same row", () => {
+    // The wing is what a picture has that the folded one does not: her body, head and legs are the same in both.
+    const size = animalSize("chicken");
+    const outside = (r, folded) => {
+        // Pixels that are in this picture and not in the folded one.
+        const found = [];
+        for (let y = 0; y < r.height; y += 1) for (let x = 0; x < r.width; x += 1) if (r.px[y * r.width + x] && !folded.px[y * r.width + x]) found.push([x, y]);
+        return found;
+    };
+    for (const headOrientation of ["front", "back"]) {
+        const folded = buildAnimal({ species: "chicken", wingPose: "folded", headOrientation });
+        const reach = {};
+        for (const wingPose of ["up", "out", "down"]) {
+            const added = outside(buildAnimal({ species: "chicken", wingPose, headOrientation }), folded);
+            const left = added.filter(([x]) => x < size.width / 2);
+            // How far the wing reaches from her body: the most distant of its pixels, across.
+            reach[wingPose] = Math.max(...left.map((p) => (size.width - 1) / 2 - p[0]));
+        }
+        // The same length raised and lowered (the diagonals), and the same reach across when it is level: a wing turned about her shoulder is not longer or shorter.
+        assert.equal(reach.up, reach.down, `${headOrientation}: raised and lowered reach as far`);
+        assert.ok(Math.abs(reach.out - reach.up) <= 1, `${headOrientation}: level it reaches ${reach.out}, raised ${reach.up}`);
     }
 });

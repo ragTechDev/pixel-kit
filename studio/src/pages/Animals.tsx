@@ -32,6 +32,7 @@ import {
     tilePalettes,
     toVariant,
     earCycle,
+    animalWingPoses,
     eatCycle,
     tailCycle,
     walkCycle,
@@ -40,6 +41,7 @@ import {
     type ResolvedAnimalConfig
 } from "@ragtechdev/pixel-sprites";
 import { useMediaQuery } from "../hooks";
+import { advance, pressed, resting, wingPoseOf, type WingMotion } from "../wingMotion";
 import { variantOf, type Route } from "../router";
 import { CodeBlock, SaveMenu, VariantBar, downloadPng, downloadSvg } from "../ui";
 
@@ -57,6 +59,8 @@ const SLEEP_STEP = 0.6;
 const DRINK_STEP = 0.2;
 /** An ear wiggle is a burst of this many steps of this length every so many steps, which is a rest between. */
 const WIGGLE_STEP = 0.12;
+/** Seconds each pose of a wing flap lasts. */
+const FLAP_STEP = 0.1;
 const WIGGLE_STEPS = 8;
 const WIGGLE_EVERY = 50;
 
@@ -65,6 +69,7 @@ const CHOICES = {
     ears: { title: "Ears", hint: "Hanging or pricked up.", options: dogEars },
     horns: { title: "Horns", hint: "A cow with or without horns.", options: cowHorns },
     spots: { title: "Spots", hint: "None, a spot or two, or many spots with speckles: a light colour on a dark coat and a dark one on a light coat.", options: cowSpots },
+    wingPose: { title: "Wings", hint: "Folded at her sides, or one wing turned about the shoulder: hanging loose, lowered, out or raised, as in a flap.", options: animalWingPoses },
     sheepStage: { title: "Growth", hint: "A lamb, a growing lamb, an adult, or a pregnant sheep, with the line of a bulging belly.", options: sheepStages },
     fleece: { title: "Wool", hint: "Full and fluffy, grown back short after shearing, only just growing back in patches, or sheared: slim, in the colour of her skin, with her legs showing.", options: animalFleeces },
     stage: { title: "Growth", hint: "A calf, a young cow, an adult, or a mother, heavy with a calf and with an udder.", options: animalStages },
@@ -120,6 +125,8 @@ export function AnimalsPage({ route }: { route: Route }) {
     const [earTick, setEarTick] = useState(0);
     // The button keeps the ears wiggling; without it they wiggle in a short burst every so often.
     const [wiggling, setWiggling] = useState(false);
+    // A chicken flapping her wings: the button opens them from rest, flaps them round and round, and when it is pressed again she finishes the flap and folds them.
+    const [wings, setWings] = useState<WingMotion>(resting);
     // Eating plays the bite and the chews round and round; the cow lowers her head to it.
     const [eating, setEating] = useState(false);
     const [eatStep, setEatStep] = useState(0);
@@ -162,6 +169,12 @@ export function AnimalsPage({ route }: { route: Route }) {
         return () => clearInterval(id);
     }, [drinking]);
 
+    useEffect(() => {
+        if (wings.phase === "rest") return;
+        const id = setInterval(() => setWings(advance), FLAP_STEP * 1000);
+        return () => clearInterval(id);
+    }, [wings.phase === "rest"]);
+
     // Now and then a cow wiggles her ears (a burst, then a rest). The other species have no ear pose, so nothing changes for them.
     useEffect(() => {
         const id = setInterval(() => setEarTick((n) => (n + 1) % WIGGLE_EVERY), WIGGLE_STEP * 1000);
@@ -179,16 +192,18 @@ export function AnimalsPage({ route }: { route: Route }) {
     // The cow and the sheep graze, doze, drink and wiggle their ears: they have the buttons for it.
     const grazer = look.species === "cow" || look.species === "sheep";
     const earPose = wiggling || earTick < WIGGLE_STEPS ? earCycle[earTick % earCycle.length] : "level";
+    const wingPose = wingPoseOf(wings);
     const eatPose = eating && !walking ? eatCycle[eatStep] : "none";
     // A cow blinks every couple of seconds, and is not eating, sleeping or drinking when she does.
     const blinking = earTick % 25 === 10;
     const shownLook: ResolvedAnimalConfig = walking
-        ? { ...look, legPose: walkCycle[step], earPose, ...(blinking ? { eyePose: "closed" as const } : {}) }
+        ? { ...look, legPose: walkCycle[step], earPose, ...(wingPose ? { wingPose } : {}), ...(blinking ? { eyePose: "closed" as const } : {}) }
         : {
               ...look,
               tailPose: sleeping ? "level" : tailCycle[idleStep],
               earPose: sleeping ? "level" : earPose,
               eatPose,
+              ...(wingPose ? { wingPose } : {}),
               ...(blinking ? { eyePose: "closed" as const } : {}),
               ...(sleeping ? sleepCycle[sleepStep] : drinking ? drinkCycle[drinkStep] : {})
           };
@@ -242,6 +257,7 @@ export function AnimalsPage({ route }: { route: Route }) {
                         {grazer && <button className="btn" aria-pressed={eating} onClick={() => { setEatStep(0); setEating((e) => !e); setSleeping(false); setDrinking(false); }}>{eating ? "Stop eating" : "Eat grass"}</button>}
                         {grazer && <button className="btn" aria-pressed={sleeping} onClick={() => { setSleepStep(0); setSleeping((s) => !s); setDrinking(false); setEating(false); setWalking(false); }}>{sleeping ? "Wake up" : "Sleep"}</button>}
                         {grazer && <button className="btn" aria-pressed={drinking} onClick={() => { setDrinkStep(0); setDrinking((d) => !d); setSleeping(false); setEating(false); setWalking(false); }}>{drinking ? "Stop drinking" : "Drink water"}</button>}
+                        {look.species === "chicken" && <button className="btn" aria-pressed={wings.phase === "opening" || wings.phase === "flapping" || wings.phase === "finishing"} onClick={() => setWings(pressed)}>{wings.phase === "opening" || wings.phase === "flapping" || wings.phase === "finishing" ? "Stop flapping" : "Flap wings"}</button>}
                         {grazer && <button className="btn" aria-pressed={wiggling} onClick={() => setWiggling((w) => !w)}>{wiggling ? "Stop wiggling" : "Wiggle ears"}</button>}
                         <button className="btn" onClick={() => setCfg({})}>Reset</button>
                         <SaveMenu onPng={() => downloadPng(look.species, raster, 4)} onSvg={() => downloadSvg(look.species, raster, 4)} />
