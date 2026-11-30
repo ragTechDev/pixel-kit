@@ -30,7 +30,7 @@ before(async () => {
     globalThis.OffscreenCanvas = FakeOffscreenCanvas;
     const bundle = await build({
         stdin: {
-            contents: `export * from "./src/play/game"; export * from "./src/play/maps"; import { paintRaster } from "@ragtechdev/pixel-sprites/canvas"; export { paintRaster }; export { buildIcon, toVariant, buildObject, doorBoxes, mapDrawables, solidBoxes } from "@ragtechdev/pixel-sprites";`,
+            contents: `export * from "./src/play/game"; export * from "./src/play/maps"; import { paintRaster } from "@ragtechdev/pixel-sprites/canvas"; export { paintRaster }; export { buildIcon, toVariant, buildObject, buildAnimal, doorBoxes, mapDrawables, solidBoxes } from "@ragtechdev/pixel-sprites";`,
             resolveDir: fileURLToPath(new URL("..", import.meta.url)),
             loader: "ts"
         },
@@ -446,10 +446,10 @@ test("the hero cannot walk off the map", () => {
 
 test("the camera stays inside the world wherever the hero is", () => {
     const p = play();
-    for (const [x, y] of [[0, 0], [19, 17], [10, 9], [0, 17], [19, 0]]) {
+    for (const [x, y] of [[0, 0], [27, 17], [10, 9], [0, 17], [27, 0]]) {
         put(p, x, y, "down");
         p.game.advance(frame);
-        assert.ok(p.camera.x >= 0 && p.camera.x <= 320 - 240, `x at ${x},${y}: ${p.camera.x}`);
+        assert.ok(p.camera.x >= 0 && p.camera.x <= 448 - 240, `x at ${x},${y}: ${p.camera.x}`);
         assert.ok(p.camera.y >= 0 && p.camera.y <= 288 - 144, `y at ${x},${y}: ${p.camera.y}`);
     }
     put(p, 7, 7, "up");
@@ -648,10 +648,10 @@ test("the handheld view is 160 by 144, a classic handheld's screen, and the worl
     const p = play({ theme: "summer" }, maps.HANDHELD_VIEW);
     assert.deepEqual({ ...p.view }, { width: 160, height: 144 });
     assert.equal(p.camera.width, 160);
-    for (const [x, y] of [[0, 0], [19, 17], [10, 9]]) {
+    for (const [x, y] of [[0, 0], [27, 17], [10, 9]]) {
         put(p, x, y, "down");
         p.game.advance(frame);
-        assert.ok(p.camera.x >= 0 && p.camera.x <= 320 - 160, `x at ${x},${y}: ${p.camera.x}`);
+        assert.ok(p.camera.x >= 0 && p.camera.x <= 448 - 160, `x at ${x},${y}: ${p.camera.x}`);
         assert.ok(p.camera.y >= 0 && p.camera.y <= 288 - 144, `y at ${x},${y}: ${p.camera.y}`);
     }
     const ctx = fakeContext();
@@ -665,10 +665,10 @@ test("the world works at any view width a phone produces, not only whole tiles",
         const view = { width: Math.floor(screen / 2), height: 144 };
         const p = play({ theme: "summer" }, view);
         assert.equal(p.camera.width, view.width);
-        for (const [x, y] of [[0, 0], [19, 17], [10, 9], [0, 17], [19, 0]]) {
+        for (const [x, y] of [[0, 0], [27, 17], [10, 9], [0, 17], [27, 0]]) {
             put(p, x, y, "down");
             p.game.advance(frame);
-            assert.ok(p.camera.x >= 0 && p.camera.x <= 320 - view.width, `${screen}px, x at ${x},${y}: ${p.camera.x}`);
+            assert.ok(p.camera.x >= 0 && p.camera.x <= 448 - view.width, `${screen}px, x at ${x},${y}: ${p.camera.x}`);
         }
         put(p, 7, 7, "up");
         hold(p, "up", 0.6); // through the door
@@ -802,25 +802,57 @@ test("at the restaurant's till the cashier takes an order from a menu, hands ove
     assert.equal(p.carrying(), "plate_burger");
 });
 
-test("animals walk about in the fenced pen beside the house, and never leave it or cross each other", () => {
+test("the animals keep to their own areas: hens and a duck in the fenced run, a dog loose in front of the house, a cow and a sheep under the barn", () => {
     const p = play();
-    const pen = { x: 13 * 16, y: 3 * 16, width: 5 * 16, height: 2 * 16 };
+    const pens = maps.places.town.pens;
     const animals = p.critters();
-    assert.deepEqual(animals.map((a) => a.config.species).sort(), ["chicken", "chicken", "cow", "dog"]);
+    assert.deepEqual(animals.map((a) => a.config.species), ["chicken", "chicken", "duck", "dog", "cow", "sheep"]);
+    // Which pen each animal belongs to, in order.
+    const areaOf = [];
+    pens.forEach((pen) => pen.animals.forEach(() => areaOf.push({ x: pen.area.x * 16, y: pen.area.y * 16, width: pen.area.width * 16, height: pen.area.height * 16 })));
     const start = animals.map((a) => [a.x, a.y]);
-    let moved = false;
-    for (let i = 0; i < 60 * 40; i += 1) {
+    const moved = animals.map(() => false);
+    for (let i = 0; i < 60 * 150; i += 1) {
         p.game.advance(frame);
         animals.forEach((a, k) => {
-            assert.ok(a.x >= pen.x && a.x + a.width <= pen.x + pen.width && a.y >= pen.y && a.y + a.height <= pen.y + pen.height, `animal ${k} stays inside the fence`);
-            if (a.x !== start[k][0] || a.y !== start[k][1]) moved = true;
+            const area = areaOf[k];
+            // A cow going to the water, or drinking, or coming back, is out of her area, over by the trough.
+            if (a.goal || a.drinking) return;
+            assert.ok(a.x >= area.x && a.x + a.width <= area.x + area.width && a.y >= area.y && a.y + a.height <= area.y + area.height, `${a.config.species} ${k} stays in its area`);
+            if (a.x !== start[k][0] || a.y !== start[k][1]) moved[k] = true;
         });
     }
-    assert.ok(moved, "they walk around");
-    // The hero cannot walk in through the fence.
+    assert.ok(moved.every(Boolean), "every one of them walks around");
+    // The hero cannot walk in through the hens' fence.
     put(p, 13, 7, "up");
     hold(p, "up", 1);
     assert.ok(p.hero.y > 5 * 16, "the fence stops the hero south of its bottom row");
+    // Nor into the cow's pen, except by its gate.
+    put(p, 22, 17, "up");
+    hold(p, "up", 1);
+    assert.ok(p.hero.y > 16 * 16, "the fence stops the hero south of the pen");
+    put(p, 23, 17, "up");
+    hold(p, "up", 1);
+    assert.ok(p.hero.y < 16 * 16, "the gate lets the hero into the pen");
+});
+
+test("a dog runs about faster than a cow walks, and the dog is not fenced in", () => {
+    const p = play();
+    const dog = p.critters().find((a) => a.config.species === "dog");
+    const cow = p.critters().find((a) => a.config.species === "cow");
+    let dogWalked = 0;
+    let cowWalked = 0;
+    let [dx, dy, cx, cy] = [dog.x, dog.y, cow.x, cow.y];
+    for (let i = 0; i < 60 * 60; i += 1) {
+        p.game.advance(frame);
+        dogWalked += Math.abs(dog.x - dx) + Math.abs(dog.y - dy);
+        cowWalked += Math.abs(cow.x - cx) + Math.abs(cow.y - cy);
+        [dx, dy, cx, cy] = [dog.x, dog.y, cow.x, cow.y];
+    }
+    assert.ok(dogWalked > cowWalked * 1.5, `the dog covered ${Math.round(dogWalked)} px and the cow ${Math.round(cowWalked)}`);
+    // There is no fence round the dog's grass in front of the house.
+    const fences = p.map().objects.filter((o) => o.id.startsWith("fence") && o.x >= 8 && o.x <= 15 && o.y >= 6 && o.y <= 7);
+    assert.equal(fences.length, 0);
 });
 
 test("the hero can go in at the gate: animals block them and turn to be petted", () => {
@@ -871,4 +903,201 @@ test("a vegetable held is fed to an animal, and it takes it; other things it tur
     tap(p, "a");
     assert.equal(p.carrying(), undefined, "the cow takes the carrot");
     assert.equal(cow.facing, "down");
+});
+
+test("the hero can walk right up to a cow's outline, seen from the front: the block is the cow as drawn, not the whole canvas", () => {
+    const p = play();
+    const cow = p.critters().find((a) => a.config.species === "cow");
+    for (const a of p.critters()) {
+        a.heading = undefined;
+        a.timer = 1000;
+        if (a !== cow) [a.x, a.y] = [13 * 16, 3 * 16];
+    }
+    cow.facing = "down";
+    cow.headPose = "level";
+    // In the middle of her pen, with room to walk up to her from the left.
+    [cow.x, cow.y] = [23 * 16, 11 * 16];
+    // Where the cow's feet are, in the picture it is drawn from (the bottom 6 rows of what is visible).
+    const r = maps.buildAnimal({ ...cow.config, headOrientation: "front", legPose: "neutral", headPose: "level" });
+    let bottom = 0;
+    let left = r.width;
+    for (let y = 0; y < r.height; y += 1) for (let x = 0; x < r.width; x += 1) if (r.px[y * r.width + x]) bottom = Math.max(bottom, y + 1);
+    for (let y = bottom - 6; y < bottom; y += 1) for (let x = 0; x < r.width; x += 1) if (r.px[y * r.width + x]) left = Math.min(left, x);
+    assert.ok(left > 0, "the front view has empty canvas to the left of the cow");
+    // Stand to the left of the cow, level with its feet, and walk right until blocked.
+    // (level with the middle of her feet, so the hero is not nudged round the corner of them.)
+    p.hero.teleport(cow.x - 20, cow.y + bottom - 6 - 11, "right");
+    hold(p, "right", 3);
+    const gap = cow.x + left - (p.hero.feet.x + p.hero.feet.width);
+    assert.ok(gap >= 0 && gap <= 2, `the hero stops ${gap}px from the cow's outline`);
+});
+
+test("a cow standing still swishes her tail, and the picture of a walking one is driven by her steps instead", () => {
+    const p = play();
+    const cow = p.critters().find((a) => a.config.species === "cow");
+    // Keep her standing (and looking away from the camera, so the tail shows): the picture changes as the clock runs.
+    cow.heading = undefined;
+    cow.timer = 1000;
+    cow.facing = "left";
+    const seen = new Set();
+    for (let i = 0; i < 60 * 3; i += 1) {
+        p.game.advance(frame);
+        const r = maps.buildAnimal({ ...cow.config, headOrientation: "left", legPose: "neutral", headPose: cow.headPose, tailPose: ["left", "level", "right", "level"][Math.floor(cow.idle / 0.5) % 4] });
+        seen.add([...r.px].join(""));
+    }
+    assert.ok(cow.idle > 2, "her idle clock runs while she stands");
+    assert.ok(seen.size >= 3, `her tail takes ${seen.size} different shapes in three seconds`);
+});
+
+test("in the play demo a cow wiggles her ears every few seconds, and they are still the rest of the time", () => {
+    const p = play();
+    const cow = p.critters().find((a) => a.config.species === "cow");
+    cow.heading = undefined;
+    cow.timer = 1000;
+    let bursts = 0;
+    let moving = false;
+    let atRest = 0;
+    for (let i = 0; i < 60 * 40; i += 1) {
+        p.game.advance(frame);
+        if (cow.wiggle > 0 && !moving) bursts += 1;
+        moving = cow.wiggle > 0;
+        if (cow.wiggle === 0) atRest += 1;
+    }
+    assert.ok(bursts >= 4, `she wiggled ${bursts} times in 40 seconds`);
+    assert.ok(atRest > 60 * 40 * 0.5, "and the ears are at rest most of the time");
+});
+
+test("a cow that stops grazes: she eats grass in a cycle, and not while she walks or is petted", () => {
+    const p = play();
+    const cow = p.critters().find((a) => a.config.species === "cow");
+    cow.heading = undefined;
+    cow.timer = 1000;
+    cow.grazing = true;
+    cow.idle = 0;
+    // The pictures she is drawn from while grazing differ from one another through the cycle.
+    const poses = new Set();
+    for (let i = 0; i < 60 * 3; i += 1) {
+        p.game.advance(frame);
+        poses.add(["reach", "chew", "chew2", "chew", "chew2"][Math.floor(cow.idle / 0.3) % 5]);
+    }
+    assert.ok(poses.size === 3, "she bites and chews both ways");
+    // Over a long time she grazes when she stops and does not otherwise.
+    const fresh = play();
+    const c2 = fresh.critters().find((a) => a.config.species === "cow");
+    let ate = 0;
+    let walkingAndEating = 0;
+    for (let i = 0; i < 60 * 400; i += 1) {
+        fresh.game.advance(frame);
+        if (c2.grazing && !c2.heading) ate += 1;
+        if (c2.grazing && c2.heading) walkingAndEating += 1;
+    }
+    assert.ok(ate > 60 * 5, `she grazed for ${Math.round(ate / 60)} seconds`);
+    assert.equal(walkingAndEating, 0, "she never eats while walking");
+});
+
+test("a cow dozes off where she stands: eyes shut, a snot bubble, not moving, and she wakes when someone comes close", () => {
+    const p = play();
+    const cow = p.critters().find((a) => a.config.species === "cow");
+    for (const a of p.critters()) if (a !== cow) [a.x, a.y] = [13 * 16, 3 * 16];
+    cow.heading = undefined;
+    cow.timer = 1e6;
+    cow.sleeping = true;
+    cow.sleepFor = 100;
+    cow.sleepClock = 0;
+    const [x, y] = [cow.x, cow.y];
+    for (let i = 0; i < 60 * 6; i += 1) p.game.advance(frame);
+    assert.deepEqual([cow.x, cow.y], [x, y], "she does not move in her sleep");
+    assert.ok(cow.sleeping && cow.sleepClock > 5, "and sleeps on");
+    // Someone comes close: the hero stands beside her.
+    p.hero.teleport(cow.x - 6, cow.y + cow.height - 12, "right");
+    p.game.advance(frame);
+    assert.equal(cow.sleeping, false, "she wakes");
+});
+
+test("over a few minutes the cow blinks, naps and walks to the trough to drink, and drinks with her head down at the water", () => {
+    const p = play();
+    const cow = p.critters().find((a) => a.config.species === "cow");
+    // Keep everyone else out of her way and the hero away from her pen.
+    p.hero.teleport(2 * 16, 12 * 16, "down");
+    let blinks = 0;
+    let wasBlinking = false;
+    let sawSleep = false;
+    let sawDrink = false;
+    let walkedToWater = false;
+    for (let i = 0; i < 60 * 600; i += 1) {
+        p.game.advance(frame);
+        if (cow.blink > 0 && !wasBlinking) blinks += 1;
+        wasBlinking = cow.blink > 0;
+        if (cow.sleeping) sawSleep = true;
+        if (cow.goal && cow.goal.then === "drink") walkedToWater = true;
+        if (cow.drinking) {
+            sawDrink = true;
+            assert.equal(cow.facing, "right", "she drinks facing the water");
+            assert.ok(cow.x > 23 * 16, "at the trough end of her pen");
+        }
+    }
+    assert.ok(blinks > 50, `she blinked ${blinks} times in ten minutes`);
+    assert.ok(sawSleep, "she napped");
+    assert.ok(walkedToWater && sawDrink, "she went to the water and drank");
+});
+
+test("the hero dozes off when left alone, and any button wakes them", () => {
+    const p = play();
+    assert.equal(p.mood(), "awake");
+    wait(p, 10);
+    assert.equal(p.mood(), "awake", "not yet");
+    wait(p, 12);
+    assert.equal(p.mood(), "napping", "left alone for 20 seconds");
+    tap(p, "b");
+    assert.equal(p.mood(), "awake", "a button wakes them");
+    wait(p, 15);
+    assert.equal(p.mood(), "awake", "and the wait starts again");
+});
+
+test("the hero chews with an open mouth for each bite they take of the food they ordered", () => {
+    const p = play();
+    put(p, 7, 6, "up");
+    holdThroughDoor(p, "up");
+    put(p, 10, 5, "up");
+    hold(p, "up", 1);
+    tap(p, "a");
+    tap(p, "a");
+    assert.equal(p.ordering(), undefined);
+    wait(p, 1.2);
+    assert.ok(p.carrying()?.startsWith("plate_"), "a plate is handed over");
+    assert.equal(p.mood(), "awake");
+    tap(p, "a");
+    assert.equal(p.mood(), "eating", "a bite: the mouth is open and closing");
+    wait(p, 0.5);
+    assert.equal(p.mood(), "awake", "and then they are done with it");
+});
+
+test("the cow's legs change pose every two pixels she walks, so her steps keep up with the distance, as in a full step for 8 pixels", () => {
+    const p = play();
+    const cow = p.critters().find((a) => a.config.species === "cow");
+    for (const a of p.critters()) if (a !== cow) [a.x, a.y] = [13 * 16, 3 * 16];
+    // Walk her left along her pen for a while, and watch her legs: how far she goes for each change of pose.
+    [cow.x, cow.y] = [22 * 16 + 6, 11 * 16];
+    cow.heading = "left";
+    cow.facing = "left";
+    cow.timer = 1e6;
+    cow.grazing = false;
+    cow.sleeping = false;
+    const start = cow.x;
+    const key = () => cow.travelled;
+    const poses = new Set();
+    let last = -1;
+    let changes = 0;
+    for (let i = 0; i < 60 * 8 && cow.heading === "left"; i += 1) {
+        p.game.advance(frame);
+        const pose = Math.floor(key() / 2);
+        poses.add(pose % 4);
+        if (pose !== last) changes += 1;
+        last = pose;
+    }
+    const walked = start - cow.x;
+    assert.ok(walked > 20, `she walked ${Math.round(walked)} pixels`);
+    // A pose for every 2 pixels, within a pose or so.
+    assert.ok(Math.abs(changes - walked / 2) <= 2, `${changes} poses for ${Math.round(walked)} pixels`);
+    assert.equal(poses.size, 4, "all four poses of the step");
 });

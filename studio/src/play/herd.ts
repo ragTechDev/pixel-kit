@@ -1,12 +1,43 @@
-import { TILE_SIZE, animalSize, buildAnimal, walkCycle, type AnimalConfig, type HeadOrientation, type Raster } from "@ragtechdev/pixel-sprites";
+import { TILE_SIZE, animalSize, buildAnimal, buildAnimalParts, drinkCycle, earCycle, eatCycle, sleepCycle, tailCycle, walkCycle, type AnimalConfig, type AnimalGrass, type HeadOrientation, type Raster } from "@ragtechdev/pixel-sprites";
 import type { Box } from "@ragtechdev/pixel-sprites";
 import type { Direction } from "@ragtechdev/pixel-engine";
 import type { Pen } from "./maps";
 
-/** Pixels per second an animal walks at. */
-const SPEED = 14;
-/** Pixels of walking per step of the walk cycle. */
-const STRIDE = 3;
+/** How each kind of animal gets about: pixels a second, pixels of walking per step of the walk cycle, how often it stands (0 to 1) and for how long. */
+const gait: Record<string, { speed: number; stride: number; idle: number; rest: number }> = {
+    chicken: { speed: 12, stride: 3, idle: 0.4, rest: 1.6 },
+    duck: { speed: 11, stride: 3, idle: 0.45, rest: 1.8 },
+    // A dog trots about and hardly stops.
+    dog: { speed: 30, stride: 5, idle: 0.15, rest: 0.8 },
+    // A cow ambles, and stands a good while.
+    // Her legs swing 2 pixels a pose (`LEG_SWING`), so a pose is 2 pixels of walking and a full step, four poses, is 8: about a second at her pace.
+    cow: { speed: 7, stride: 2, idle: 0.55, rest: 3 },
+    // A sheep is a little quicker on her shorter legs, and takes the same two-pixel poses as the cow.
+    sheep: { speed: 8, stride: 2, idle: 0.5, rest: 2.5 }
+};
+/** The animals that graze, doze, blink, wiggle their ears and drink at the trough: the cow and the sheep. */
+const grazer = (c: { config: AnimalConfig }) => c.config.species === "cow" || c.config.species === "sheep";
+const walk = (c: { config: AnimalConfig }) => gait[c.config.species ?? "chicken"];
+/** Seconds each pose of eating grass lasts: a bite, then the chews. */
+const EAT_STEP = 0.3;
+/** Seconds each pose of an idle tail swish lasts. */
+const SWISH_STEP = 0.5;
+/** A cow wiggles her ears now and then: a burst this many seconds long, a pose every `WIGGLE_STEP`, and a rest of a few seconds between. */
+const WIGGLE_TIME = 0.9;
+const WIGGLE_STEP = 0.12;
+const WIGGLE_REST = { min: 3, spread: 5 };
+/** A cow blinks now and then: her eyes shut for `BLINK_TIME` seconds, then stay open for a few. */
+const BLINK_TIME = 0.14;
+const BLINK_GAP = { min: 2, spread: 4 };
+/** Sleeping: how long a nap lasts, how long each frame of the snot bubble shows, and how close the hero can come before she wakes. */
+const SLEEP_FOR = { min: 8, spread: 6 };
+const SLEEP_STEP = 0.6;
+const WAKE_DISTANCE = 28;
+/** Drinking: how long she drinks for, and how long each lap of the tongue takes. */
+const DRINK_FOR = { min: 6, spread: 4 };
+const DRINK_STEP = 0.2;
+/** How long she waits for the way to her goal to clear before giving up on it, in seconds. */
+const WAIT_FOR = 4;
 
 const orientation: Record<Direction, HeadOrientation> = { up: "back", down: "front", left: "left", right: "right" };
 const directions: readonly Direction[] = ["up", "down", "left", "right"];
@@ -20,6 +51,31 @@ export interface Critter {
     x: number;
     y: number;
     facing: Direction;
+    /** Whether a cow is asleep (standing, head down, eyes shut, a snot bubble), and for how many more seconds, and how long she has slept, which times the bubble. */
+    sleeping: boolean;
+    sleepFor: number;
+    sleepClock: number;
+    /** Whether she is drinking at the water, how many more seconds, and the clock that times the laps of her tongue. */
+    drinking: boolean;
+    drinkFor: number;
+    drinkClock: number;
+    /** Where she is walking to, in pixels (the top-left of her picture), and what she does when she gets there. Only a cow with water to go to has one. */
+    goal: { x: number; y: number; then: "drink" | "rest" } | undefined;
+    /** Seconds she has been held up on the way to her goal by another animal in her way. She gives up the goal after a few. */
+    waited: number;
+    /** Seconds into a blink (0 when her eyes are open), and until the next one. */
+    blink: number;
+    blinkIn: number;
+    /** Whether a cow standing still is eating grass, which she does for a stretch whenever she stops, and not while she walks or is being petted. */
+    grazing: boolean;
+    /** Where a cow holds its head: raised when it has been spoken to. Other animals have no head pose. */
+    headPose: "level" | "raised" | "lowered";
+    /** Seconds it has been standing, which times the swish of its tail while it idles. Zero again when it walks. */
+    idle: number;
+    /** Seconds into an ear wiggle, or 0 when the ears are at rest. Only a cow wiggles. */
+    wiggle: number;
+    /** Seconds until the next wiggle. */
+    wiggleIn: number;
     /** Where it is walking, or undefined while it stands. */
     heading: Direction | undefined;
     /** Seconds until it decides again. */
@@ -34,13 +90,55 @@ export interface Herd {
     /** Makes an animal stand still for `seconds`, turned to `facing`: it has been spoken to. */
     attend(critter: Critter, facing: Direction, seconds: number): void;
     /** The picture of an animal now: facing the way it walks, mid-step if it is walking. */
-    frame(critter: Critter): Raster;
+    frame(critter: Critter, grass?: AnimalGrass): Raster;
+    /** The picture of an animal in two parts on one canvas, her body and her head, to be drawn one over the other at the same place, or with something between them. */
+    parts(critter: Critter, grass?: AnimalGrass): { body: Raster; head: Raster };
+    /** While a cow is drinking, the line to sort her head on, which is in front of the trough she drinks from, so her head and tongue show over it and her body stays behind it. Otherwise undefined. */
+    headLine(critter: Critter): number | undefined;
+    /** The row of feet along the bottom of what is drawn, which blocks the hero and the other animals: as wide as the animal looks from where it is facing, not as the whole canvas. */
+    feetOf(critter: Critter): Box;
+    /** Everything that is drawn of an animal, for telling whether the hero is in front of it. */
+    bodyOf(critter: Critter): Box;
 }
 
-/** The row of feet along the bottom of an animal: what blocks others, and what is blocked. */
-export const critterFeet = (c: Pick<Critter, "x" | "y" | "width" | "height">): Box => ({ x: c.x, y: c.y + c.height - 6, width: c.width, height: 6 });
-/** What blocks one animal from another: the row of feet along the bottom of each. */
-const feet = (c: Critter, x = c.x, y = c.y) => ({ x, y: y + c.height - 6, width: c.width, height: 6 });
+/** Rows of feet along the bottom of an animal that block: what it stops others walking into. */
+const FEET = 6;
+
+/** Where the visible pixels of a picture are: all of them, and the bottom rows alone, which are the feet. The canvas has empty margins that change with the view. */
+interface Visible {
+    readonly left: number;
+    readonly right: number;
+    readonly top: number;
+    readonly bottom: number;
+    readonly feetLeft: number;
+    readonly feetRight: number;
+}
+const seen = new WeakMap<Raster, Visible>();
+function visible(r: Raster): Visible {
+    let found = seen.get(r);
+    if (found) return found;
+    let [left, right, top, bottom] = [r.width, 0, r.height, 0];
+    for (let y = 0; y < r.height; y += 1) {
+        for (let x = 0; x < r.width; x += 1) {
+            if (!r.px[y * r.width + x]) continue;
+            left = Math.min(left, x);
+            right = Math.max(right, x + 1);
+            top = Math.min(top, y);
+            bottom = Math.max(bottom, y + 1);
+        }
+    }
+    let [feetLeft, feetRight] = [r.width, 0];
+    for (let y = Math.max(top, bottom - FEET); y < bottom; y += 1) {
+        for (let x = 0; x < r.width; x += 1) {
+            if (!r.px[y * r.width + x]) continue;
+            feetLeft = Math.min(feetLeft, x);
+            feetRight = Math.max(feetRight, x + 1);
+        }
+    }
+    found = { left, right, top, bottom, feetLeft, feetRight };
+    seen.set(r, found);
+    return found;
+}
 const hits = (a: { x: number; y: number; width: number; height: number }, b: typeof a) => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
 
 /**
@@ -58,42 +156,231 @@ export function createHerd(pen: Pen, random: () => number = Math.random): Herd {
             config,
             width,
             height,
-            x: Math.min(bounds.x + bounds.width - width, Math.round(bounds.x + i * slot + (slot - width) / 2)),
+            x: Math.max(bounds.x, Math.min(bounds.x + bounds.width - width, Math.round(bounds.x + i * slot + (slot - width) / 2))),
             y: Math.round(bounds.y + random() * Math.max(0, bounds.height - height)),
             facing: "down",
+            headPose: "level",
+            grazing: false,
+            sleeping: false,
+            sleepFor: 0,
+            sleepClock: 0,
+            drinking: false,
+            drinkFor: 0,
+            drinkClock: 0,
+            goal: undefined,
+            waited: 0,
+            blink: 0,
+            blinkIn: BLINK_GAP.min + random() * BLINK_GAP.spread,
+            idle: random() * 2,
+            wiggle: 0,
+            wiggleIn: WIGGLE_REST.min + random() * WIGGLE_REST.spread,
             heading: undefined,
             timer: random() * 2,
             travelled: 0
         };
         critters.push(critter);
     });
+    // Where her picture goes to drink: her muzzle at the water's edge and her feet on the line, from the picture of her drinking.
+    const drinkSpot = (c: Critter) => {
+        const v = visible(buildAnimal({ ...c.config, headOrientation: "right", legPose: "neutral", ...drinkCycle[0] }));
+        return { x: Math.round(pen.drink!.x - v.right), y: Math.round(pen.drink!.y - v.bottom) };
+    };
     const decide = (c: Critter) => {
-        if (random() < 0.4) {
+        const g = walk(c);
+        if (grazer(c)) {
+            const roll = random();
+            // Now and then she goes to the water to drink, or dozes off where she stands.
+            // Only one animal goes to the trough at a time: two walking to the same place would block each other for good.
+            if (pen.drink && roll < 0.12 && !critters.some((o) => o !== c && (o.goal || o.drinking))) {
+                c.heading = undefined;
+                c.grazing = false;
+                c.headPose = "level";
+                c.goal = { ...drinkSpot(c), then: "drink" };
+                c.timer = 1e6;
+                return;
+            }
+            if (roll < 0.2) {
+                c.heading = undefined;
+                c.grazing = false;
+                c.headPose = "level";
+                c.sleeping = true;
+                c.sleepClock = 0;
+                c.sleepFor = SLEEP_FOR.min + random() * SLEEP_FOR.spread;
+                c.timer = 1e6;
+                return;
+            }
+        }
+        if (random() < g.idle) {
             c.heading = undefined;
-            c.timer = 0.8 + random() * 1.6;
+            // A cow that stops often puts her head down to graze.
+            c.headPose = "level";
+            c.grazing = grazer(c) && random() < 0.7;
+            c.timer = 0.4 + random() * g.rest;
             return;
         }
+        c.headPose = "level";
+        c.grazing = false;
         c.heading = directions[Math.floor(random() * directions.length)];
         c.facing = c.heading;
         c.timer = 0.5 + random() * 1.2;
     };
+    // What a cow's face and head are doing: asleep (head down, eyes shut, a snot bubble growing and popping), drinking (head down, eyes shut, the
+    // tongue lapping), or awake, where her eyes shut for a moment now and then.
+    const mood = (c: Critter): Partial<AnimalConfig> => {
+        if (c.sleeping) return sleepCycle[Math.floor(c.sleepClock / SLEEP_STEP) % sleepCycle.length];
+        if (c.drinking) return drinkCycle[Math.floor(c.drinkClock / DRINK_STEP) % drinkCycle.length];
+        return c.blink > 0 ? { eyePose: "closed" } : {};
+    };
+    const configOf = (c: Critter, grass?: AnimalGrass): AnimalConfig => ({
+            ...c.config,
+            headOrientation: orientation[c.facing],
+            legPose: c.heading ? walkCycle[Math.floor(c.travelled / walk(c).stride) % walkCycle.length] : "neutral",
+            headPose: c.headPose,
+            tailPose: c.heading || c.sleeping ? "level" : tailCycle[Math.floor(c.idle / SWISH_STEP) % tailCycle.length],
+            earPose: c.wiggle > 0 && !c.sleeping ? earCycle[Math.floor(c.wiggle / WIGGLE_STEP) % earCycle.length] : "level",
+            eatPose: c.grazing && !c.heading ? eatCycle[Math.floor(c.idle / EAT_STEP) % eatCycle.length] : "none",
+            ...(grass ? { grass } : {}),
+            ...mood(c)
+        });
+    const picture = (c: Critter, grass?: AnimalGrass) => buildAnimal(configOf(c, grass));
+    // The feet of an animal as it would be at (x, y): along the bottom of the visible pixels of what is drawn now.
+    const feetAt = (c: Critter, x: number, y: number): Box => {
+        const v = visible(picture(c));
+        return { x: x + v.feetLeft, y: y + v.bottom - FEET, width: v.feetRight - v.feetLeft, height: FEET };
+    };
+    // Animals that share a pen start apart: one that began with its feet in another's would be stuck there, so it starts at the top or the bottom of the pen instead.
+    critters.forEach((c, i) => {
+        for (const y of [c.y, bounds.y, bounds.y + bounds.height - c.height]) {
+            c.y = y;
+            if (!critters.slice(0, i).some((o) => hits(feetAt(c, c.x, c.y), feetAt(o, o.x, o.y)))) break;
+        }
+    });
     return {
         critters,
+        feetOf: (c) => feetAt(c, c.x, c.y),
+        bodyOf(c) {
+            const v = visible(picture(c));
+            return { x: c.x + v.left, y: c.y + v.top, width: v.right - v.left, height: v.bottom - v.top };
+        },
         attend(c, facing, seconds) {
             c.heading = undefined;
             c.facing = facing;
             c.timer = seconds;
+            // Spoken to, she lifts her head and her ears prick up at once.
+            c.headPose = "raised";
+            c.grazing = false;
+            // She wakes, or stops drinking, and looks up.
+            c.sleeping = false;
+            c.drinking = false;
+            c.goal = undefined;
+            if (grazer(c)) c.wiggle = Math.max(c.wiggle, 1e-3);
         },
         update(dt, blockers = []) {
             for (const c of critters) {
+                if (grazer(c)) {
+                    // Every few seconds, for a moment, she flicks her ears up and down.
+                    if (c.wiggle > 0) c.wiggle = c.wiggle + dt >= WIGGLE_TIME ? 0 : c.wiggle + dt;
+                    else {
+                        c.wiggleIn -= dt;
+                        if (c.wiggleIn <= 0) {
+                            c.wiggle = dt;
+                            c.wiggleIn = WIGGLE_REST.min + random() * WIGGLE_REST.spread;
+                        }
+                    }
+                }
+                if (grazer(c)) {
+                    // Her eyes shut for a moment every few seconds.
+                    if (c.blink > 0) c.blink = c.blink + dt >= BLINK_TIME ? 0 : c.blink + dt;
+                    else {
+                        c.blinkIn -= dt;
+                        if (c.blinkIn <= 0) {
+                            c.blink = dt;
+                            c.blinkIn = BLINK_GAP.min + random() * BLINK_GAP.spread;
+                        }
+                    }
+                    if (c.sleeping) {
+                        // Asleep she does not move. She wakes when the nap is over, or when someone comes close.
+                        c.sleepClock += dt;
+                        c.sleepFor -= dt;
+                        const body = visible(picture(c));
+                        const near = (b: Box) => b.x < c.x + body.right + WAKE_DISTANCE && b.x + b.width > c.x + body.left - WAKE_DISTANCE && b.y < c.y + body.bottom + WAKE_DISTANCE && b.y + b.height > c.y + body.top - WAKE_DISTANCE;
+                        if (c.sleepFor <= 0 || blockers.some(near)) {
+                            c.sleeping = false;
+                            c.timer = 0.6 + random();
+                        }
+                        c.idle += dt;
+                        continue;
+                    }
+                    if (c.drinking) {
+                        // Drinking, her head down at the water, until she has had enough, and then she walks back into her pen.
+                        c.drinkClock += dt;
+                        c.drinkFor -= dt;
+                        c.idle += dt;
+                        if (c.drinkFor <= 0) {
+                            c.drinking = false;
+                            c.goal = { x: Math.min(c.x, bounds.x + bounds.width - c.width), y: Math.min(Math.max(c.y, bounds.y), bounds.y + bounds.height - c.height), then: "rest" };
+                        }
+                        continue;
+                    }
+                    if (c.goal) {
+                        // Walking to the water (or back from it): along one way and then the other, in step with her walk, stopping for anything in her way.
+                        const dx = c.goal.x - c.x;
+                        const dy = c.goal.y - c.y;
+                        if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5) {
+                            [c.x, c.y] = [c.goal.x, c.goal.y];
+                            c.heading = undefined;
+                            if (c.goal.then === "drink") {
+                                c.drinking = true;
+                                c.drinkClock = 0;
+                                c.drinkFor = DRINK_FOR.min + random() * DRINK_FOR.spread;
+                                c.facing = "right";
+                            } else c.timer = 0.5 + random();
+                            c.goal = undefined;
+                            continue;
+                        }
+                        const toward: Direction = Math.abs(dx) >= 0.5 ? (dx > 0 ? "right" : "left") : dy > 0 ? "down" : "up";
+                        const speed = walk(c).speed;
+                        const [sx, sy] = step[toward];
+                        const along = Math.min(speed * dt, Math.abs(toward === "left" || toward === "right" ? dx : dy));
+                        const x = c.x + sx * along;
+                        const y = c.y + sy * along;
+                        const there = feetAt(c, x, y);
+                        if (critters.some((o) => o !== c && hits(there, feetAt(o, o.x, o.y))) || blockers.some((b) => hits(there, b))) {
+                            c.heading = undefined;
+                            c.idle += dt;
+                            // Held up for too long (the way is taken by a neighbour dozing there), she gives up and wanders instead.
+                            c.waited += dt;
+                            if (c.waited > WAIT_FOR) {
+                                c.waited = 0;
+                                // She gives up on the water, or on the spot she was walking back to, and picks another spot in her pen: near the trough she is outside it, and has to get in.
+                                c.goal = { x: Math.min(c.x, bounds.x + bounds.width - c.width), y: Math.round(bounds.y + random() * Math.max(0, bounds.height - c.height)), then: "rest" };
+                            }
+                            continue;
+                        }
+                        c.waited = 0;
+                        c.heading = toward;
+                        c.facing = toward;
+                        c.idle = 0;
+                        [c.x, c.y] = [x, y];
+                        c.travelled += along;
+                        continue;
+                    }
+                }
                 c.timer -= dt;
                 if (c.timer <= 0) decide(c);
-                if (!c.heading) continue;
+                // Standing, the idle clock runs and swishes a cow's tail; walking, the steps do and the clock starts again.
+                if (!c.heading) {
+                    c.idle += dt;
+                    continue;
+                }
+                c.idle = 0;
                 const [dx, dy] = step[c.heading];
-                const x = c.x + dx * SPEED * dt;
-                const y = c.y + dy * SPEED * dt;
+                const speed = walk(c).speed;
+                const x = c.x + dx * speed * dt;
+                const y = c.y + dy * speed * dt;
                 const inside = x >= bounds.x && x <= bounds.x + bounds.width - c.width && y >= bounds.y && y <= bounds.y + bounds.height - c.height;
-                const crowded = critters.some((o) => o !== c && hits(feet(c, x, y), feet(o))) || blockers.some((b) => hits(feet(c, x, y), b));
+                const there = feetAt(c, x, y);
+                const crowded = critters.some((o) => o !== c && hits(there, feetAt(o, o.x, o.y))) || blockers.some((b) => hits(there, b));
                 if (!inside || crowded) {
                     // Stopped by the fence or a neighbour: stand a moment, then choose again.
                     c.heading = undefined;
@@ -102,12 +389,11 @@ export function createHerd(pen: Pen, random: () => number = Math.random): Herd {
                 }
                 c.x = x;
                 c.y = y;
-                c.travelled += SPEED * dt;
+                c.travelled += speed * dt;
             }
         },
-        frame(c) {
-            const pose = c.heading ? walkCycle[Math.floor(c.travelled / STRIDE) % walkCycle.length] : "neutral";
-            return buildAnimal({ ...c.config, headOrientation: orientation[c.facing], legPose: pose });
-        }
+        frame: picture,
+        parts: (c, grass) => buildAnimalParts(configOf(c, grass)),
+        headLine: (c) => (c.drinking && pen.drink?.over !== undefined ? pen.drink.over + 0.5 : undefined)
     };
 }

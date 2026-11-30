@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import { PixelImage } from "@ragtechdev/pixel-sprites/react";
 import {
     animalChoices,
@@ -6,31 +6,66 @@ import {
     animalSize,
     animalSpecies,
     buildAnimal,
+    animalEyePoses,
+    animalStages,
+    animalGrass,
+    animalNostrils,
+    animalSnots,
+    animalTonguePoses,
+    drinkCycle,
+    sleepCycle,
+    animalHeadPoses,
     chickenCombs,
+    cowSpots,
     cowHorns,
     defaultAnimalConfig,
     dogEars,
     randomAnimal,
     resolveAnimalConfig,
+    SPOT_SEEDS,
+    tilePalettes,
     toVariant,
+    earCycle,
+    eatCycle,
+    tailCycle,
     walkCycle,
     type AnimalConfig,
     type HeadOrientation,
     type ResolvedAnimalConfig
 } from "@ragtechdev/pixel-sprites";
-import { useWidth } from "../hooks";
+import { useMediaQuery } from "../hooks";
 import { variantOf, type Route } from "../router";
 import { CodeBlock, SaveMenu, VariantBar, downloadPng, downloadSvg } from "../ui";
 
 const STORAGE_KEY = "pixel-kit-studio:animal";
-const ORIENTATIONS: readonly HeadOrientation[] = ["right", "left", "front", "back"];
+/** Turning goes round in this order, as for an avatar. */
+const FACING: readonly HeadOrientation[] = ["front", "right", "back", "left"];
 /** Seconds between steps of the walk. */
 const STEP = 0.18;
+/** Seconds between the poses of an idle tail swish. */
+const SWISH_STEP = 0.5;
+/** Seconds each pose of eating grass lasts: a bite, then the chews. */
+const EAT_STEP = 0.3;
+/** Seconds each frame of the sleep cycle (a snot bubble growing and popping) and of the drink cycle (the tongue lapping) lasts. */
+const SLEEP_STEP = 0.6;
+const DRINK_STEP = 0.2;
+/** An ear wiggle is a burst of this many steps of this length every so many steps, which is a rest between. */
+const WIGGLE_STEP = 0.12;
+const WIGGLE_STEPS = 8;
+const WIGGLE_EVERY = 50;
 
 const CHOICES = {
     comb: { title: "Comb", hint: "A rooster's crest.", options: chickenCombs },
     ears: { title: "Ears", hint: "Hanging or pricked up.", options: dogEars },
-    horns: { title: "Horns", hint: "A cow with or without horns.", options: cowHorns }
+    horns: { title: "Horns", hint: "A cow with or without horns.", options: cowHorns },
+    spots: { title: "Spots", hint: "None, a spot or two, or many spots with speckles: a light colour on a dark coat and a dark one on a light coat.", options: cowSpots },
+    stage: { title: "Growth", hint: "A calf, a young cow, an adult, or a mother, heavy with a calf and with an udder.", options: animalStages },
+    eyePose: { title: "Eyes", hint: "Open, or closed in a line, as in a blink or a sleep.", options: animalEyePoses },
+    tonguePose: { title: "Tongue", hint: "In, or out under the muzzle.", options: animalTonguePoses },
+    snot: { title: "Snot bubble", hint: "None, small, or large, about to pop.", options: animalSnots },
+    snotNostril: { title: "Bubble at", hint: "Which nostril the bubble is at.", options: animalNostrils },
+    grass: { title: "Grass", hint: "What she eats when you press Eat grass: fresh green, bright spring lime, olive, or dry hay.", options: Object.keys(animalGrass) as (keyof typeof animalGrass)[] },
+    headPose: { title: "Head", hint: "The head moves on its own: level, raised, or lowered to graze.", options: animalHeadPoses }
 } as const;
 
 function loadLook(): AnimalConfig {
@@ -65,7 +100,19 @@ export function AnimalsPage({ route }: { route: Route }) {
     const [cfg, setCfg] = useState<AnimalConfig>(loadLook);
     const [walking, setWalking] = useState(false);
     const [step, setStep] = useState(0);
-    const [stage, stageWidth] = useWidth<HTMLDivElement>();
+    const [idleStep, setIdleStep] = useState(0);
+    const [earTick, setEarTick] = useState(0);
+    // The button keeps the ears wiggling; without it they wiggle in a short burst every so often.
+    const [wiggling, setWiggling] = useState(false);
+    // Eating plays the bite and the chews round and round; the cow lowers her head to it.
+    const [eating, setEating] = useState(false);
+    const [eatStep, setEatStep] = useState(0);
+    // Sleeping (eyes shut, a snot bubble growing and popping) and drinking (head down, eyes shut, the tongue lapping) play their cycles round and round.
+    const [sleeping, setSleeping] = useState(false);
+    const [sleepStep, setSleepStep] = useState(0);
+    const [drinking, setDrinking] = useState(false);
+    const [drinkStep, setDrinkStep] = useState(0);
+    const phone = useMediaQuery("(max-width: 720px)");
 
     useEffect(() => {
         try {
@@ -82,21 +129,75 @@ export function AnimalsPage({ route }: { route: Route }) {
         return () => clearInterval(id);
     }, [walking]);
 
+    useEffect(() => {
+        if (!eating) return;
+        const id = setInterval(() => setEatStep((s) => (s + 1) % eatCycle.length), EAT_STEP * 1000);
+        return () => clearInterval(id);
+    }, [eating]);
+
+    useEffect(() => {
+        if (!sleeping) return;
+        const id = setInterval(() => setSleepStep((s) => (s + 1) % sleepCycle.length), SLEEP_STEP * 1000);
+        return () => clearInterval(id);
+    }, [sleeping]);
+    useEffect(() => {
+        if (!drinking) return;
+        const id = setInterval(() => setDrinkStep((s) => (s + 1) % drinkCycle.length), DRINK_STEP * 1000);
+        return () => clearInterval(id);
+    }, [drinking]);
+
+    // Now and then a cow wiggles her ears (a burst, then a rest). The other species have no ear pose, so nothing changes for them.
+    useEffect(() => {
+        const id = setInterval(() => setEarTick((n) => (n + 1) % WIGGLE_EVERY), WIGGLE_STEP * 1000);
+        return () => clearInterval(id);
+    }, []);
+
+    // Standing still, a cow's tail swishes slowly (the other species have no tail pose, so nothing changes for them).
+    useEffect(() => {
+        if (walking) return;
+        const id = setInterval(() => setIdleStep((s) => (s + 1) % tailCycle.length), SWISH_STEP * 1000);
+        return () => clearInterval(id);
+    }, [walking]);
+
     const look = resolveAnimalConfig(cfg);
-    const shownLook: ResolvedAnimalConfig = walking ? { ...look, legPose: walkCycle[step] } : look;
+    // The cow and the sheep graze, doze, drink and wiggle their ears: they have the buttons for it.
+    const grazer = look.species === "cow" || look.species === "sheep";
+    const earPose = wiggling || earTick < WIGGLE_STEPS ? earCycle[earTick % earCycle.length] : "level";
+    const eatPose = eating && !walking ? eatCycle[eatStep] : "none";
+    // A cow blinks every couple of seconds, and is not eating, sleeping or drinking when she does.
+    const blinking = earTick % 25 === 10;
+    const shownLook: ResolvedAnimalConfig = walking
+        ? { ...look, legPose: walkCycle[step], earPose, ...(blinking ? { eyePose: "closed" as const } : {}) }
+        : {
+              ...look,
+              tailPose: sleeping ? "level" : tailCycle[idleStep],
+              earPose: sleeping ? "level" : earPose,
+              eatPose,
+              ...(blinking ? { eyePose: "closed" as const } : {}),
+              ...(sleeping ? sleepCycle[sleepStep] : drinking ? drinkCycle[drinkStep] : {})
+          };
     const variant = variantOf(route);
     const raster = toVariant(buildAnimal(shownLook), variant);
     const { width, height } = animalSize(look.species);
-    const px = Math.max(1, Math.floor(Math.min(Math.max(stageWidth - 16, 1) / raster.width, 360 / raster.height)));
+    // One zoom for every species, fitted to the biggest of them as it is drawn (the size and colour choices change that), so a chicken looks as
+    // small beside the cow here as it is, and the scene of a phone, which is shorter, always holds it.
+    const biggest = Math.max(...animalSpecies.map((s) => {
+        const r = toVariant(buildAnimal({ species: s }), variant);
+        return Math.max(r.width, r.height);
+    }));
+    const px = Math.max(1, Math.floor((phone ? 150 : 230) / biggest));
     const choose = <K extends keyof AnimalConfig>(field: K, value: AnimalConfig[K]) => setCfg((prev) => ({ ...resolveAnimalConfig(prev), [field]: value }));
     // Changing species keeps what carries over (the way it faces) and lets the rest fall back.
     const pickSpecies = (species: ResolvedAnimalConfig["species"]) => setCfg((prev) => ({ headOrientation: resolveAnimalConfig(prev).headOrientation, species }));
+    // The turn arrows go round the four ways an animal can face.
+    const facing = FACING.indexOf(look.headOrientation);
+    const turn = (by: number) => setCfg((prev) => ({ ...resolveAnimalConfig(prev), headOrientation: FACING[(Math.max(0, facing) + by + FACING.length) % FACING.length] }));
     const own = animalChoices[look.species] as readonly (keyof typeof CHOICES)[];
 
     const changed = (Object.keys(defaultAnimalConfig) as (keyof ResolvedAnimalConfig)[])
         .filter((k) => k === "species" || k === "coat" || own.includes(k as keyof typeof CHOICES) || k === "headOrientation")
         .filter((k) => k === "species" || look[k] !== (k === "coat" ? animalCoatsFor(look.species)[0] : defaultAnimalConfig[k]));
-    const props = changed.map((k) => `${k}="${look[k]}"`).join(" ");
+    const props = changed.map((k) => (typeof look[k] === "number" ? `${k}={${look[k]}}` : `${k}="${look[k]}"`)).join(" ");
 
     return (
         <div className="stack">
@@ -107,16 +208,24 @@ export function AnimalsPage({ route }: { route: Route }) {
 
             <div className="creator">
                 <div className="stage-col">
-                    <div className="tools" style={{ marginBottom: 0 }}>
-                        <button className="btn" aria-pressed={walking} onClick={() => setWalking((w) => !w)}>{walking ? "Stop walking" : "Walk"}</button>
-                    </div>
                     <section className="panel stage-card" aria-label="Your animal">
-                        <div ref={stage} className="stage checker" style={{ minHeight: 280, padding: 8 }}>
-                            <PixelImage raster={raster} pixelSize={px} title={`Your ${look.species}`} />
+                        <div className="scene" style={{ "--sky": tilePalettes.summer.sky, "--grass": tilePalettes.summer.grass } as CSSProperties}>
+                            <div className="scene-avatar">
+                                <PixelImage raster={raster} pixelSize={px} title={`Your ${look.species}`} />
+                            </div>
+                            <div className="scene-shadow" />
+                            <button className="btn turn turn-left" onClick={() => turn(-1)} aria-label="Turn left">◀</button>
+                            <button className="btn turn turn-right" onClick={() => turn(1)} aria-label="Turn right">▶</button>
+                            <span className="scene-label">Facing {look.headOrientation}{walking ? `, ${shownLook.legPose}` : ""}{wiggling && grazer ? (look.headOrientation === "back" ? ", ears hidden from behind" : ", wiggling ears") : ""}</span>
                         </div>
                     </section>
                     <div className="stage-actions">
-                        <button className="btn" onClick={() => setCfg(randomAnimal(look.species))}>Randomize</button>
+                        <button className="btn primary" onClick={() => setCfg((prev) => ({ ...randomAnimal(look.species), headOrientation: resolveAnimalConfig(prev).headOrientation }))}>Random</button>
+                        <button className="btn" aria-pressed={walking} onClick={() => { setStep(0); setWalking((w) => !w); setSleeping(false); setDrinking(false); }}>{walking ? "Stop walking" : "Walk"}</button>
+                        {grazer && <button className="btn" aria-pressed={eating} onClick={() => { setEatStep(0); setEating((e) => !e); setSleeping(false); setDrinking(false); }}>{eating ? "Stop eating" : "Eat grass"}</button>}
+                        {grazer && <button className="btn" aria-pressed={sleeping} onClick={() => { setSleepStep(0); setSleeping((s) => !s); setDrinking(false); setEating(false); setWalking(false); }}>{sleeping ? "Wake up" : "Sleep"}</button>}
+                        {grazer && <button className="btn" aria-pressed={drinking} onClick={() => { setDrinkStep(0); setDrinking((d) => !d); setSleeping(false); setEating(false); setWalking(false); }}>{drinking ? "Stop drinking" : "Drink water"}</button>}
+                        {grazer && <button className="btn" aria-pressed={wiggling} onClick={() => setWiggling((w) => !w)}>{wiggling ? "Stop wiggling" : "Wiggle ears"}</button>}
                         <button className="btn" onClick={() => setCfg({})}>Reset</button>
                         <SaveMenu onPng={() => downloadPng(look.species, raster, 4)} onSvg={() => downloadSvg(look.species, raster, 4)} />
                     </div>
@@ -125,11 +234,16 @@ export function AnimalsPage({ route }: { route: Route }) {
                 <section className="panel dressing" aria-label="Customise">
                     <Options title="Species" options={animalSpecies} value={look.species} make={(species) => buildAnimal({ species })} onPick={pickSpecies} />
                     <Options title="Coat" hint="Each species has its own colours." options={animalCoatsFor(look.species)} value={look.coat} make={(coat) => buildAnimal({ ...look, coat, headOrientation: "right" })} onPick={(coat) => choose("coat", coat)} />
-                    {own.map((field) => (
-                        <Options key={field} title={CHOICES[field].title} hint={CHOICES[field].hint} options={CHOICES[field].options as readonly string[]} value={look[field]}
-                            make={(option) => buildAnimal({ ...look, [field]: option, headOrientation: "right" })} onPick={(option) => choose(field, option as never)} />
+                    {own.filter((field) => field in CHOICES).map((field) => (
+                        <div key={field}>
+                            <Options title={CHOICES[field].title} hint={CHOICES[field].hint} options={CHOICES[field].options as readonly string[]} value={look[field]}
+                                make={(option) => buildAnimal({ ...look, [field]: option, ...(field === "grass" ? { eatPose: "reach" as const } : {}), headOrientation: "right" })} onPick={(option) => choose(field, option as never)} />
+                            {/* Where the spots fall comes from a seed: a new one is a new pattern, so every cow can be told apart. */}
+                            {field === "spots" && look.spots !== "none" && (
+                                <button className="btn" style={{ marginTop: 8 }} onClick={() => choose("spotSeed", Math.floor(Math.random() * SPOT_SEEDS))}>New spots (pattern {look.spotSeed})</button>
+                            )}
+                        </div>
                     ))}
-                    <Options title="Facing" options={ORIENTATIONS} value={look.headOrientation} make={(o) => buildAnimal({ ...look, headOrientation: o })} onPick={(o) => choose("headOrientation", o)} />
                 </section>
             </div>
 

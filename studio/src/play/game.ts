@@ -1,7 +1,7 @@
-import { defineMap, mapDrawables, mapTileSize, objectInfo, produceLimits, randomAvatar, tileSeasons, walkCycle, TILE_SIZE, type AvatarConfig, type Box, type ObjectId, type PlacedObject, type Raster, type TileMap } from "@ragtechdev/pixel-sprites";
+import { avatarEatCycle, avatarSleepCycle, defineMap, mapDrawables, mapTileSize, objectInfo, produceLimits, randomAvatar, tileSeasons, walkCycle, TILE_SIZE, type AnimalGrass, type AvatarConfig, type AvatarFrame, type Box, type ObjectId, type PlacedObject, type Raster, type TileMap } from "@ragtechdev/pixel-sprites";
 import { drawRaster } from "@ragtechdev/pixel-sprites/canvas";
 import { createCamera, createCarry, createGame, createPopups, createMover, isOpen, overlaps, type Camera, type Direction, type Game, type Mover, type Scene } from "@ragtechdev/pixel-engine";
-import { createHerd, critterFeet, type Critter, type Herd } from "./herd";
+import { createHerd, type Critter, type Herd } from "./herd";
 import { heroLook, places, start, type Npc, type Place, type PlaceId, type Spawn } from "./maps";
 import { avatarFrame, bittenObject, trimmedIcon, trimmedObject, type Trimmed } from "./sprites";
 import { drawMenu, menu, plateOf } from "./menu";
@@ -23,6 +23,8 @@ const RUN = 2;
 /** An avatar is a tile and a half tall, so it stands this many pixels above its tile. */
 const LIFT = 8;
 const BACKDROP = "#1e1e2e";
+/** The grass a grazing cow eats, for the season: fresh and bright in spring, green in summer, going olive in autumn and dry in winter. */
+const seasonGrass: Record<string, AnimalGrass> = { spring: "lime", summer: "green", autumn: "olive", winter: "hay" };
 
 const OPPOSITE: Record<Direction, Direction> = { up: "down", down: "up", left: "right", right: "left" };
 
@@ -52,6 +54,8 @@ export interface Play {
     carrying(): ObjectId | undefined;
     /** The animals in the pen of the place the hero is in, where they are now. */
     critters(): readonly Critter[];
+    /** What the hero is doing with their face: dozing, chewing a bite, or awake. */
+    mood(): "awake" | "napping" | "eating";
     /** The dish being chosen from the menu, as an index into `menu`, while the menu is open. */
     ordering(): number | undefined;
 }
@@ -64,6 +68,13 @@ interface Held {
 
 /** Seconds the hero is busy with one bite. */
 const BITE = 0.4;
+/** Seconds left alone before the hero dozes off, and how long each frame of that and of a chew lasts. */
+const NAP_AFTER = 20;
+const NAP_STEP = 0.6;
+const CHEW_STEP = 0.2;
+/** A blink: how long the eyes are shut, and the gap between blinks, which differs from one person to the next so they do not all blink together. */
+const BLINK_TIME = 0.14;
+const blinking = (clock: number, who: number) => (clock + who * 1.3) % (3.4 + 0.5 * (who % 3)) < BLINK_TIME;
 
 /**
  * What a crop or a tree gives when it is picked, and what is left in its place. A tree or a bush (tomato, corn) carries a count of fruit and gives
@@ -102,6 +113,11 @@ export function createPlay(options: PlayOptions = { theme: "summer" }, view: Vie
     let choosing: number | undefined;
     // Seconds left of a bite.
     let chewing = 0;
+    // Time in the world, for the blinks; and the seconds the hero has been left alone and whether that has put them to sleep.
+    let clock = 0;
+    let alone = 0;
+    let napping = false;
+    let napClock = 0;
     // Pictures that appear over a character for a moment: a comment when the hero speaks to them, a heart when the hero holds something for them.
     const popups = createPopups<Trimmed>();
     // The animals of each place's pens, which keep wandering where they were.
@@ -138,7 +154,7 @@ export function createPlay(options: PlayOptions = { theme: "summer" }, view: Vie
         const npcBoxes: Box[] = place.npcs.map((npc) => ({ x: npc.x * TILE_SIZE, y: npc.y * TILE_SIZE + (npc.dy ?? 0), width: TILE_SIZE, height: TILE_SIZE }));
         // The animals in the pens block the hero like a character does, by their feet.
         const critters = () => herdsOf(place).flatMap((h) => h.critters);
-        const open = (box: Box) => isOpen(mapNow(), box, [...npcBoxes, ...critters().map(critterFeet)]);
+        const open = (box: Box) => isOpen(mapNow(), box, [...npcBoxes, ...herdsOf(place).flatMap((h) => h.critters.map((c) => h.feetOf(c)))]);
         const speakToAhead = () => {
             const point = hero.ahead(12);
             const npc = place.npcs.find((n) => point.x >= n.x * TILE_SIZE && point.x < (n.x + 1) * TILE_SIZE && point.y >= n.y * TILE_SIZE && point.y < (n.y + 1) * TILE_SIZE);
@@ -158,7 +174,11 @@ export function createPlay(options: PlayOptions = { theme: "summer" }, view: Vie
         const animalAhead = () => {
             const points = [hero.ahead(4), hero.ahead(12)];
             for (const herd of herdsOf(place)) {
-                const critter = herd.critters.find((c) => points.some((p) => p.x >= c.x && p.x < c.x + c.width && p.y >= c.y + c.height - 14 && p.y < c.y + c.height));
+                const critter = herd.critters.find((c) => {
+                    // Near enough in front of what is drawn: its lower part, not the empty corners of the picture.
+                    const body = herd.bodyOf(c);
+                    return points.some((p) => p.x >= body.x && p.x < body.x + body.width && p.y >= body.y + body.height - 14 && p.y < body.y + body.height);
+                });
                 if (critter) return { herd, critter };
             }
             return undefined;
@@ -191,6 +211,13 @@ export function createPlay(options: PlayOptions = { theme: "summer" }, view: Vie
                     return tx >= o.x && tx < o.x + width && ty >= o.y && ty < o.y + height;
                 });
             });
+        };
+        // What the hero's face is doing: asleep (eyes shut, a snot bubble swelling and shrinking), chewing (the mouth opening and closing), or awake, when the
+        // eyes shut for a moment now and then.
+        const heroFace = (): AvatarFrame => {
+            if (napping) return avatarSleepCycle[Math.floor(napClock / NAP_STEP) % avatarSleepCycle.length]!;
+            if (chewing > 0) return avatarEatCycle[Math.floor((BITE - chewing) / CHEW_STEP) % avatarEatCycle.length]!;
+            return blinking(clock, 0) ? { eyePose: "closed" } : {};
         };
         // The avatar's picture and where it is drawn, for the pose of whatever it carries (and where something is picked up from).
         const heroBox = () => {
@@ -250,6 +277,20 @@ export function createPlay(options: PlayOptions = { theme: "summer" }, view: Vie
                 fade = Math.max(0, fade - dt);
                 if (input.wasPressed("start")) nextSeason();
                 chewing = Math.max(0, chewing - dt);
+                clock += dt;
+                // Left alone for a while, the hero dozes off standing; any button wakes them.
+                const touched = input.heldDirection() !== undefined || input.wasPressed("a") || input.wasPressed("b") || input.wasPressed("start") || choosing !== undefined;
+                if (touched || carry.busy || chewing > 0) {
+                    alone = 0;
+                    napping = false;
+                } else {
+                    alone += dt;
+                    if (alone > NAP_AFTER) {
+                        if (!napping) napClock = 0;
+                        napping = true;
+                        napClock += dt;
+                    }
+                }
                 if (choosing !== undefined) {
                     // The menu: up and down choose, A orders, B goes back. The world waits behind it.
                     if (input.wasPressed("up")) choosing = (choosing + menu.length - 1) % menu.length;
@@ -307,13 +348,26 @@ export function createPlay(options: PlayOptions = { theme: "summer" }, view: Vie
                 const stand = (raster: Raster, x: number, y: number) => (ctx: CanvasRenderingContext2D) => drawRaster(ctx, raster, x - camera.x, y - camera.y);
                 const things: { sortY: number; draw: (ctx: CanvasRenderingContext2D) => void }[] = [
                     ...drawables.standing.map((d) => ({ sortY: d.sortY, draw: stand(d.raster, d.x, d.y) })),
-                    ...herdsOf(place).flatMap((herd) => herd.critters.map((c) => ({ sortY: Math.round(c.y) + c.height, draw: stand(herd.frame(c), Math.round(c.x), Math.round(c.y)) }))),
-                    ...place.npcs.map((npc) => {
-                        const raster = avatarFrame(lookOf(npc), facing(npc));
+                    ...herdsOf(place).flatMap((herd) =>
+                        herd.critters.flatMap((c) => {
+                            const grass = seasonGrass[options.theme];
+                            const at = [Math.round(c.x), Math.round(c.y)] as const;
+                            const front = herd.headLine(c);
+                            // Drinking, her body is where it is in the order, behind the trough, and her head is drawn after the trough so it dips over it.
+                            if (front === undefined) return [{ sortY: Math.round(c.y) + c.height, draw: stand(herd.frame(c, grass), at[0], at[1]) }];
+                            const { body, head } = herd.parts(c, grass);
+                            return [
+                                { sortY: Math.round(c.y) + c.height, draw: stand(body, at[0], at[1]) },
+                                { sortY: front, draw: stand(head, at[0], at[1]) }
+                            ];
+                        })
+                    ),
+                    ...place.npcs.map((npc, i) => {
+                        const raster = avatarFrame(lookOf(npc), facing(npc), "neutral", blinking(clock, i + 1) ? { eyePose: "closed" } : {});
                         return { sortY: (npc.y + 1) * TILE_SIZE + (npc.dy ?? 0), draw: stand(raster, npc.x * TILE_SIZE + centred(raster), npc.y * TILE_SIZE + (npc.dy ?? 0) - LIFT) };
                     }),
                     (() => {
-                        const raster = avatarFrame(heroLookNow, hero.facing, legPose);
+                        const raster = avatarFrame(heroLookNow, hero.facing, legPose, heroFace());
                         const x = hero.x + centred(raster);
                         const y = hero.y - LIFT;
                         // What the hero carries, in the avatar's own pixels: it is drawn behind the avatar when the avatar has its back turned.
@@ -354,7 +408,7 @@ export function createPlay(options: PlayOptions = { theme: "summer" }, view: Vie
     const game = createGame<CanvasRenderingContext2D>({
         scene: (g) => placeScene(g, places[start.place], start.spawn)
     });
-    return { game, hero, camera, options, view, place: () => current, facing, randomize, carrying: () => carry.item?.id, critters: () => herdsOf(places[current]).flatMap((h) => h.critters), ordering: () => choosing, map: () => maps.get(current) ?? places[current].map };
+    return { game, hero, camera, options, view, place: () => current, facing, randomize, carrying: () => carry.item?.id, critters: () => herdsOf(places[current]).flatMap((h) => h.critters), ordering: () => choosing, mood: () => (napping ? "napping" : chewing > 0 ? "eating" : "awake"), map: () => maps.get(current) ?? places[current].map };
 }
 
 function mapPixels(place: Place) {

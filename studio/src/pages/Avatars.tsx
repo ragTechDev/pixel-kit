@@ -38,7 +38,10 @@ import {
     toVariant,
     topStyles,
     walkCycle,
+    avatarEatCycle,
+    avatarSleepCycle,
     type AvatarConfig,
+    type AvatarFrame,
     type Raster,
     type ResolvedAvatarConfig
 } from "@ragtechdev/pixel-sprites";
@@ -130,6 +133,16 @@ const FACING = ["front", "right", "back", "left"] as const;
 
 /** How long each frame of the walk shows, in milliseconds. */
 const WALK_FRAME_MS = 170;
+
+/** The things an avatar can be doing for the look of it, each a cycle of frames and how long a frame lasts, in milliseconds. They are for looking only. */
+const MOODS = {
+    sleep: { label: "Sleep", stop: "Wake up", cycle: avatarSleepCycle, ms: 600 },
+    eat: { label: "Eat", stop: "Stop eating", cycle: avatarEatCycle, ms: 330 }
+} as const;
+type Mood = keyof typeof MOODS;
+/** An avatar blinks now and then: this many milliseconds between ticks of a counter, and a blink on one tick in `BLINK_EVERY`. */
+const BLINK_TICK_MS = 120;
+const BLINK_EVERY = 25;
 
 const STORAGE_KEY = "pixel-kit-studio:avatar";
 const CUSTOM_KEY = "pixel-kit-studio:avatar-custom";
@@ -368,12 +381,28 @@ export function AvatarsPage({ route }: { route: Route }) {
     // The walk is only for looking: it is not saved with the look or put in the copied code.
     const [walking, setWalking] = useState(false);
     const [frame, setFrame] = useState(0);
+    // Or sleeping or eating: the frames of that cycle in turn, round and round.
+    const [mood, setMood] = useState<Mood | undefined>(undefined);
+    const [moodFrame, setMoodFrame] = useState(0);
+    // And now and then it blinks.
+    const [blinkTick, setBlinkTick] = useState(0);
 
     useEffect(() => {
         if (!walking) return;
         const timer = setInterval(() => setFrame((f) => (f + 1) % walkCycle.length), WALK_FRAME_MS);
         return () => clearInterval(timer);
     }, [walking]);
+
+    useEffect(() => {
+        if (!mood) return;
+        const timer = setInterval(() => setMoodFrame((f) => (f + 1) % MOODS[mood].cycle.length), MOODS[mood].ms);
+        return () => clearInterval(timer);
+    }, [mood]);
+
+    useEffect(() => {
+        const timer = setInterval(() => setBlinkTick((n) => (n + 1) % BLINK_EVERY), BLINK_TICK_MS);
+        return () => clearInterval(timer);
+    }, []);
 
     useEffect(() => {
         try {
@@ -395,7 +424,10 @@ export function AvatarsPage({ route }: { route: Route }) {
     const look = resolveAvatarConfig(cfg);
     const variant = variantOf(route);
     const legPose = walking ? walkCycle[frame] : look.legPose;
-    const posed: ResolvedAvatarConfig = { ...look, legPose };
+    // A blink closes the eyes for a tick; a mood takes over the face (and the head) for as long as it plays.
+    const blinking: AvatarFrame = blinkTick === 10 ? { eyePose: "closed" } : {};
+    const moodFrameNow: AvatarFrame = mood ? MOODS[mood].cycle[moodFrame] : {};
+    const posed: ResolvedAvatarConfig = { ...look, legPose, ...blinking, ...moodFrameNow };
     const full = buildAvatar(posed);
     // Custom colours are studio-only: picked per part, then any colour tweaks or palette on top.
     const prepared = prepare(posed, custom);
@@ -454,7 +486,10 @@ export function AvatarsPage({ route }: { route: Route }) {
                     </section>
                     <div className="stage-actions">
                         <button className="btn primary" onClick={() => { setCfg((prev) => shuffled(prev)); setCustom({}); setUserMap({}); }}>Random</button>
-                        <button className="btn" aria-pressed={walking} onClick={() => { setFrame(0); setWalking((w) => !w); }}>{walking ? "Stop walking" : "Walk"}</button>
+                        <button className="btn" aria-pressed={walking} onClick={() => { setFrame(0); setWalking((w) => !w); setMood(undefined); }}>{walking ? "Stop walking" : "Walk"}</button>
+                        {(Object.keys(MOODS) as Mood[]).map((m) => (
+                            <button key={m} className="btn" aria-pressed={mood === m} onClick={() => { setMoodFrame(0); setMood((now) => (now === m ? undefined : m)); setWalking(false); }}>{mood === m ? MOODS[m].stop : MOODS[m].label}</button>
+                        ))}
                         <button className="btn" onClick={() => { setCfg({ ...defaultAvatarConfig }); setCustom({}); setUserMap({}); }}>Reset</button>
                         <SaveMenu onPng={() => downloadPng("avatar", shown, 10)} onSvg={() => downloadSvg("avatar", shown, 10)} />
                         <button className="btn" onClick={() => copy(toSvg(shown, 10)).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1200); })}>

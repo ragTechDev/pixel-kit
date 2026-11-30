@@ -1,13 +1,13 @@
-import { avatarKey, buildAvatar, buildIcon, buildObject, toVariant, type AvatarConfig, type IconColor, type IconId, type LegPose, type ObjectId, type Raster } from "@ragtechdev/pixel-sprites";
+import { avatarKey, buildAvatar, buildIcon, buildObject, toVariant, type AvatarConfig, type AvatarFrame, type IconColor, type IconId, type LegPose, type ObjectId, type Raster } from "@ragtechdev/pixel-sprites";
 import type { Direction } from "@ragtechdev/pixel-engine";
 
 const orientation = { up: "back", down: "front", left: "left", right: "right" } as const;
 
 const cache = new Map<string, Raster>();
 
-/** The avatar for a look, a facing and a leg pose. Built once, then reused. */
-export function avatarFrame(look: AvatarConfig, facing: Direction, legPose: LegPose = "neutral"): Raster {
-    const config: AvatarConfig = { ...look, headOrientation: orientation[facing], legPose };
+/** The avatar for a look, a facing, a leg pose and, if it has one, what its face is doing (a blink, a chew, a doze). Built once, then reused. */
+export function avatarFrame(look: AvatarConfig, facing: Direction, legPose: LegPose = "neutral", face: AvatarFrame = {}): Raster {
+    const config: AvatarConfig = { ...look, headOrientation: orientation[facing], legPose, ...face };
     const key = avatarKey(config);
     let raster = cache.get(key);
     if (!raster) {
