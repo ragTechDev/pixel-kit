@@ -192,7 +192,11 @@ export function createPlay(options: PlayOptions = { theme: "summer" }, view: Vie
             herd.attend(critter, OPPOSITE[hero.facing], feed ? 2 : 1.2);
             const icon = carry.item && !feed ? trimmedIcon("comment") : trimmedIcon("heart", "red");
             if (feed) carry.drop();
-            popups.show(icon, () => ({ x: critter.x, y: critter.y - 2, width: critter.width, height: critter.height }), icon, critter);
+            // Over what is drawn of it, not over its whole picture: a calf or a lamb is drawn on the canvas of a cow or a sheep, with empty rows above its head, and the icon would float over them.
+            popups.show(icon, () => {
+                const body = herd.bodyOf(critter);
+                return { x: body.x, y: body.y - 2, width: body.width, height: body.height };
+            }, icon, critter);
         };
         // The cashier whose till is in front of the hero: speaking across the counter orders food.
         const tillAhead = () => {

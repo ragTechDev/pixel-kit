@@ -890,6 +890,47 @@ test("the hero can go in at the gate: animals block them and turn to be petted",
     assert.equal(p.carrying(), undefined);
 });
 
+test("the icon over an animal that is petted is over what is drawn of it: close above the head of a calf and a lamb too, not above the empty canvas of a cow and a sheep", () => {
+    const small = (icon) => maps.paintRaster(maps.toVariant(icon, { size: 16 }));
+    const heart = small(maps.buildIcon("heart", { color: "red" }));
+    const whom = {
+        "a cow": (a) => a.config.species === "cow" && !a.config.stage,
+        "a sheep": (a) => a.config.species === "sheep" && !a.config.sheepStage,
+        "a calf": (a) => a.config.stage === "calf",
+        "a lamb": (a) => a.config.sheepStage === "lamb"
+    };
+    const gaps = [];
+    for (const [name, which] of Object.entries(whom)) {
+        const p = play();
+        const animal = p.critters().find(which);
+        assert.ok(animal, `${name} is in the pen`);
+        for (const a of p.critters()) {
+            a.heading = undefined;
+            a.timer = 1000;
+            // The others a long way off, so it is this one that the hero pets.
+            if (a !== animal) [a.x, a.y] = [1 * 16, 15 * 16];
+        }
+        p.hero.teleport(14 * 16, 4 * 16, "up");
+        animal.x = p.hero.x - 4;
+        animal.y = p.hero.y - animal.height + 8;
+        p.game.advance(frame);
+        tap(p, "a");
+        const ctx = fakeContext();
+        p.game.render(ctx);
+        const popup = ctx.draws.find(([c]) => c === heart);
+        assert.ok(popup, `${name}: a heart appears`);
+        // Where the top of her head is, in the picture that is drawn now (she has turned to the hero and lifted her head).
+        const picture = maps.buildAnimal({ ...animal.config, headOrientation: "front", legPose: "neutral", headPose: animal.headPose });
+        let top = picture.height;
+        for (let y = 0; y < picture.height && top === picture.height; y += 1) for (let x = 0; x < picture.width; x += 1) if (picture.px[y * picture.width + x]) top = y;
+        const gap = animal.y + top - (popup[2] + popup[4] + p.camera.y);
+        gaps.push([name, gap]);
+    }
+    // Close above the head of each, and the same for all of them: how big the animal is does not change how far above it the icon is.
+    for (const [name, gap] of gaps) assert.ok(gap >= -2 && gap <= 3, `${name}: the icon is ${gap} pixels above the top of what is drawn`);
+    assert.ok(Math.max(...gaps.map((g) => g[1])) - Math.min(...gaps.map((g) => g[1])) <= 1, `the gaps differ: ${JSON.stringify(gaps)}`);
+});
+
 test("a vegetable held is fed to an animal, and it takes it; other things it turns down", () => {
     const p = play();
     // A carrot from the field.
