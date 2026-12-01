@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { scratchCycle, animalScratchPoses, peckCycle, animalTailPoses, chickenCombShades, chickenCombColours, chickenCombs, chickenWattles, chickenTails, chickenTailPlumages, chickenChestPlumages, chickenWingPlumages, chickenHeadPlumages, chickenHacklePlumages, chickenSaddlePlumages, chickenLegShades, chickenLegColours, chickenCrests, chickenMuffs, chickenLegFeathers, chickenFluffs, chickenBeakShades, chickenFaceShades, chickenEarlobes, chickenBeakColours, chickenFaceColours, chickenEarlobeColours, chickenBreeds, chickenStages, chickenChickCoats, chickenDown, chickenPlumage, sheepStages, animalChoices, animalWingPoses, flapCycle, spreadCycle, foldCycle, animalFleeces, animalStages, SPOT_SEEDS, blinkCycle, drinkCycle, sleepCycle, animalCoats, animalGrass, earCycle, eatCycle, tailCycle, animalCoatsFor, animalInk, sheepFaces, sheepSkins, animalKey, animalSize, animalSpecies, buildAnimal, buildAnimalParts, defaultAnimalConfig, randomAnimal, resolveAnimalConfig, walkCycle } from "../dist/index.js";
+import { scratchCycle, animalScratchPoses, peckCycle, animalTailPoses, chickenCombShades, chickenCombColours, chickenCombs, chickenWattles, chickenTails, chickenTailPlumages, chickenChestPlumages, chickenWingPlumages, chickenHeadPlumages, chickenHacklePlumages, chickenSaddlePlumages, chickenLegShades, chickenLegColours, chickenCrests, chickenMuffs, chickenLegFeathers, chickenFluffs, chickenBeakShades, chickenFaceShades, chickenEarlobes, chickenBeakColours, chickenFaceColours, chickenEarlobeColours, chickenBreeds, chickenStages, chickenSleepCycle, chickenChickCoats, chickenDown, chickenPlumage, sheepStages, animalChoices, animalWingPoses, flapCycle, spreadCycle, foldCycle, animalFleeces, animalStages, SPOT_SEEDS, blinkCycle, drinkCycle, sleepCycle, animalCoats, animalGrass, earCycle, eatCycle, tailCycle, animalCoatsFor, animalInk, sheepFaces, sheepSkins, animalKey, animalSize, animalSpecies, buildAnimal, buildAnimalParts, defaultAnimalConfig, randomAnimal, resolveAnimalConfig, walkCycle } from "../dist/index.js";
 
 const allowed = new Set([...Object.values(animalCoats).flatMap((r) => Object.values(r)), ...Object.values(animalInk.comb), ...Object.values(animalInk.muzzle), ...Object.values(animalInk.patch), animalInk.beak, animalInk.legs, animalInk.horn, animalInk.eye, animalInk.nose]);
 const shape = (r) => [...r.px].map((p) => (p ? 1 : 0)).join("");
@@ -112,9 +112,9 @@ test("a species' canvas is the smallest that holds every view, pose and choice: 
                             for (const horns of ["horns", "none"]) for (const [at, stage] of animalStages.entries()) {
                                 // A sheep's stages go with the cow's, one for one (calf and lamb, young and growing, adult, mother and pregnant).
                                 const sheepStage = sheepStages[at];
-                                pictures.push(buildAnimal({ species, headOrientation, legPose, headPose, tailPose, comb, wattle, tail, ears, horns, stage, sheepStage, wingPose }));
+                                pictures.push(buildAnimal({ species, headOrientation, legPose, headPose, tailPose, comb, wattle, tail, ears, horns, stage, sheepStage, chickenStage: chickenStages[at % chickenStages.length], wingPose }));
                                 // And with the most on the face and at the mouth, which the canvas has room for as well.
-                                for (const extra of [{ eatPose: "reach" }, { tonguePose: "out", eyePose: "closed" }, { snot: "large", snotNostril: "left" }, { snot: "large", snotNostril: "right" }]) pictures.push(buildAnimal({ species, headOrientation, legPose, headPose, tailPose, comb, wattle, tail, ears, horns, stage, sheepStage, wingPose, ...extra }));
+                                for (const extra of [{ eatPose: "reach" }, { tonguePose: "out", eyePose: "closed" }, { snot: "large", snotNostril: "left" }, { snot: "large", snotNostril: "right" }]) pictures.push(buildAnimal({ species, headOrientation, legPose, headPose, tailPose, comb, wattle, tail, ears, horns, stage, sheepStage, chickenStage: chickenStages[at % chickenStages.length], wingPose, ...extra }));
                             }
                         }
                     }
@@ -1630,4 +1630,32 @@ test("a tail shakes at every stage a chicken has one: from behind and from the s
         for (const tailPose of ["left", "right"]) assert.ok(diff(at("level"), at(tailPose)) > 0, `${chickenStage} ${headOrientation} ${fluff} ${tailPose}: the tail moves`);
         assert.ok(diff(at("left"), at("right")) > 0, `${chickenStage} ${headOrientation} ${fluff}: and left is not right`);
     }
+});
+
+test("a chicken can close her eyes and have a snot bubble at her beak, small or large, at either side of it from the front, and sleeps in a cycle", () => {
+    const key = (r) => JSON.stringify([...r.px].map((p) => (p ? r.colors[p] : null)));
+    const bubbleColour = animalInk.bubble.toLowerCase();
+    const colours = (r) => new Set([...r.px].filter(Boolean).map((p) => r.colors[p].toLowerCase()));
+    for (const chickenStage of chickenStages) for (const headOrientation of ["right", "front"]) {
+        const build = (extra) => buildAnimal({ species: "chicken", coat: "brown", chickenStage, headOrientation, headPose: "level", ...extra });
+        const awake = build({});
+        const asleep = build({ eyePose: "closed" });
+        assert.notEqual(key(asleep), key(awake), `${chickenStage} ${headOrientation}: her eyes close`);
+        assert.ok(!colours(awake).has(bubbleColour), `${chickenStage} ${headOrientation}: no bubble when awake`);
+        const count = (r) => [...r.px].filter((p) => p && r.colors[p].toLowerCase() === bubbleColour).length;
+        const [small, large] = [build({ eyePose: "closed", snot: "small" }), build({ eyePose: "closed", snot: "large" })];
+        assert.ok(count(small) > 0 && count(large) > count(small), `${chickenStage} ${headOrientation}: a small bubble, and a larger one`);
+        assert.equal(small.width, awake.width, "on the same canvas");
+        if (headOrientation === "front") assert.notEqual(key(build({ eyePose: "closed", snot: "large", snotNostril: "left" })), key(build({ eyePose: "closed", snot: "large", snotNostril: "right" })), `${chickenStage}: the bubble is at either side of her beak`);
+    }
+    // The bubble is not drawn from behind, where there is no beak to see, and the other species with no nostrils have none of it.
+    const back = (extra) => key(buildAnimal({ species: "chicken", headOrientation: "back", ...extra }));
+    assert.equal(back({ snot: "large" }), back({}));
+    assert.equal(resolveAnimalConfig({ species: "chicken", snot: "huge" }).snot, "none");
+    for (const species of ["dog", "duck"]) assert.equal(resolveAnimalConfig({ species, eyePose: "closed", snot: "large" }).snot, "none");
+    // Her sleep cycle: her eyes closed and her head level, a bubble that grows, held and pops, once at each side.
+    assert.equal(chickenSleepCycle.length, 8);
+    assert.ok(chickenSleepCycle.every((f) => f.eyePose === "closed" && f.headPose === "level"));
+    assert.deepEqual(chickenSleepCycle.map((f) => f.snot), ["none", "small", "large", "large", "none", "small", "large", "large"]);
+    assert.equal(new Set(chickenSleepCycle.map((f) => key(buildAnimal({ species: "chicken", headOrientation: "front", ...f })))).size, 5);
 });

@@ -12,6 +12,10 @@ To draft the next entry from the commit history, run `pnpm changelog pixel-sprit
 
 ### Added
 
+- **A chicken can sleep with a snot bubble.** Chickens now take `eyePose` (`closed` makes her eyes short lines on the row of her beak), `snot` (`none`, `small`, `large`: a blue dot, then a ring) and `snotNostril` (`left` or `right`, the two sides of her beak from the front), as a cow does, at every stage. A new `chickenSleepCycle` plays it: her head level and eyes closed, a bubble that grows, is held and pops, once at each side. Her bubble is small: a single blue dot, then the smallest ring.
+
+### Added
+
 - **A chicken grows.** A new chicken-only `chickenStage` (`chickenStages`: `chick`, `juvenile`, `adult`, as she was drawn). A chick is drawn on her own, not scaled down from an adult: a round ball of down with a small head, a tiny beak, stubby legs and a tuft for a tail, yellow, white, brown or black (`chickenChickCoats`: a golden or grey coat is yellow, `chickenDown`), with no comb, wattle, crest, muffs, earlobes, leg feathers or sickle; a juvenile is a smaller young chicken, male or female with a small comb and wattle and no sickle tail. They stand on the adult's line and walk, peck, flap their wings (a chick's wings are small shapes of their own at every pose), scratch the ground and wiggle the end of the tail (only the tip, a pixel or two) like an adult. Seen from behind, a chicken's body and tail are in front of her head (at every stage), so when she pecks her head goes down behind her body. A juvenile, who is male or female, is symmetric from the front and from behind and on the adult's middle line, in every combination. `randomAnimal` picks a stage too, after everything it picked before; a chick is one colour, so the fixed colours of feathers (green, bronze and the like) of a grown bird do not apply to her, wherever they came from (a custom hex colour still does). The studio's Animals page has a Growth stage row.
 
 ### Added

@@ -19,6 +19,12 @@ const bubble = (snotNostril: AnimalNostril, snot: AnimalSnot): AnimalFrame => ({
 export const sleepCycle: readonly AnimalFrame[] = (["left", "right"] as const).flatMap((nostril) => (["none", "small", "large", "large"] as const).map((snot) => bubble(nostril, snot)));
 
 /**
+ * A chicken asleep: she stands with her head level and her eyes closed, and a bubble grows at her beak (small, then large, held for a moment) and pops, first at the left of her beak and then at the right, as a cow's does at her nostrils
+ * (seen from the side there is one beak, so the two halves look the same). Play it slowly, about half a second a frame.
+ */
+export const chickenSleepCycle: readonly AnimalFrame[] = (["left", "right"] as const).flatMap((nostril) => (["none", "small", "large", "large"] as const).map((snot): AnimalFrame => ({ headPose: "level", eyePose: "closed", snot, snotNostril: nostril })));
+
+/**
  * Drinking, with the head bent down to the water and the eyes closed: the tongue slowly comes out (a third, then two thirds) and goes back in the same way,
  * again and again. It does not reach all the way out (`out` is not in the cycle). A fifth of a second a frame is a lap.
  */

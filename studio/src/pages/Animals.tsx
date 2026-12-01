@@ -20,6 +20,7 @@ import {
     animalTonguePoses,
     drinkCycle,
     sleepCycle,
+    chickenSleepCycle,
     animalHeadPoses,
     chickenCombs,
     chickenWattles,
@@ -310,9 +311,9 @@ export function AnimalsPage({ route }: { route: Route }) {
               earPose: sleeping ? "level" : earPose,
               eatPose,
               ...(wingPose ? { wingPose } : {}),
-              ...chickenMoves,
+              ...(sleeping ? {} : chickenMoves),
               ...(blinking ? { eyePose: "closed" as const } : {}),
-              ...(sleeping ? sleepCycle[sleepStep] : drinking ? drinkCycle[drinkStep] : {})
+              ...(sleeping ? (look.species === "chicken" ? chickenSleepCycle : sleepCycle)[sleepStep] : drinking ? drinkCycle[drinkStep] : {})
           };
     const variant = variantOf(route);
     const raster = toVariant(buildAnimal(shownLook), variant);
@@ -396,7 +397,7 @@ export function AnimalsPage({ route }: { route: Route }) {
                         {look.species === "chicken" && <button className="btn" onClick={() => setCfg((prev) => ({ ...chickenBreeds.silkie, headOrientation: resolveAnimalConfig(prev).headOrientation }))}>Silkie</button>}
                         <button className="btn" aria-pressed={walking} onClick={() => { setStep(0); setWalking((w) => !w); setSleeping(false); setDrinking(false); }}>{walking ? "Stop walking" : "Walk"}</button>
                         {grazer && <button className="btn" aria-pressed={eating} onClick={() => { setEatStep(0); setEating((e) => !e); setSleeping(false); setDrinking(false); }}>{eating ? "Stop eating" : "Eat grass"}</button>}
-                        {grazer && <button className="btn" aria-pressed={sleeping} onClick={() => { setSleepStep(0); setSleeping((s) => !s); setDrinking(false); setEating(false); setWalking(false); }}>{sleeping ? "Wake up" : "Sleep"}</button>}
+                        {(grazer || look.species === "chicken") && <button className="btn" aria-pressed={sleeping} onClick={() => { setSleepStep(0); setSleeping((s) => !s); setDrinking(false); setEating(false); setWalking(false); }}>{sleeping ? "Wake up" : "Sleep"}</button>}
                         {grazer && <button className="btn" aria-pressed={drinking} onClick={() => { setDrinkStep(0); setDrinking((d) => !d); setSleeping(false); setEating(false); setWalking(false); }}>{drinking ? "Stop drinking" : "Drink water"}</button>}
                         {look.species === "chicken" && <button className="btn" aria-pressed={wings.phase === "opening" || wings.phase === "flapping" || wings.phase === "finishing"} onClick={() => setWings(pressed)}>{wings.phase === "opening" || wings.phase === "flapping" || wings.phase === "finishing" ? "Stop flapping" : "Flap wings"}</button>}
                         {look.species === "chicken" && <button className="btn" aria-pressed={pecking} onClick={() => { setPeckStep(0); setPecking((p) => !p); }}>{pecking ? "Stop pecking" : "Peck"}</button>}

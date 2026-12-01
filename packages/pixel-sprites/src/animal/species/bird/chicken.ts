@@ -1,6 +1,6 @@
 import { mirrorMask, type PixelMask } from "../../../core/maskUtils";
 import { rampFromHex, type HexColor } from "../../../core/customColor";
-import { animalCoats, chickenBeakColours, chickenChickCoats, chickenCombColours, chickenEarlobeColours, chickenFaceColours, chickenLegColours, chickenPlumage, type AnimalCoat } from "../../palette";
+import { animalCoats, animalInk, chickenBeakColours, chickenChickCoats, chickenCombColours, chickenEarlobeColours, chickenFaceColours, chickenLegColours, chickenPlumage, type AnimalCoat } from "../../palette";
 import { chickenBackTailMask } from "../../masks/bird/chicken/backTail.mask";
 import { chickenBackTailSickleMask } from "../../masks/bird/chicken/backTailSickle.mask";
 import { chickenFrontBeakMask } from "../../masks/bird/chicken/frontBeak.mask";
@@ -71,6 +71,8 @@ import { chickenWingDownMask } from "../../masks/bird/chicken/wingDown.mask";
 import { chickenWingOutMask } from "../../masks/bird/chicken/wingOut.mask";
 import { chickenWingUpMask } from "../../masks/bird/chicken/wingUp.mask";
 import type { Ramp } from "../../../core/sprite";
+import { ruminantBubbleSmallMask } from "../../masks/ruminant/bubbleSmall.mask";
+import { ruminantClosedEyeMask } from "../../masks/ruminant/closedEye.mask";
 import { atChickenStage } from "../ruminant/stages";
 import type { LegPose } from "../../../avatar/legPoses";
 import { EYE, dot, flat, own, shaded, standOn } from "../helpers";
@@ -130,6 +132,25 @@ const FRONT_CHEST_Y = 6;
 /** The ramp her chest is drawn in, or nothing when it is the colour of the rest of her: a custom hex colour, or one of the colours of feathers. */
 /** A flat colour of a chicken's, for one of her fixed colours or a custom hex colour. */
 const flatColour = (hex: string, fixed: string | undefined) => (hex ? own(rampFromHex(hex as HexColor).base) : fixed ? own(fixed) : undefined);
+/**
+ * Her eyes and what comes from her beak. Open, an eye is a dot; asleep (`eyePose: "closed"`) it is a short line a row lower, on the row of her beak, and she has a snot bubble at her beak, as a cow has at her nostril: from the side it
+ * is in front of her beak; from the front it hangs from the left or the right of the two pixels of her beak (`snotNostril`). It is small (a single blue dot) and then large (the smallest ring), in the colour of a cow's bubble, for a chicken's
+ * is a small thing.
+ */
+function eyesOf(t: AnimalTraits, view: AnimalView, at: { open: readonly (readonly [number, number])[]; closed: readonly (readonly [number, number])[]; beak: readonly [number, number] }): AnimalPart[] {
+    const parts: AnimalPart[] = t.eyePose === "closed" ? at.closed.map(([x, y]) => flat(ruminantClosedEyeMask, x, y, EYE, "base")) : at.open.map(([x, y]) => flat(dot, x, y, EYE, "base"));
+    if (t.snot === "none") return parts;
+    const [beakX, beakY] = at.beak;
+    const ring = own(animalInk.bubble);
+    if (view === "side") {
+        parts.push(t.snot === "small" ? flat(dot, beakX + 1, beakY, ring, "base") : flat(ruminantBubbleSmallMask, beakX + 1, beakY - 1, ring, "base"));
+    } else {
+        const nx = beakX + (t.snotNostril === "left" ? 0 : 1);
+        parts.push(t.snot === "small" ? flat(dot, nx, beakY + 1, ring, "base") : flat(ruminantBubbleSmallMask, nx - 1, beakY + 1, ring, "base"));
+    }
+    return parts;
+}
+
 /** Feathers down her legs: each leg gets its upper rows widened by a pixel each side, in her coat's colour, drawn where the leg is, so they move with it. */
 function feathered(legs: readonly AnimalPart[], ramp: Ramp): AnimalPart[] {
     return legs.flatMap((leg) => {
@@ -333,7 +354,7 @@ function groupsOf(view: AnimalView, pose: LegPose, t: AnimalTraits): readonly An
                     ...(t.muffs === "muffs" ? [shaded(chickenSideMuffsMask, SIDE_MUFFS_X, SIDE_MUFFS_Y, headColours)] : []),
                     ...lobes(SIDE_LOBES),
                     ...(wattle ? [flat(wattle.side, 9, WATTLE_Y, red, "base")] : []),
-                    flat(dot, 8, EYES_Y, EYE, "base")
+                    ...eyesOf(t, "side", { open: [[8, EYES_Y]], closed: [[8, BEAK_Y]], beak: [10, BEAK_Y] })
                 ]
             }
         ];
@@ -364,7 +385,7 @@ function groupsOf(view: AnimalView, pose: LegPose, t: AnimalTraits): readonly An
         },
         {
             name: "head",
-            parts: [...crown, flat(chickenFrontBeakMask, 5, BEAK_Y, beakColours, "base"), ...(t.muffs === "muffs" ? [shaded(chickenFrontMuffsMask, FRONT_MUFFS_X, FRONT_MUFFS_Y, headColours)] : []), ...lobes(FRONT_LOBES), ...(wattle ? [flat(wattle.front, 5, WATTLE_Y, red, "base")] : []), flat(dot, 4, EYES_Y, EYE, "base"), flat(dot, 7, EYES_Y, EYE, "base")]
+            parts: [...crown, flat(chickenFrontBeakMask, 5, BEAK_Y, beakColours, "base"), ...(t.muffs === "muffs" ? [shaded(chickenFrontMuffsMask, FRONT_MUFFS_X, FRONT_MUFFS_Y, headColours)] : []), ...lobes(FRONT_LOBES), ...(wattle ? [flat(wattle.front, 5, WATTLE_Y, red, "base")] : []), ...eyesOf(t, "front", { open: [[4, EYES_Y], [7, EYES_Y]], closed: [[3, BEAK_Y], [7, BEAK_Y]], beak: [5, BEAK_Y] })]
         }
     ];
 }
@@ -413,7 +434,7 @@ function chickGroups(view: AnimalView, pose: LegPose, t: AnimalTraits): readonly
                     shaded(chickSideHeadMask, 6, 4, headColours),
                     ...(faceColours ? [flat(chickChestMask, 9, 5, faceColours, "base")] : []),
                     flat(dot, 11, 6, beakColours, "base"),
-                    flat(dot, 9, 5, EYE, "base")
+                    ...eyesOf(t, "side", { open: [[9, 5]], closed: [[8, 6]], beak: [11, 6] })
                 ]
             }
         ];
@@ -439,7 +460,7 @@ function chickGroups(view: AnimalView, pose: LegPose, t: AnimalTraits): readonly
     }
     return [
         { name: "body", parts: [...legs, ...wings, ...body, ...(chest ? [flat(chickChestMask, 5, 8, chest, "base")] : []), ...marks] },
-        { name: "head", parts: [head, ...(faceColours ? [flat(chickChestMask, 5, 5, faceColours, "base")] : []), flat(chickenFrontBeakMask, 5, 6, beakColours, "base"), flat(dot, 4, 5, EYE, "base"), flat(dot, 7, 5, EYE, "base")] }
+        { name: "head", parts: [head, ...(faceColours ? [flat(chickChestMask, 5, 5, faceColours, "base")] : []), flat(chickenFrontBeakMask, 5, 6, beakColours, "base"), ...eyesOf(t, "front", { open: [[4, 5], [7, 5]], closed: [[3, 6], [7, 6]], beak: [5, 6] })] }
     ];
 }
 

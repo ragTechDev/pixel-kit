@@ -104,13 +104,13 @@ export interface AnimalConfig {
     woolColor?: HexColor | "";
     /** Sheep only: a hex colour for her body: her face, ears and legs, and her skin (a paler shade of it) when she is sheared. */
     bodyColor?: HexColor | "";
-    /** Cow only: `open` eyes, or `closed` in a line. */
+    /** Cow and chicken: `open` eyes, or `closed` in a line. */
     eyePose?: AnimalEyePose;
     /** Cow only: the tongue `in`, or `out` under the muzzle. */
     tonguePose?: AnimalTonguePose;
-    /** Cow only: a snot bubble at a nostril, `none`, `small` or `large`. */
+    /** Cow and chicken: a snot bubble at a nostril, or at a chicken's beak, `none`, `small` or `large`. */
     snot?: AnimalSnot;
-    /** Cow only: which nostril the snot bubble is at, `left` or `right`. */
+    /** Cow and chicken: which nostril the snot bubble is at, `left` or `right` (a chicken's two are the two sides of her beak, from the front). */
     snotNostril?: AnimalNostril;
     /** Cow only: eating grass. `none` is not; `eatCycle` is the order to play the rest in, slowly. Eating lowers the head by itself, and puts a tuft of `grass` in the mouth. */
     eatPose?: AnimalEatPose;
@@ -188,7 +188,7 @@ export const defaultAnimalConfig: Readonly<ResolvedAnimalConfig> = {
 export const animalCoatsFor = (species: AnimalSpecies): readonly AnimalCoat[] => speciesTable[species].coats;
 
 /** The choices each species has beyond its coat. */
-export const animalChoices = { chicken: ["comb", "wattle", "combShade", "combColor", "tail", "tailPlumage", "tailColor", "chestPlumage", "chestColor", "wingPlumage", "wingColor", "headPlumage", "headColor", "hacklePlumage", "hackleColor", "saddlePlumage", "saddleColor", "legShade", "legColor", "crest", "muffs", "legFeathers", "fluff", "beakShade", "beakColor", "faceShade", "faceColor", "earlobe", "earlobeColor", "chickenStage", "wingPose", "scratchPose", "headPose", "tailPose"], cow: ["coatColor", "horns", "headPose", "spots", "spotSeed", "tailPose", "earPose", "eatPose", "grass", "eyePose", "tonguePose", "snot", "snotNostril", "stage"], dog: ["ears"], duck: [], sheep: ["sheepStage", "woolColor", "bodyColor", "fleece", "headPose", "tailPose", "earPose", "eatPose", "grass", "eyePose", "tonguePose", "snot", "snotNostril"] } as const satisfies Record<AnimalSpecies, readonly string[]>;
+export const animalChoices = { chicken: ["comb", "wattle", "combShade", "combColor", "tail", "tailPlumage", "tailColor", "chestPlumage", "chestColor", "wingPlumage", "wingColor", "headPlumage", "headColor", "hacklePlumage", "hackleColor", "saddlePlumage", "saddleColor", "legShade", "legColor", "crest", "muffs", "legFeathers", "fluff", "beakShade", "beakColor", "faceShade", "faceColor", "earlobe", "earlobeColor", "chickenStage", "eyePose", "snot", "snotNostril", "wingPose", "scratchPose", "headPose", "tailPose"], cow: ["coatColor", "horns", "headPose", "spots", "spotSeed", "tailPose", "earPose", "eatPose", "grass", "eyePose", "tonguePose", "snot", "snotNostril", "stage"], dog: ["ears"], duck: [], sheep: ["sheepStage", "woolColor", "bodyColor", "fleece", "headPose", "tailPose", "earPose", "eatPose", "grass", "eyePose", "tonguePose", "snot", "snotNostril"] } as const satisfies Record<AnimalSpecies, readonly string[]>;
 
 const own = (table: object, value: unknown): boolean => typeof value === "string" && Object.prototype.hasOwnProperty.call(table, value);
 
@@ -364,6 +364,8 @@ function canvasOf(species: AnimalSpecies): Canvas {
                         for (const view of animalViews) {
                             for (const legPose of Object.keys(legPoses) as LegPose[]) {
                                 for (const headPose of headPoses) {
+                                    // A chicken sleeps with her head level: the bubble at her beak is not drawn with her head down at the ground, and the canvas has no room for that.
+                                    if (species === "chicken" && face.snot !== "none" && headPose !== "level") continue;
                                     for (const group of def.groups(view, legPose, traits)) {
                                         const move = group.name === "head" ? headMove(def, view, headPose, eatPose, traits) : { x: 0, y: 0 };
                                         for (const part of group.parts) {
