@@ -1,6 +1,6 @@
 import { generator } from "./random";
 import { resolveAnimalConfig, type AnimalConfig, type ResolvedAnimalConfig } from "./animal";
-import { chickenCombs, chickenWattles, chickenTails, chickenTailPlumages, chickenChestPlumages, chickenWingPlumages, chickenHeadPlumages, chickenHacklePlumages, chickenSaddlePlumages, chickenLegShades, chickenStages, chickenCombShades, duckPatterns, duckCollars, cowHorns, cowSpots, dogEars, animalSpecies, speciesTable, type AnimalSpecies } from "./species";
+import { chickenCombs, chickenWattles, chickenTails, chickenTailPlumages, chickenChestPlumages, chickenWingPlumages, chickenHeadPlumages, chickenHacklePlumages, chickenSaddlePlumages, chickenLegShades, chickenStages, duckStages, chickenCombShades, duckPatterns, duckCollars, cowHorns, cowSpots, dogEars, animalSpecies, speciesTable, type AnimalSpecies } from "./species";
 import { chickenBreeds } from "./breeds";
 import { SPOT_SEEDS } from "./species/ruminant/spots";
 
@@ -34,5 +34,6 @@ export function randomAnimal(species?: AnimalSpecies, seed: number = Math.floor(
     // A chick is one colour (yellow, white, brown or black, from her coat), so a random one has none of the grown bird's coloured feathers, and her legs are not green.
     const chick: AnimalConfig = { tailPlumage: "coat", chestPlumage: "coat", wingPlumage: "coat", headPlumage: "coat", hacklePlumage: "coat", saddlePlumage: "coat" };
     const legs: AnimalConfig = parts.legShade === "green" ? { legShade: "yellow" } : {};
-    return resolveAnimalConfig({ ...base, ...marks, ...feathers, ...parts, ...(chickenStage === "chick" ? { ...chick, ...legs } : {}), chickenStage });
+    const duckStage = pick(duckStages);
+    return resolveAnimalConfig({ ...base, ...marks, ...feathers, ...parts, ...(chickenStage === "chick" ? { ...chick, ...legs } : {}), chickenStage, duckStage });
 }

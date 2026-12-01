@@ -1,6 +1,6 @@
 import { mirrorMask } from "../../../core/maskUtils";
 import { rampFromHex, type HexColor } from "../../../core/customColor";
-import { animalCoats, animalGrass, chickenBeakColours, chickenLegColours, type AnimalCoat } from "../../palette";
+import { animalCoats, animalGrass, duckDownCoats, chickenBeakColours, chickenLegColours, type AnimalCoat } from "../../palette";
 import { birdFrontChestMask } from "../../masks/bird/frontChest.mask";
 import { birdSideChestMask } from "../../masks/bird/sideChest.mask";
 import { duckFrontCollarMask } from "../../masks/bird/duck/frontCollar.mask";
@@ -30,7 +30,8 @@ import { birdWingUpMask } from "../../masks/bird/wingUp.mask";
 import { bend, chestRamp, tilt, eyesOf, flat, flatColour, own, partRamp, shaded, standOn, tailRamp } from "../helpers";
 import type { Ramp } from "../../../core/sprite";
 import type { LegPose } from "../../../avatar/legPoses";
-import { animalSwimPoses, animalWingPoses, type AnimalEatPose, type AnimalGroup, type AnimalPart, type AnimalHeadPose, type AnimalTraits, type AnimalView, type Species } from "../types";
+import { atDuckStage } from "../ruminant/stages";
+import { animalSwimPoses, animalWingPoses, duckStages, type AnimalEatPose, type AnimalGroup, type AnimalPart, type AnimalHeadPose, type AnimalTraits, type AnimalView, type Species } from "../types";
 
 // The heights things stand at, in the duck's own pixels (0 is the top of the picture). A duck sits lower than a chicken, with a shorter neck and shorter legs: the feet
 // end on one line (row 11) in every view, so each view's legs start where its body ends.
@@ -117,7 +118,8 @@ function legsOf(view: AnimalView, pose: LegPose, LEGS: Ramp, t: AnimalTraits) {
  * a bubble at its bill. It has no comb, wattle, crest or sickle tail, and a flat bill, wide from the front and long from the side, where a chicken has a small beak.
  */
 function groupsOf(view: AnimalView, pose: LegPose, t: AnimalTraits): readonly AnimalGroup[] {
-    const groups = standing(view, pose, t);
+    const grown: AnimalTraits = t.duckStage === "duckling" ? { ...t, headPlumage: "coat", chestPlumage: "coat", wingPlumage: "coat", tailPlumage: "coat", pattern: "none", collar: "none" } : t;
+    const groups = standing(view, pose, grown);
     if (t.swimPose === "none") return groups;
     // Afloat, what is under the surface is cut off (the head too, when it tips) and the foam is drawn over the cut.
     return groups.map((group) => ({
@@ -127,7 +129,8 @@ function groupsOf(view: AnimalView, pose: LegPose, t: AnimalTraits): readonly An
 }
 
 function standing(view: AnimalView, pose: LegPose, t: AnimalTraits): readonly AnimalGroup[] {
-    const coat = animalCoats[t.coat as AnimalCoat];
+    // A duckling is one colour, its down: it has none of the colours of feathers, markings or ring of a grown duck.
+    const coat = t.duckStage === "duckling" ? duckDownCoats[t.coat as keyof typeof duckDownCoats] : animalCoats[t.coat as AnimalCoat];
     // Each part is its coat's colour, a colour of feathers (a mallard's green head) or a custom hex colour; the chest is only drawn when it is another colour. The bill and the legs are one flat colour each.
     const headColours = partRamp(t.headColor, t.headPlumage, coat);
     const wingColours = partRamp(t.wingColor, t.wingPlumage, coat);
@@ -205,6 +208,18 @@ function standing(view: AnimalView, pose: LegPose, t: AnimalTraits): readonly An
     ];
 }
 
+/** Where an adult duck's head goes for a head pose. */
+function adultHeadOffset(view: AnimalView, pose: AnimalHeadPose, t: AnimalTraits): { x: number; y: number } {
+
+    // Dabbling, the head goes down into the water, forward from the side.
+    if (t.swimPose === "tip") return view === "side" ? { x: 3, y: 4 } : { x: 0, y: 4 };
+    // Afloat, the head stays up (it does not peck at the water) and bobs forward and back as it swims: back when floating, a pixel forward when paddling, as seen from the side.
+    if (t.swimPose !== "none") return { x: t.swimPose === "paddle" && view === "side" ? 1 : 0, y: 0 };
+    if (pose === "level") return { x: 0, y: 0 };
+    if (view === "side") return pose === "raised" ? { x: -1, y: -1 } : { x: 3, y: 3 };
+    return { x: 0, y: pose === "raised" ? -1 : 5 };
+}
+
 export const duck: Species = {
     coats: ["white", "yellow", "brown", "black", "grey", "cream", "tan"],
     wingPoses: animalWingPoses,
@@ -215,13 +230,12 @@ export const duck: Species = {
     },
     // Its head moves on its own, on a body that stays put: raised, it goes back and up a pixel; lowered, it goes down and forward to the water, to dip.
     headOffset(view: AnimalView, pose: AnimalHeadPose, t: AnimalTraits) {
-        // Dabbling, the head goes down into the water, forward from the side.
-        if (t.swimPose === "tip") return view === "side" ? { x: 3, y: 4 } : { x: 0, y: 4 };
-        // Afloat, the head stays up (it does not peck at the water) and bobs forward and back as it swims: back when floating, a pixel forward when paddling, as seen from the side.
-        if (t.swimPose !== "none") return { x: t.swimPose === "paddle" && view === "side" ? 1 : 0, y: 0 };
-        if (pose === "level") return { x: 0, y: 0 };
-        if (view === "side") return pose === "raised" ? { x: -1, y: -1 } : { x: 3, y: 3 };
-        return { x: 0, y: pose === "raised" ? -1 : 5 };
+        const o = adultHeadOffset(view, pose, t);
+        // A smaller duck's head goes less far, but never less than a pixel when it goes at all.
+        const k = t.duckStage === "duckling" ? 0.4 : t.duckStage === "juvenile" ? 0.6 : 1;
+        const scaled = (d: number) => (d === 0 || k === 1 ? d : Math.sign(d) * Math.max(1, Math.round(Math.abs(d) * k)));
+        return { x: scaled(o.x), y: scaled(o.y) };
     },
-    groups: groupsOf
+    duckStages,
+    groups: (view, pose, t) => atDuckStage(groupsOf(view, pose, t), view, t.duckStage)
 };

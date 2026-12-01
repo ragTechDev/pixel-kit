@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { animalSwimPoses, swimCycle, dabbleCycle, duckPatterns, duckCollars, duckBreeds, scratchCycle, animalScratchPoses, peckCycle, animalTailPoses, chickenCombShades, chickenCombColours, chickenCombs, chickenWattles, chickenTails, chickenTailPlumages, chickenChestPlumages, chickenWingPlumages, chickenHeadPlumages, chickenHacklePlumages, chickenSaddlePlumages, chickenLegShades, chickenLegColours, chickenCrests, chickenMuffs, chickenLegFeathers, chickenFluffs, chickenBeakShades, chickenFaceShades, chickenEarlobes, chickenBeakColours, chickenFaceColours, chickenEarlobeColours, chickenBreeds, chickenStages, chickenSleepCycle, chickenChickCoats, chickenDown, chickenPlumage, sheepStages, animalChoices, animalWingPoses, flapCycle, spreadCycle, foldCycle, animalFleeces, animalStages, SPOT_SEEDS, blinkCycle, drinkCycle, sleepCycle, animalCoats, animalGrass, earCycle, eatCycle, tailCycle, animalCoatsFor, animalInk, sheepFaces, sheepSkins, animalKey, animalSize, animalSpecies, buildAnimal, buildAnimalParts, defaultAnimalConfig, randomAnimal, resolveAnimalConfig, walkCycle } from "../dist/index.js";
+import { duckStages, animalSwimPoses, swimCycle, dabbleCycle, duckPatterns, duckCollars, duckBreeds, scratchCycle, animalScratchPoses, peckCycle, animalTailPoses, chickenCombShades, chickenCombColours, chickenCombs, chickenWattles, chickenTails, chickenTailPlumages, chickenChestPlumages, chickenWingPlumages, chickenHeadPlumages, chickenHacklePlumages, chickenSaddlePlumages, chickenLegShades, chickenLegColours, chickenCrests, chickenMuffs, chickenLegFeathers, chickenFluffs, chickenBeakShades, chickenFaceShades, chickenEarlobes, chickenBeakColours, chickenFaceColours, chickenEarlobeColours, chickenBreeds, chickenStages, chickenSleepCycle, chickenChickCoats, chickenDown, chickenPlumage, sheepStages, animalChoices, animalWingPoses, flapCycle, spreadCycle, foldCycle, animalFleeces, animalStages, SPOT_SEEDS, blinkCycle, drinkCycle, sleepCycle, animalCoats, animalGrass, earCycle, eatCycle, tailCycle, animalCoatsFor, animalInk, sheepFaces, sheepSkins, animalKey, animalSize, animalSpecies, buildAnimal, buildAnimalParts, defaultAnimalConfig, randomAnimal, resolveAnimalConfig, walkCycle } from "../dist/index.js";
 
 const allowed = new Set([...Object.values(animalCoats).flatMap((r) => Object.values(r)), ...Object.values(animalInk.comb), ...Object.values(animalInk.muzzle), ...Object.values(animalInk.patch), animalInk.beak, animalInk.legs, animalInk.horn, animalInk.eye, animalInk.nose]);
 const shape = (r) => [...r.px].map((p) => (p ? 1 : 0)).join("");
@@ -1824,4 +1824,41 @@ test("a swimming duck's head bobs: a pixel further forward when paddling than wh
     const [floating, paddling] = [heads("float"), heads("paddle")];
     const left = (r) => { let l = r.width; for (let y = 0; y < r.height; y++) for (let x = 0; x < r.width; x++) if (r.px[y * r.width + x]) l = Math.min(l, x); return l; };
     assert.equal(left(paddling.head), left(floating.head) + 1, "the head is a pixel further forward");
+});
+
+test("a duck grows: a duckling, a juvenile, an adult, each smaller than the next, standing on one line, and a duckling is one colour", () => {
+    const look = (r) => JSON.stringify([...r.px].map((p) => (p ? r.colors[p].toLowerCase() : null)));
+    const size = animalSize("duck");
+    assert.deepEqual([...duckStages], ["duckling", "juvenile", "adult"]);
+    assert.equal(defaultAnimalConfig.duckStage, "adult");
+    assert.ok(animalChoices.duck.includes("duckStage"));
+    for (const other of ["chicken", "cow", "dog", "sheep"]) assert.ok(!animalChoices[other].includes("duckStage"), other);
+    assert.equal(resolveAnimalConfig({ species: "duck", duckStage: "goose" }).duckStage, "adult");
+    assert.equal(animalKey({ species: "chicken", duckStage: "duckling" }), animalKey({ species: "chicken" }));
+    assert.equal(animalKey({ species: "duck", chickenStage: "chick" }), animalKey({ species: "duck" }));
+    const pixels = (r) => [...r.px].filter(Boolean).length;
+    const lowest = (r) => { let last = -1; for (let y = 0; y < r.height; y++) for (let x = 0; x < r.width; x++) if (r.px[y * r.width + x]) last = y; return last; };
+    for (const headOrientation of ["right", "front", "back"]) {
+        const [duckling, juvenile, adult] = duckStages.map((duckStage) => buildAnimal({ species: "duck", coat: "white", duckStage, headOrientation }));
+        assert.ok(pixels(duckling) < pixels(juvenile) && pixels(juvenile) < pixels(adult), `${headOrientation}: each is bigger than the last`);
+        assert.equal(lowest(duckling), lowest(adult), `${headOrientation}: they stand on one line`);
+        assert.equal(lowest(juvenile), lowest(adult), `${headOrientation}: they stand on one line`);
+        // Every pose is on the same canvas, at every stage.
+        for (const duckStage of duckStages) {
+            const plain = buildAnimal({ species: "duck", duckStage, headOrientation });
+            for (const extra of [{ wingPose: "out" }, { wingPose: "up" }, { scratchPose: "lift" }, { headPose: "lowered" }, { headPose: "raised" }, { tailPose: "left" }, { eatPose: "reach" }, { swimPose: "float" }, { swimPose: "paddle" }, { swimPose: "tip" }, { swimPose: "upend" }, { eyePose: "closed" }]) {
+                const r = buildAnimal({ species: "duck", duckStage, headOrientation, ...extra });
+                assert.deepEqual([r.width, r.height], [size.width, size.height], `${duckStage} ${headOrientation} ${JSON.stringify(extra)}: one canvas`);
+                if (!(headOrientation === "front" && "tailPose" in extra) && !(headOrientation === "back" && ("eyePose" in extra || "eatPose" in extra || ("wingPose" in extra && extra.wingPose === "folded")))) assert.notEqual(look(r), look(plain), `${duckStage} ${headOrientation} ${JSON.stringify(extra)}: a different picture`);
+            }
+        }
+    }
+    // A duckling is the colour of its down: yellow for a white duck, and none of the colours of feathers, markings or ring of a grown duck; a custom colour still applies.
+    const down = (r) => new Set(look(r).replace(/[\[\]"]/g, "").split(",").filter((c) => c && c !== "null"));
+    const bare = buildAnimal({ species: "duck", coat: "white", duckStage: "duckling", headOrientation: "front" });
+    const dressed = buildAnimal({ species: "duck", coat: "white", duckStage: "duckling", headOrientation: "front", headPlumage: "green", pattern: "mottled", collar: "ring", chestPlumage: "bronze" });
+    assert.equal(look(dressed), look(bare), "a duckling has none of them");
+    assert.ok(down(bare).has("#f2cf4a"), "its down is yellow");
+    assert.ok(down(buildAnimal({ species: "duck", duckStage: "duckling", headOrientation: "front", headColor: "#336699" })).has("#336699"), "but a custom colour is used");
+    assert.notEqual(look(buildAnimal({ species: "duck", duckStage: "juvenile", headPlumage: "green" })), look(buildAnimal({ species: "duck", duckStage: "juvenile" })), "a juvenile keeps its colours");
 });

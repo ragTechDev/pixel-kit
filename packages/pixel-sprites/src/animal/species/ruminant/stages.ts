@@ -3,7 +3,7 @@ import type { Ramp } from "../../../core/sprite";
 import { animalInk } from "../../palette";
 import { cowUdderMask } from "../../masks/ruminant/cow/udder.mask";
 import { HORN, flat, shaded, swish } from "../helpers";
-import type { AnimalGroup, AnimalPart, AnimalStage, AnimalView, ChickenStage, SheepStage } from "../types";
+import type { AnimalGroup, AnimalPart, AnimalStage, AnimalView, ChickenStage, DuckStage, SheepStage } from "../types";
 
 /**
  * How each stage differs from an adult. The body (its shapes, legs and tail) is scaled `sx` across and `sy` up about the middle of its feet, so it stays on
@@ -279,4 +279,28 @@ const chickenAnchors = (view: AnimalView) => ({ feet: { x: view === "side" ? 5 :
 /** A chicken's groups at a stage of growth, from her groups as an adult. */
 export function atChickenStage(groups: readonly AnimalGroup[], view: AnimalView, stage: ChickenStage): readonly AnimalGroup[] {
     return stage === "juvenile" ? restage(groups, chickenShapes, chickenAnchors(view), { mirrored: true, symmetric: true }) : groups;
+}
+
+/**
+ * How each stage of a duck differs from an adult: a juvenile is an adult scaled down, a duckling is smaller still and has a bigger head for its body. As for a chicken, the head is scaled about the neck and the
+ * body about the feet. What is under the water (the water line of a swimming duck, `clip`) is scaled with the body.
+ */
+const duckShapes: Record<Exclude<DuckStage, "adult">, { sx: number; sy: number; head: number; horns: boolean }> = {
+    juvenile: { sx: 0.82, sy: 0.82, head: 0.92, horns: true },
+    duckling: { sx: 0.62, sy: 0.62, head: 0.8, horns: true }
+};
+
+/** The line a duck's feet stand on (the bottom of its legs) and where its head joins its body, in the pixels of an adult duck, for each view. */
+const DUCK_FEET = 12;
+const duckAnchors = (view: AnimalView) => ({ feet: { x: view === "side" ? 5 : 6, y: DUCK_FEET }, neck: view === "side" ? { x: 7, y: 5 } : { x: 6, y: 5 } });
+
+/** A duck's groups at a stage of growth, from its groups as an adult. */
+export function atDuckStage(groups: readonly AnimalGroup[], view: AnimalView, stage: DuckStage): readonly AnimalGroup[] {
+    if (stage === "adult") return groups;
+    const s = duckShapes[stage];
+    const anchors = duckAnchors(view);
+    return restage(groups, s, anchors, { mirrored: true, symmetric: true }).map((group) => ({
+        ...group,
+        parts: group.parts.map((part) => (part.clip === undefined ? part : { ...part, clip: Math.round(anchors.feet.y + (part.clip - anchors.feet.y) * s.sy) }))
+    }));
 }

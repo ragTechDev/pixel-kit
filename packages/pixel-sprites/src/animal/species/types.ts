@@ -61,6 +61,9 @@ export type ChickenEarlobe = (typeof chickenEarlobes)[number];
  * How grown a chicken is: a `chick` (small, downy, with no comb or wattle, and a white one is yellow), a `juvenile` (a young chicken, male or female, bigger, with a small comb and wattle and no sickle tail) or an `adult`, as she
  * is drawn by default.
  */
+/** How grown a duck is: a `duckling` (small, downy and one colour), a `juvenile` (an adult scaled down, on its way) or an `adult`. */
+export const duckStages = ["duckling", "juvenile", "adult"] as const;
+export type DuckStage = (typeof duckStages)[number];
 export const chickenStages = ["chick", "juvenile", "adult"] as const;
 export type ChickenStage = (typeof chickenStages)[number];
 /** The red of a chicken's comb and wattle: `bright` (as she was drawn) or `pale`. A custom `combColor` is used in place of either. */
@@ -236,6 +239,7 @@ export interface AnimalTraits {
     /** A validated hex colour for her earlobes, or "" for the colour they have from her `earlobe`. */
     earlobeColor: string;
     chickenStage: ChickenStage;
+    duckStage: DuckStage;
     ears: DogEars;
     horns: CowHorns;
     spots: CowSpots;
@@ -312,6 +316,8 @@ export interface Species {
     readonly stages?: readonly AnimalStage[];
     /** The stages of growth of a chicken, if it has them. */
     readonly chickenStages?: readonly ChickenStage[];
+    /** The stages of growth of a duck, if it has them. */
+    readonly duckStages?: readonly DuckStage[];
     /** The states of its wool, if it has them. */
     readonly fleeces?: readonly AnimalFleece[];
     /** The positions of its wings, if it can move them. */

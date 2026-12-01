@@ -52,6 +52,12 @@ export const chickenDown = { outline: "#8A6A1E", base: "#F2CF4A", shadow: "#D9AE
  */
 export const chickenChickCoats = { white: animalCoats.white, brown: animalCoats.brown, black: animalCoats.black, golden: chickenDown, grey: chickenDown } as const satisfies Record<string, Ramp>;
 
+/**
+ * The colour of a duckling for each coat of a duck: the down of a duckling is yellow for a white, yellow or cream duck (a Pekin's is), and brown, black or golden for the duck of that colour. A grey
+ * (mallard) or tan duck has a brown one.
+ */
+export const duckDownCoats = { white: chickenDown, yellow: chickenDown, cream: chickenDown, brown: animalCoats.brown, tan: animalCoats.golden, grey: animalCoats.brown, black: animalCoats.black } as const satisfies Record<string, Ramp>;
+
 /** The reds of a chicken's comb and wattle, which are the same red: `bright` (as she was drawn, the red of `animalInk.comb`) and a `pale` one, a pinker red that is darker than the orange of her beak, so the two are not mistaken for one another. */
 export const chickenCombColours = {
     bright: { outline: "#7A2E3A", base: "#E0525F", shadow: "#B53A4A", highlight: "#F4909A" },
