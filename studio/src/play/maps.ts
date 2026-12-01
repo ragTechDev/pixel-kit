@@ -1,4 +1,4 @@
-import { defineMap, duckBreeds, houseTileset, queryCell, randomAvatar, TILE_SIZE, type AnimalConfig, type AvatarConfig, type ObjectId, type PlacedObject, type TileMap } from "@ragtechdev/pixel-sprites";
+import { defineMap, duckBreeds, houseTileset, queryCell, townTileset, randomAvatar, TILE_SIZE, type AnimalConfig, type AvatarConfig, type ObjectId, type PlacedObject, type TileMap } from "@ragtechdev/pixel-sprites";
 import type { Direction } from "@ragtechdev/pixel-engine";
 import { townMap } from "../worlds";
 
@@ -49,6 +49,14 @@ export const grocerMap = defineMap(houseTileset, [
     ...at("grocery_shelf", [2, 8], [3, 8], [12, 8], [13, 8]),
     ...at("rug", [7, 7])
 ]);
+
+/** Whether the pixel at (x, y) is water: a water tile, or the water part of a shore tile (from the pixel row down that the tileset says blocks, which is also where the hero cannot go). */
+const waterAt = (map: TileMap, x: number, y: number): boolean => {
+    const cell = queryCell(map, Math.floor(x / TILE_SIZE), Math.floor(y / TILE_SIZE));
+    if (!cell) return false;
+    const from = townTileset.solidFrom.get(cell.tile);
+    return cell.water || (from !== undefined && y % TILE_SIZE >= from);
+};
 
 export type PlaceId = "town" | "restaurant" | "grocer";
 
@@ -140,7 +148,7 @@ export const places: Record<PlaceId, Place> = {
                 over: 208
             }, animals: [{ species: "cow", coat: "brown", spots: "some", spotSeed: 3 }, { species: "sheep", coat: "white" }, { species: "cow", coat: "brown", spots: "some", spotSeed: 9, stage: "calf" }, { species: "sheep", coat: "white", sheepStage: "lamb" }] },
             // The ducks: along the bottom of the town, where the grass, the path and the sand run down to the water (tiles x 0 to 19, y 14 to 17). They walk on the land and swim on the water.
-            { area: { x: 0, y: 14, width: 20, height: 4 }, water: (x, y) => queryCell(townMap, Math.floor(x / TILE_SIZE), Math.floor(y / TILE_SIZE))?.water === true, animals: [{ ...duckBreeds.pekin, spotSeed: 0 }, duckBreeds.mallardDrake, duckBreeds.mallardHen, duckBreeds.muscovy] }
+            { area: { x: 0, y: 14, width: 20, height: 4 }, water: (x, y) => waterAt(townMap, x, y), animals: [{ ...duckBreeds.pekin, spotSeed: 0 }, duckBreeds.mallardDrake, duckBreeds.mallardHen, duckBreeds.muscovy] }
         ],
         arrive: { x: 7, y: 6, facing: "down" },
         exits: [{ x: 7, y: 5, to: "restaurant" }, { x: 12, y: 12, to: "grocer" }]

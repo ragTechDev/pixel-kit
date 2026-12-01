@@ -328,7 +328,7 @@ export function createHerd(pen: Pen, random: () => number = Math.random): Herd {
     const afloat = (c: Critter) => {
         if (!pen.water) return false;
         const v = visible(buildAnimal({ ...c.config, headOrientation: "back", legPose: "neutral" }));
-        return pen.water(c.x + (v.left + v.right) / 2, c.y + v.bottom - 2);
+        return pen.water(c.x + (v.left + v.right) / 2, c.y + v.bottom - 1);
     };
     // Where a duck walks next: from the land, towards the water more often than not; on the water, the other way now and then (up to the shore), or anywhere.
     const duckHeading = (c: Critter): Direction => {

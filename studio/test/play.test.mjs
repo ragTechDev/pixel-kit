@@ -153,12 +153,12 @@ test("a hero behind a building is covered by it, and one in front covers it", ()
 
 test("the hero cannot walk onto the water part of the shore, only the grass and sand above it", () => {
     const p = play();
-    // The shore row at y = 14 is grass, then sand, then water from its pixel row 9.
+    // The shore row at y = 14 is grass, then sand, then water from its pixel row 8.
     put(p, 9, 12, "down"); // grass beside the grocer
     hold(p, "down", 2);
-    assert.equal(p.hero.feet.y + p.hero.feet.height, 14 * 16 + 9, "stopped at the edge of the water, on the sand");
+    assert.equal(p.hero.feet.y + p.hero.feet.height, 14 * 16 + 8, "stopped at the edge of the water, on the sand");
     hold(p, "right", 1);
-    assert.equal(p.hero.feet.y + p.hero.feet.height, 14 * 16 + 9, "and can walk along the shore");
+    assert.equal(p.hero.feet.y + p.hero.feet.height, 14 * 16 + 8, "and can walk along the shore");
 });
 
 test("water blocks the hero but turns them to face it", () => {

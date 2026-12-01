@@ -83,7 +83,7 @@ export const townTileset = defineTileSet({
         "roof_bottom_left", "roof_bottom", "roof_bottom_right"
     ],
     // A shore tile is grass and sand over the water's edge: only the water part blocks.
-    solidFrom: { shore: 9 },
+    solidFrom: { shore: 8 },
     water: ["water"],
     grass: ["tall_grass"]
 });
