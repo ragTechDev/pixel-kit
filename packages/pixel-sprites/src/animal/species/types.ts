@@ -20,6 +20,49 @@ export type ChickenTail = (typeof chickenTails)[number];
 /** What colour a chicken's tail is: `coat`, the colour of the rest of her, or one of the fixed colours of feathers (`chickenPlumage`). */
 export const chickenTailPlumages = ["coat", "black", "green", "bronze", "white"] as const;
 export type ChickenTailPlumage = (typeof chickenTailPlumages)[number];
+/** What colour a chicken's chest is: `coat`, the colour of the rest of her (no patch), or one of the fixed colours of feathers (`chickenPlumage`). A custom `chestColor` is used in place of either. */
+export const chickenChestPlumages = ["coat", "black", "green", "bronze", "white"] as const;
+export type ChickenChestPlumage = (typeof chickenChestPlumages)[number];
+/** The colour of a chicken's wings (`wingPlumage`) and of her head and neck (`headPlumage`): `coat`, or one of the colours of feathers. A custom `wingColor` or `headColor` is used in place of either. */
+export const chickenWingPlumages = ["coat", "black", "green", "bronze", "white"] as const;
+export type ChickenWingPlumage = (typeof chickenWingPlumages)[number];
+export const chickenHeadPlumages = ["coat", "black", "green", "bronze", "white"] as const;
+export type ChickenHeadPlumage = (typeof chickenHeadPlumages)[number];
+/** The colour of the feathers of a chicken's neck, below her head (`hacklePlumage`), and of her back (`saddlePlumage`): `coat`, or one of the colours of feathers. A custom `hackleColor` or `saddleColor` is used in place of either. */
+export const chickenHacklePlumages = ["coat", "black", "green", "bronze", "white"] as const;
+export type ChickenHacklePlumage = (typeof chickenHacklePlumages)[number];
+export const chickenSaddlePlumages = ["coat", "black", "green", "bronze", "white"] as const;
+export type ChickenSaddlePlumage = (typeof chickenSaddlePlumages)[number];
+/** The colour of a chicken's legs: `yellow` (as she was drawn), `grey`, `pink`, `green` or `dark` (`chickenLegColours`). A custom `legColor` is used in place of any of them. */
+export const chickenLegShades = ["yellow", "grey", "pink", "green", "dark"] as const;
+export type ChickenLegShade = (typeof chickenLegShades)[number];
+/** The puff of feathers on a chicken's head, as a silkie has: `none`, a `small` one or a full `puff`. It is the colour of her head, and covers most of her comb. */
+export const chickenCrests = ["none", "small", "puff"] as const;
+export type ChickenCrest = (typeof chickenCrests)[number];
+/** The puffs of feathers on a chicken's cheeks and under her beak, as a silkie has: `none` or `muffs`. They are the colour of her head. */
+export const chickenMuffs = ["none", "muffs"] as const;
+export type ChickenMuffs = (typeof chickenMuffs)[number];
+/** Feathers down a chicken's legs, as a silkie has: `none` or `feathered`, in the colour of her coat. */
+export const chickenLegFeathers = ["none", "feathered"] as const;
+export type ChickenLegFeathers = (typeof chickenLegFeathers)[number];
+/** How her feathers lie: `smooth` (as she was drawn) or `fluffy`, a rounder body, a fuller tail and flecks of light on her feathers, like a silkie's down. */
+export const chickenFluffs = ["smooth", "fluffy"] as const;
+export type ChickenFluff = (typeof chickenFluffs)[number];
+/** The colour of a chicken's beak: `orange` (as she was drawn) or `dark`. A custom `beakColor` is used in place of either. */
+export const chickenBeakShades = ["orange", "dark"] as const;
+export type ChickenBeakShade = (typeof chickenBeakShades)[number];
+/** The bare skin of a chicken's face: `none` (as she was drawn, the colour of her head) or a patch of `dark`, `red` or `pink` round her eyes and beak. A custom `faceColor` is used in place of any of them. */
+export const chickenFaceShades = ["none", "dark", "red", "pink"] as const;
+export type ChickenFaceShade = (typeof chickenFaceShades)[number];
+/** A chicken's earlobes, on the sides of her head: `none` or `white`, `turquoise` or `red`. A custom `earlobeColor` is used in place of any of them. */
+export const chickenEarlobes = ["none", "white", "turquoise", "red"] as const;
+export type ChickenEarlobe = (typeof chickenEarlobes)[number];
+/**
+ * How grown a chicken is: a `chick` (small, downy, with no comb or wattle, and a white one is yellow), a `juvenile` (a young chicken, male or female, bigger, with a small comb and wattle and no sickle tail) or an `adult`, as she
+ * is drawn by default.
+ */
+export const chickenStages = ["chick", "juvenile", "adult"] as const;
+export type ChickenStage = (typeof chickenStages)[number];
 /** The red of a chicken's comb and wattle: `bright` (as she was drawn) or `pale`. A custom `combColor` is used in place of either. */
 export const chickenCombShades = ["bright", "pale"] as const;
 export type ChickenCombShade = (typeof chickenCombShades)[number];
@@ -143,6 +186,38 @@ export interface AnimalTraits {
     tailPlumage: ChickenTailPlumage;
     /** A validated hex colour for her tail, or "" for the colour it has from her coat or her plumage. */
     tailColor: string;
+    chestPlumage: ChickenChestPlumage;
+    /** A validated hex colour for her chest, or "" for the colour she has from her coat or her `chestPlumage`. */
+    chestColor: string;
+    wingPlumage: ChickenWingPlumage;
+    /** A validated hex colour for her wings, or "" for the colour they have from her coat or her `wingPlumage`. */
+    wingColor: string;
+    headPlumage: ChickenHeadPlumage;
+    /** A validated hex colour for her head, or "" for the colour it has from her coat or her `headPlumage`. */
+    headColor: string;
+    hacklePlumage: ChickenHacklePlumage;
+    /** A validated hex colour for her neck feathers, or "" for the colour they have from her coat or her `hacklePlumage`. */
+    hackleColor: string;
+    saddlePlumage: ChickenSaddlePlumage;
+    /** A validated hex colour for her back, or "" for the colour it has from her coat or her `saddlePlumage`. */
+    saddleColor: string;
+    legShade: ChickenLegShade;
+    /** A validated hex colour for her legs, or "" for the colour they have from her `legShade`. */
+    legColor: string;
+    crest: ChickenCrest;
+    muffs: ChickenMuffs;
+    legFeathers: ChickenLegFeathers;
+    fluff: ChickenFluff;
+    beakShade: ChickenBeakShade;
+    /** A validated hex colour for her beak, or "" for the colour it has from her `beakShade`. */
+    beakColor: string;
+    faceShade: ChickenFaceShade;
+    /** A validated hex colour for the skin of her face, or "" for the colour it has from her `faceShade`. */
+    faceColor: string;
+    earlobe: ChickenEarlobe;
+    /** A validated hex colour for her earlobes, or "" for the colour they have from her `earlobe`. */
+    earlobeColor: string;
+    chickenStage: ChickenStage;
     ears: DogEars;
     horns: CowHorns;
     spots: CowSpots;
@@ -183,6 +258,8 @@ export interface AnimalPart {
     readonly centred?: true;
     /** For a leg that is another leg's mirror image: it is scaled as the leg it is the mirror of and then flipped, so the two stay the same at every size. */
     readonly mirrored?: true;
+    /** For a small flat mark that is part of a shape and has to grow with it (a patch of another colour on a body, a leg): a growth stage scales it. Small marks that do not have it (an eye, a nostril) keep their size. */
+    readonly grow?: true;
 }
 
 /**
@@ -204,6 +281,8 @@ export interface Species {
     eatOffset?(view: AnimalView, pose: AnimalEatPose): { readonly x: number; readonly y: number };
     /** The stages of growth it goes through, if it has them. */
     readonly stages?: readonly AnimalStage[];
+    /** The stages of growth of a chicken, if it has them. */
+    readonly chickenStages?: readonly ChickenStage[];
     /** The states of its wool, if it has them. */
     readonly fleeces?: readonly AnimalFleece[];
     /** The positions of its wings, if it can move them. */

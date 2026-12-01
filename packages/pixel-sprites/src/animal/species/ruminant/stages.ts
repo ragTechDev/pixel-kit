@@ -3,7 +3,7 @@ import type { Ramp } from "../../../core/sprite";
 import { animalInk } from "../../palette";
 import { cowUdderMask } from "../../masks/ruminant/cow/udder.mask";
 import { HORN, flat, shaded, swish } from "../helpers";
-import type { AnimalGroup, AnimalPart, AnimalStage, AnimalView, SheepStage } from "../types";
+import type { AnimalGroup, AnimalPart, AnimalStage, AnimalView, ChickenStage, SheepStage } from "../types";
 
 /**
  * How each stage differs from an adult. The body (its shapes, legs and tail) is scaled `sx` across and `sy` up about the middle of its feet, so it stays on
@@ -20,8 +20,8 @@ const shapes: Record<AnimalStage, { sx: number; sy: number; head: number; horns:
 const scaled = new WeakMap<PixelMask, Map<string, PixelMask>>();
 
 /** A mask scaled to `sx` across and `sy` down, a pixel at least, taking each pixel from the nearest one of the original. */
-export function scaleMask(mask: PixelMask, sx: number, sy: number): PixelMask {
-    const key = `${sx}:${sy}`;
+export function scaleMask(mask: PixelMask, sx: number, sy: number, symmetric = false): PixelMask {
+    const key = `${sx}:${sy}:${symmetric}`;
     let byKey = scaled.get(mask);
     if (!byKey) scaled.set(mask, (byKey = new Map()));
     const hit = byKey.get(key);
@@ -31,14 +31,16 @@ export function scaleMask(mask: PixelMask, sx: number, sy: number): PixelMask {
     const h = Math.max(1, Math.round(mask.length * sy));
     const made = Array.from({ length: h }, (_, y) => {
         const row = mask[Math.min(mask.length - 1, Math.floor(((y + 0.5) * mask.length) / h))];
-        return Array.from({ length: w }, (_, x) => row[Math.min(width - 1, Math.floor(((x + 0.5) * width) / w))]).join("");
+        // With `symmetric`, a row that is the same read from either end stays so: the right half is the left half turned round, since taking the nearest pixel from each end would not give the same pixels.
+        const same = symmetric && row === [...row].reverse().join("");
+        return Array.from({ length: w }, (_, x) => row[Math.min(width - 1, Math.floor((((same && x >= w / 2 ? w - 1 - x : x) + 0.5) * width) / w))]).join("");
     });
     byKey.set(key, made);
     return made;
 }
 
 /** Whether a part is a shape that grows with the animal (an outlined shape, a leg or a tail, or a big mask of spots) and not a small mark (an eye, a nostril, a tongue). */
-const grows = (part: AnimalPart) => !part.tone || part.tone === "outline" || Math.max(part.mask[0].length, part.mask.length) >= 8;
+const grows = (part: AnimalPart) => part.grow || !part.tone || part.tone === "outline" || Math.max(part.mask[0].length, part.mask.length) >= 8;
 
 const shades = new WeakMap<PixelMask, PixelMask>();
 const sideShades = new WeakMap<PixelMask, PixelMask>();
@@ -107,6 +109,8 @@ const roundAway = (value: number, pivot: number) => (Math.abs(value - Math.floor
  * head across when that is not the same as down, so a head can be made one pixel narrower without being made one pixel shorter.
  */
 interface Options {
+    /** Rows that are symmetric stay symmetric when scaled (a chicken's body, which is the same on both sides, has to be). */
+    readonly symmetric?: boolean;
     readonly mirrored?: boolean;
     readonly headX?: number;
 }
@@ -135,12 +139,12 @@ function restage(groups: readonly AnimalGroup[], s: { sx: number; sy: number; he
                         const { base, lean, reach } = part.sway;
                         const [lean2, reach2] = [moved(lean, kx), Math.max(1, Math.round(reach * kx))];
                         const at = map(part.x + reach, part.y);
-                        return { ...part, mask: swish(scaleMask(base, kx, ky), lean2, reach2), x: Math.round(at.x) - reach2, y: Math.round(at.y), sway: { base: scaleMask(base, kx, ky), lean: lean2, reach: reach2 } };
+                        return { ...part, mask: swish(scaleMask(base, kx, ky, options.symmetric), lean2, reach2), x: Math.round(at.x) - reach2, y: Math.round(at.y), sway: { base: scaleMask(base, kx, ky, options.symmetric), lean: lean2, reach: reach2 } };
                     }
                     // A big shape keeps the parity of its width (an even width stays even), so what is in the middle stays in the middle: a body that is twelve across is eight, not seven.
                     const wide = options.mirrored && w >= 6 ? evenScale(w, kx) : kx;
                     // A leg that is the mirror of another is scaled as that one and flipped, so the two legs are the same shape at every size.
-                    const mask = part.mirrored ? mirrorMask(scaleMask(mirrorMask(part.mask), wide, ky)) : scaleMask(part.mask, wide, ky);
+                    const mask = part.mirrored ? mirrorMask(scaleMask(mirrorMask(part.mask), wide, ky, options.symmetric)) : scaleMask(part.mask, wide, ky, options.symmetric);
                     const at = map(part.x - (m?.x ?? 0), part.y - (m?.y ?? 0));
                     // Each is put by its middle, so a pair of legs, or a body and a head, are as far from the middle on one side as on the other.
                     const legX = options.mirrored ? map(part.x - (m?.x ?? 0) + w / 2, 0).x - mask[0].length / 2 : at.x;
@@ -263,4 +267,16 @@ export function atSheepStage(groups: readonly AnimalGroup[], view: AnimalView, s
     if (stage === "adult") return groups;
     const out = restage(groups, s, sheepAnchors(view), { mirrored: true, ...(view === "front" && s.headFront ? { headX: s.headFront } : {}) });
     return s.belly ? withBelly(out, view, coat, false, true) : out;
+}
+
+/** A juvenile is an adult scaled down, a size on the way to an adult. (A chick is not: she is drawn on her own.) */
+const chickenShapes = { sx: 0.82, sy: 0.82, head: 0.92, horns: true };
+
+/** The line a chicken's feet stand on (the bottom of her legs) and where her head joins her body, in the pixels of an adult chicken, for each view. */
+const CHICKEN_FEET = 12;
+const chickenAnchors = (view: AnimalView) => ({ feet: { x: view === "side" ? 5 : 6, y: CHICKEN_FEET }, neck: view === "side" ? { x: 7, y: 5 } : { x: 6, y: 5 } });
+
+/** A chicken's groups at a stage of growth, from her groups as an adult. */
+export function atChickenStage(groups: readonly AnimalGroup[], view: AnimalView, stage: ChickenStage): readonly AnimalGroup[] {
+    return stage === "juvenile" ? restage(groups, chickenShapes, chickenAnchors(view), { mirrored: true, symmetric: true }) : groups;
 }

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { scratchCycle, animalScratchPoses, peckCycle, animalTailPoses, chickenCombShades, chickenCombColours, chickenCombs, chickenWattles, chickenTails, chickenTailPlumages, chickenPlumage, sheepStages, animalChoices, animalWingPoses, flapCycle, spreadCycle, foldCycle, animalFleeces, animalStages, SPOT_SEEDS, blinkCycle, drinkCycle, sleepCycle, animalCoats, animalGrass, earCycle, eatCycle, tailCycle, animalCoatsFor, animalInk, sheepFaces, sheepSkins, animalKey, animalSize, animalSpecies, buildAnimal, buildAnimalParts, defaultAnimalConfig, randomAnimal, resolveAnimalConfig, walkCycle } from "../dist/index.js";
+import { scratchCycle, animalScratchPoses, peckCycle, animalTailPoses, chickenCombShades, chickenCombColours, chickenCombs, chickenWattles, chickenTails, chickenTailPlumages, chickenChestPlumages, chickenWingPlumages, chickenHeadPlumages, chickenHacklePlumages, chickenSaddlePlumages, chickenLegShades, chickenLegColours, chickenCrests, chickenMuffs, chickenLegFeathers, chickenFluffs, chickenBeakShades, chickenFaceShades, chickenEarlobes, chickenBeakColours, chickenFaceColours, chickenEarlobeColours, chickenBreeds, chickenStages, chickenChickCoats, chickenDown, chickenPlumage, sheepStages, animalChoices, animalWingPoses, flapCycle, spreadCycle, foldCycle, animalFleeces, animalStages, SPOT_SEEDS, blinkCycle, drinkCycle, sleepCycle, animalCoats, animalGrass, earCycle, eatCycle, tailCycle, animalCoatsFor, animalInk, sheepFaces, sheepSkins, animalKey, animalSize, animalSpecies, buildAnimal, buildAnimalParts, defaultAnimalConfig, randomAnimal, resolveAnimalConfig, walkCycle } from "../dist/index.js";
 
 const allowed = new Set([...Object.values(animalCoats).flatMap((r) => Object.values(r)), ...Object.values(animalInk.comb), ...Object.values(animalInk.muzzle), ...Object.values(animalInk.patch), animalInk.beak, animalInk.legs, animalInk.horn, animalInk.eye, animalInk.nose]);
 const shape = (r) => [...r.px].map((p) => (p ? 1 : 0)).join("");
@@ -585,7 +585,7 @@ test("a custom colour is a validated hex colour, taken only by the species that 
     assert.ok(animalChoices.cow.includes("coatColor"));
     assert.deepEqual(animalChoices.sheep.filter((c) => c.endsWith("Color")), ["woolColor", "bodyColor"]);
     for (const species of ["dog", "duck"]) assert.ok(!animalChoices[species].some((c) => c.endsWith("Color")));
-    assert.deepEqual(animalChoices.chicken.filter((c) => c.endsWith("Color")), ["combColor", "tailColor"], "a chicken's comb and tail");
+    assert.deepEqual(animalChoices.chicken.filter((c) => c.endsWith("Color")), ["combColor", "tailColor", "chestColor", "wingColor", "headColor", "hackleColor", "saddleColor", "legColor", "beakColor", "faceColor", "earlobeColor"], "a chicken's comb, tail, chest, wings, head, neck, back, legs, beak, face and earlobes");
     // A hex colour is kept as lowercase #rrggbb, and anything else is none.
     assert.equal(resolveAnimalConfig({ species: "cow", coatColor: "#4A6FA5" }).coatColor, "#4a6fa5");
     assert.equal(resolveAnimalConfig({ species: "cow", coatColor: "#abc" }).coatColor, "#aabbcc");
@@ -1272,4 +1272,362 @@ test("a chicken scratches the ground with a foot: one leg is lifted and then rak
     // An unknown pose is ignored, and a cow ignores it.
     assert.equal(resolveAnimalConfig({ species: "chicken", scratchPose: "dance" }).scratchPose, "none");
     assert.equal(resolveAnimalConfig({ species: "cow", scratchPose: "lift" }).scratchPose, "none");
+});
+
+test("a chicken's chest is the colour of her coat, one of the colours of feathers, or a custom colour, from the front and the side, and not from behind", () => {
+    const colours = (r) => new Set([...r.px].filter(Boolean).map((p) => r.colors[p].toLowerCase()));
+    assert.deepEqual([...chickenChestPlumages], ["coat", ...Object.keys(chickenPlumage)]);
+    assert.equal(defaultAnimalConfig.chestPlumage, "coat");
+    assert.equal(defaultAnimalConfig.chestColor, "");
+    for (const choice of ["chestPlumage", "chestColor"]) {
+        assert.ok(animalChoices.chicken.includes(choice));
+        for (const other of ["cow", "dog", "duck", "sheep"]) assert.ok(!animalChoices[other].includes(choice));
+    }
+    assert.equal(resolveAnimalConfig({ species: "chicken", chestPlumage: "pink" }).chestPlumage, "coat");
+    assert.equal(resolveAnimalConfig({ species: "chicken", chestColor: "#ABC" }).chestColor, "#aabbcc");
+    for (const bad of ["red", "#12345", 3, null, {}]) assert.equal(resolveAnimalConfig({ species: "chicken", chestColor: bad }).chestColor, "");
+    assert.equal(animalKey({ species: "duck", chestColor: "#ff0000" }), animalKey({ species: "duck" }));
+    for (const headOrientation of ["front", "right"]) {
+        const plain = buildAnimal({ species: "chicken", coat: "white", headOrientation });
+        const custom = buildAnimal({ species: "chicken", coat: "white", chestColor: "#3366cc", headOrientation });
+        assert.ok(colours(custom).has("#3366cc"), `${headOrientation}: the custom chest colour`);
+        assert.ok(!colours(plain).has("#3366cc"));
+        const black = colours(buildAnimal({ species: "chicken", coat: "white", chestPlumage: "black", headOrientation }));
+        assert.ok(black.has(chickenPlumage.black.base.toLowerCase()), `${headOrientation}: black chest`);
+        assert.ok(colours(custom).has(animalCoats.white.base.toLowerCase()), `${headOrientation}: the rest of her stays her coat's`);
+    }
+    assert.ok(!colours(buildAnimal({ species: "chicken", coat: "white", chestColor: "#3366cc", headOrientation: "back" })).has("#3366cc"), "no chest from behind");
+});
+
+test("a chicken's wings and head can be a colour of feathers or a custom one, and the rest of her stays her coat's", () => {
+    const colours = (r) => new Set([...r.px].filter(Boolean).map((p) => r.colors[p].toLowerCase()));
+    assert.deepEqual([...chickenWingPlumages], ["coat", ...Object.keys(chickenPlumage)]);
+    assert.deepEqual([...chickenHeadPlumages], ["coat", ...Object.keys(chickenPlumage)]);
+    for (const part of ["wing", "head"]) {
+        assert.equal(defaultAnimalConfig[part + "Plumage"], "coat");
+        assert.equal(defaultAnimalConfig[part + "Color"], "");
+        for (const choice of [part + "Plumage", part + "Color"]) {
+            assert.ok(animalChoices.chicken.includes(choice));
+            for (const other of ["cow", "dog", "duck", "sheep"]) assert.ok(!animalChoices[other].includes(choice));
+        }
+        assert.equal(resolveAnimalConfig({ species: "chicken", [part + "Plumage"]: "pink" })[part + "Plumage"], "coat");
+        assert.equal(resolveAnimalConfig({ species: "chicken", [part + "Color"]: "#ABC" })[part + "Color"], "#aabbcc");
+        assert.equal(resolveAnimalConfig({ species: "chicken", [part + "Color"]: "red" })[part + "Color"], "");
+    }
+    const coat = animalCoats.white.base.toLowerCase();
+    for (const headOrientation of ["front", "right", "back"]) {
+        // From behind a folded wing is not drawn, so only a spread one shows its colour there.
+        for (const wingPose of headOrientation === "back" ? ["out"] : ["folded", "out"]) {
+            const r = colours(buildAnimal({ species: "chicken", coat: "white", wingColor: "#3366cc", wingPose, headOrientation }));
+            const wingShows = r.has("#3366cc") || r.has("#254993") || r.has("#7094db") || r.has("#142952");
+            assert.ok(wingShows, `${headOrientation} ${wingPose}: the wing colour`);
+            assert.ok(r.has(coat), `${headOrientation} ${wingPose}: the body is her coat's`);
+        }
+        const head = colours(buildAnimal({ species: "chicken", coat: "white", headPlumage: "black", headOrientation }));
+        assert.ok(head.has(chickenPlumage.black.base.toLowerCase()), `${headOrientation}: black head`);
+        assert.ok(head.has(coat), `${headOrientation}: the body is her coat's`);
+    }
+});
+
+test("a chicken's neck feathers, back and legs: optional, by name or hex colour, and a plain chicken is only her coat", () => {
+    const colours = (r) => new Set([...r.px].filter(Boolean).map((p) => r.colors[p].toLowerCase()));
+    const blue = ["#3366cc", "#254993", "#7094db", "#142952"];
+    assert.deepEqual([...chickenHacklePlumages], ["coat", ...Object.keys(chickenPlumage)]);
+    assert.deepEqual([...chickenSaddlePlumages], ["coat", ...Object.keys(chickenPlumage)]);
+    assert.deepEqual([...chickenLegShades], Object.keys(chickenLegColours));
+    assert.equal(defaultAnimalConfig.legShade, "yellow");
+    for (const key of ["hackleColor", "saddleColor", "legColor"]) assert.equal(defaultAnimalConfig[key], "");
+    for (const key of ["hacklePlumage", "saddlePlumage"]) assert.equal(defaultAnimalConfig[key], "coat");
+    for (const choice of ["hacklePlumage", "hackleColor", "saddlePlumage", "saddleColor", "legShade", "legColor"]) {
+        assert.ok(animalChoices.chicken.includes(choice));
+        for (const other of ["cow", "dog", "duck", "sheep"]) assert.ok(!animalChoices[other].includes(choice));
+    }
+    assert.equal(resolveAnimalConfig({ species: "chicken", legShade: "blue" }).legShade, "yellow");
+    assert.equal(resolveAnimalConfig({ species: "chicken", legColor: "#ABC" }).legColor, "#aabbcc");
+    assert.equal(resolveAnimalConfig({ species: "chicken", saddleColor: "red" }).saddleColor, "");
+    // Without them a chicken is her coat, her comb, wattle, beak, eyes and legs, and nothing else.
+    for (const headOrientation of ["front", "right", "back"]) {
+        const plain = buildAnimal({ species: "chicken", coat: "white", headOrientation });
+        const same = buildAnimal({ species: "chicken", coat: "white", hacklePlumage: "coat", saddlePlumage: "coat", chestPlumage: "coat", legShade: "yellow", headOrientation });
+        assert.deepEqual(same.px, plain.px, `${headOrientation}: the defaults are the plain chicken`);
+        const hackle = buildAnimal({ species: "chicken", coat: "white", hackleColor: "#3366cc", headOrientation });
+        assert.ok(blue.some((c) => colours(hackle).has(c)), `${headOrientation}: neck feathers`);
+        const saddle = colours(buildAnimal({ species: "chicken", coat: "white", saddleColor: "#3366cc", headOrientation }));
+        assert.equal(blue.some((c) => saddle.has(c)), headOrientation !== "front", `${headOrientation}: back is not drawn from the front`);
+        const legs = colours(buildAnimal({ species: "chicken", coat: "white", legColor: "#3366cc", headOrientation }));
+        assert.ok(legs.has("#3366cc"), `${headOrientation}: legs`);
+        assert.ok(!legs.has(animalInk.legs.toLowerCase()), `${headOrientation}: and none of the old leg colour`);
+        for (const shade of chickenLegShades) assert.ok(colours(buildAnimal({ species: "chicken", coat: "white", legShade: shade, headOrientation })).has(chickenLegColours[shade].toLowerCase()), `${headOrientation} ${shade}`);
+    }
+});
+
+test("a random chicken goes through every choice, and is a silkie or is not: she never has some of a silkie's parts and not the rest", () => {
+    const seen = {};
+    const keys = ["chickenStage", "chestPlumage", "wingPlumage", "headPlumage", "hacklePlumage", "saddlePlumage", "tailPlumage", "combShade", "comb", "wattle", "tail", "coat"];
+    const tables = { chickenStage: chickenStages, chestPlumage: chickenChestPlumages, wingPlumage: chickenWingPlumages, headPlumage: chickenHeadPlumages, hacklePlumage: chickenHacklePlumages, saddlePlumage: chickenSaddlePlumages, tailPlumage: chickenTailPlumages, combShade: chickenCombShades, comb: chickenCombs, wattle: chickenWattles, tail: chickenTails, coat: animalCoatsFor("chicken") };
+    let silkies = 0;
+    for (let seed = 0; seed < 600; seed++) {
+        const r = randomAnimal("chicken", seed);
+        for (const key of keys) (seen[key] ??= new Set()).add(r[key]);
+        const parts = [r.crest !== "none", r.muffs !== "none", r.legFeathers !== "none", r.fluff !== "smooth", r.beakShade !== "orange", r.faceShade !== "none", r.earlobe !== "none", r.legShade === "dark"];
+        const silkie = parts.every(Boolean);
+        assert.ok(silkie || !parts.some(Boolean), `seed ${seed}: all of a silkie's parts or none: ${parts}`);
+        if (silkie) {
+            silkies++;
+            assert.deepEqual([r.crest, r.muffs, r.legFeathers, r.fluff, r.beakShade, r.faceShade, r.earlobe, r.legShade, r.comb, r.wattle, r.tail], ["puff", "muffs", "feathered", "fluffy", "dark", "dark", "turquoise", "dark", "short", "short", "normal"]);
+        } else assert.ok(r.legShade !== "dark" && r.crest === "none", `seed ${seed}: an ordinary chicken`);
+    }
+    // A random chick is one colour, with none of the grown bird's coloured feathers.
+    let chicks = 0;
+    for (let seed = 0; seed < 600; seed++) {
+        const r = randomAnimal("chicken", seed);
+        if (r.chickenStage !== "chick") continue;
+        chicks++;
+        for (const key of ["tailPlumage", "chestPlumage", "wingPlumage", "headPlumage", "hacklePlumage", "saddlePlumage"]) assert.equal(r[key], "coat", `seed ${seed}: a chick's ${key}`);
+        assert.notEqual(r.legShade, "green", `seed ${seed}: a chick's legs`);
+    }
+    assert.ok(chicks > 100, "random chicks come up");
+    assert.ok(silkies > 100 && silkies < 500, `both kinds come up (${silkies} silkies of 600)`);
+    for (const key of keys) assert.deepEqual([...seen[key]].sort(), [...tables[key]].sort(), `${key}: every choice comes up`);
+    for (const species of ["cow", "dog", "duck", "sheep"]) {
+        const r = randomAnimal(species, 3);
+        assert.equal(r.crest, "none");
+        assert.equal(r.legShade, "yellow");
+    }
+});
+
+test("a silkie's parts: a crest, muffs, feathered legs, a fluffy body, a dark beak, bare skin on the face and earlobes, each optional and each in every view it can be seen", () => {
+    const colours = (r) => new Set([...r.px].filter(Boolean).map((p) => r.colors[p].toLowerCase()));
+    const build = (extra, headOrientation) => buildAnimal({ species: "chicken", coat: "white", headOrientation, ...extra });
+    const seen = (r) => JSON.stringify([...r.px].map((p) => (p ? r.colors[p] : null)));
+    const differs = (extra, headOrientation) => seen(build(extra, headOrientation)) !== seen(build({}, headOrientation));
+    // Defaults are the plain chicken, and the other species have none of them.
+    assert.deepEqual([...chickenCrests], ["none", "small", "puff"]);
+    assert.deepEqual(defaultAnimalConfig.crest, "none");
+    for (const choice of ["crest", "muffs", "legFeathers", "fluff", "beakShade", "beakColor", "faceShade", "faceColor", "earlobe", "earlobeColor"]) {
+        assert.ok(animalChoices.chicken.includes(choice));
+        for (const other of ["cow", "dog", "duck", "sheep"]) assert.ok(!animalChoices[other].includes(choice), `${other} has no ${choice}`);
+    }
+    for (const headOrientation of ["front", "right", "back"]) {
+        const plain = build({}, headOrientation);
+        assert.equal(seen(build({ crest: "none", muffs: "none", legFeathers: "none", fluff: "smooth", beakShade: "orange", faceShade: "none", earlobe: "none" }, headOrientation)), seen(plain));
+        for (const crest of ["small", "puff"]) assert.ok(differs({ crest }, headOrientation), `${headOrientation} ${crest}`);
+        assert.ok(differs({ legFeathers: "feathered" }, headOrientation), `${headOrientation} feathered legs`);
+        assert.ok(differs({ fluff: "fluffy" }, headOrientation), `${headOrientation} fluffy`);
+        // Seen from behind there is no face to see: no muffs, face or lobes.
+        for (const extra of [{ muffs: "muffs" }, { faceShade: "dark" }, { earlobe: "turquoise" }, { beakShade: "dark" }]) {
+            assert.equal(differs(extra, headOrientation), headOrientation !== "back", `${headOrientation} ${JSON.stringify(extra)}`);
+        }
+    }
+    for (const view of ["front", "right"]) {
+        assert.ok(colours(build({ beakShade: "dark" }, view)).has(chickenBeakColours.dark.toLowerCase()));
+        assert.ok(!colours(build({ beakShade: "dark" }, view)).has(animalInk.beak.toLowerCase()), "no orange beak left");
+        assert.ok(colours(build({ faceColor: "#3366cc" }, view)).has("#3366cc"), "a custom face colour is a face");
+        assert.ok(colours(build({ earlobe: "turquoise" }, view)).has(chickenEarlobeColours.turquoise.toLowerCase()));
+        assert.ok(colours(build({ earlobeColor: "#ff00ff" }, view)).has("#ff00ff"));
+        assert.ok(colours(build({ beakColor: "#ff00ff" }, view)).has("#ff00ff"));
+    }
+    assert.equal(resolveAnimalConfig({ species: "chicken", crest: "huge" }).crest, "none");
+    assert.equal(resolveAnimalConfig({ species: "chicken", faceColor: "red" }).faceColor, "");
+    assert.equal(resolveAnimalConfig({ species: "chicken", earlobeColor: "#ABC" }).earlobeColor, "#aabbcc");
+    assert.equal(animalKey({ species: "duck", crest: "puff", earlobe: "red" }), animalKey({ species: "duck" }));
+    // Feathered legs move with the legs: a walking pose still has its feathers, and the picture is the same size as the plain chicken's.
+    for (const legPose of ["neutral", "contactLeft", "contactRight"]) for (const view of ["front", "right"]) {
+        const plain = build({ legPose }, view);
+        const silkie = build({ legPose, legFeathers: "feathered", crest: "puff", muffs: "muffs", fluff: "fluffy" }, view);
+        assert.equal(silkie.width, plain.width, `${legPose} ${view}`);
+        assert.equal(silkie.height, plain.height, `${legPose} ${view}`);
+    }
+    // The silkie preset is all of them, and everything in it is a real choice.
+    const silkie = resolveAnimalConfig({ ...chickenBreeds.silkie });
+    assert.deepEqual([silkie.crest, silkie.muffs, silkie.legFeathers, silkie.fluff, silkie.beakShade, silkie.faceShade, silkie.earlobe, silkie.legShade, silkie.comb], ["puff", "muffs", "feathered", "fluffy", "dark", "dark", "turquoise", "dark", "short"]);
+    assert.equal(silkie.coat, "white");
+    for (const view of ["front", "right", "back"]) assert.ok(buildAnimal({ ...chickenBreeds.silkie, headOrientation: view }).width > 0);
+});
+
+test("a chicken grows: a chick, a juvenile, an adult, each smaller than the next, standing on one line, and only an adult has what makes her a rooster", () => {
+    assert.deepEqual([...chickenStages], ["chick", "juvenile", "adult"]);
+    assert.equal(defaultAnimalConfig.chickenStage, "adult");
+    assert.ok(animalChoices.chicken.includes("chickenStage"));
+    for (const other of ["cow", "dog", "duck", "sheep"]) assert.ok(!animalChoices[other].includes("chickenStage"));
+    assert.equal(resolveAnimalConfig({ species: "chicken", chickenStage: "hen" }).chickenStage, "adult");
+    assert.equal(animalKey({ species: "duck", chickenStage: "chick" }), animalKey({ species: "duck" }));
+    const colours = (r) => new Set([...r.px].filter(Boolean).map((p) => r.colors[p].toLowerCase()));
+    const bounds = (r) => {
+        let [top, bottom, left, right] = [Infinity, -1, Infinity, -1];
+        r.px.forEach((p, i) => { if (p) { const [x, y] = [i % r.width, Math.floor(i / r.width)]; top = Math.min(top, y); bottom = Math.max(bottom, y); left = Math.min(left, x); right = Math.max(right, x); } });
+        return { top, bottom, left, right, w: right - left, h: bottom - top };
+    };
+    for (const headOrientation of ["right", "front", "back"]) {
+        const [chick, juvenile, adult] = chickenStages.map((chickenStage) => buildAnimal({ species: "chicken", coat: "brown", comb: "tall", wattle: "long", chickenStage, headOrientation }));
+        const [b1, b2, b3] = [chick, juvenile, adult].map(bounds);
+        assert.ok(b1.h < b2.h && b2.h < b3.h, `${headOrientation}: taller as she grows (${b1.h}, ${b2.h}, ${b3.h})`);
+        assert.ok(b1.w <= b2.w && b2.w <= b3.w, `${headOrientation}: wider as she grows`);
+        const area = (r) => [...r.px].filter(Boolean).length;
+        assert.ok(area(chick) < area(juvenile) && area(juvenile) < area(adult), `${headOrientation}: more of her as she grows`);
+        assert.equal(b1.bottom, b3.bottom, `${headOrientation}: a chick stands on the same line as an adult`);
+        assert.equal(b2.bottom, b3.bottom, `${headOrientation}: and so does a juvenile`);
+        if (headOrientation !== "back") {
+            // The comb and wattle are red: a chick has none, a juvenile's are small, and an adult's are what she has.
+            const red = (r) => [...r.px].filter((p) => p && r.colors[p].toLowerCase() === "#e0525f").length;
+            assert.equal(red(chick), 0, `${headOrientation}: a chick has no comb or wattle`);
+            assert.ok(red(juvenile) > 0 && red(juvenile) < red(adult), `${headOrientation}: a juvenile's are smaller than a tall comb and a long wattle`);
+        }
+    }
+    // A chick is yellow, white, brown or black, whatever the coat: golden and grey are yellow.
+    const allowed = [chickenDown, animalCoats.white, animalCoats.brown, animalCoats.black].map((r) => r.base.toLowerCase());
+    for (const coat of animalCoatsFor("chicken")) {
+        for (const headOrientation of ["right", "front", "back"]) {
+            const chick = buildAnimal({ species: "chicken", coat, chickenStage: "chick", headOrientation });
+            const body = chickenChickCoats[coat].base.toLowerCase();
+            assert.ok(allowed.includes(body), `${coat}: a chick colour`);
+            assert.ok(colours(chick).has(body), `${coat} ${headOrientation}: the body is ${body}`);
+            assert.ok(![animalCoats.golden.base, animalCoats.grey.base].some((c) => colours(chick).has(c.toLowerCase())), `${coat} ${headOrientation}: not golden or grey`);
+        }
+    }
+    assert.deepEqual(Object.keys(chickenChickCoats), animalCoatsFor("chicken"));
+    assert.equal(chickenChickCoats.golden, chickenDown);
+    assert.equal(chickenChickCoats.grey, chickenDown);
+    assert.equal(chickenChickCoats.white, animalCoats.white);
+    for (const stage of ["chick", "juvenile"]) assert.equal(JSON.stringify(buildAnimal({ species: "chicken", tail: "sickle", chickenStage: stage }).px), JSON.stringify(buildAnimal({ species: "chicken", tail: "normal", chickenStage: stage }).px), `${stage}: no sickle`);
+    // They walk, peck and spread their wings like an adult: a step moves the legs, at every stage.
+    for (const chickenStage of chickenStages) for (const headOrientation of ["right", "front"]) {
+        const still = buildAnimal({ species: "chicken", chickenStage, headOrientation, legPose: "neutral" });
+        const step = buildAnimal({ species: "chicken", chickenStage, headOrientation, legPose: "contactLeft" });
+        assert.notEqual(JSON.stringify(still.px), JSON.stringify(step.px), `${chickenStage} ${headOrientation}: a step moves her legs`);
+        assert.equal(step.width, still.width);
+    }
+});
+
+test("a chick is one colour: the colours of feathers a grown bird has do not apply to her, wherever she got them", () => {
+    const colours = (r) => new Set([...r.px].filter(Boolean).map((p) => r.colors[p].toLowerCase()));
+    for (const headOrientation of ["right", "front", "back"]) for (const coat of animalCoatsFor("chicken")) {
+        const plain = colours(buildAnimal({ species: "chicken", coat, chickenStage: "chick", headOrientation }));
+        const dressed = buildAnimal({ species: "chicken", coat, chickenStage: "chick", headOrientation, headPlumage: "green", wingPlumage: "bronze", tailPlumage: "green", chestPlumage: "black", hacklePlumage: "green", saddlePlumage: "bronze" });
+        assert.deepEqual([...colours(dressed)].sort(), [...plain].sort(), `${coat} ${headOrientation}`);
+        for (const tone of Object.values(chickenPlumage.green)) assert.ok(!colours(dressed).has(tone.toLowerCase()) || plain.has(tone.toLowerCase()), `${coat} ${headOrientation}: no green`);
+    }
+});
+
+test("a chick flaps her wings, scratches the ground and wiggles only the end of her tail", () => {
+    const key = (r) => JSON.stringify([...r.px].map((p) => (p ? r.colors[p] : null)));
+    const diff = (a, b) => [...a.px].reduce((n, p, i) => n + ((p ? a.colors[p] : null) !== (b.px[i] ? b.colors[b.px[i]] : null) ? 1 : 0), 0);
+    const chick = (extra, headOrientation) => buildAnimal({ species: "chicken", coat: "brown", chickenStage: "chick", headOrientation, ...extra });
+    for (const headOrientation of ["right", "front", "back"]) {
+        // Every wing pose is a different picture, so a flap moves.
+        const poses = animalWingPoses.map((wingPose) => key(chick({ wingPose }, headOrientation)));
+        assert.equal(new Set(poses).size, animalWingPoses.length, `${headOrientation}: each wing pose looks different`);
+        for (const cycle of [flapCycle, spreadCycle, foldCycle]) for (const wingPose of cycle) assert.ok(animalWingPoses.includes(wingPose));
+        // The tail wiggles by a pixel or two, and not the whole of it: a few pixels differ, from either side of level.
+        const level = chick({ tailPose: "level" }, headOrientation);
+        if (headOrientation !== "front") for (const tailPose of ["left", "right"]) {
+            const d = diff(level, chick({ tailPose }, headOrientation));
+            assert.ok(d >= 1 && d <= 4, `${headOrientation} ${tailPose}: ${d} pixels move`);
+        }
+    }
+    for (const headOrientation of ["right", "front"]) {
+        const standing = chick({}, headOrientation);
+        const lift = chick({ scratchPose: "lift" }, headOrientation);
+        const rake = chick({ scratchPose: "rake" }, headOrientation);
+        assert.notEqual(key(lift), key(standing), `${headOrientation}: one foot is lifted`);
+        assert.notEqual(key(rake), key(lift), `${headOrientation}: and raked back`);
+        assert.equal(lift.width, standing.width);
+        // She still has both legs: the same number of leg pixels as when she stands.
+        const legs = (r) => [...r.px].filter((p, i) => p && r.colors[p].toLowerCase() === "#d9902e" && Math.floor(i / r.width) >= r.height - 6).length;
+        assert.ok(legs(lift) >= legs(standing) - 1 && legs(lift) <= legs(standing) + 1, `${headOrientation}: both legs are there`);
+    }
+});
+
+test("a juvenile's body and head are one shape, in the middle: from the front and from behind she is symmetric, and her head is over her body, whatever she has on", () => {
+    const bounds = (r) => {
+        let [l, rr, t, b] = [Infinity, -1, Infinity, -1];
+        r.px.forEach((p, i) => { if (p) { const [x, y] = [i % r.width, Math.floor(i / r.width)]; l = Math.min(l, x); rr = Math.max(rr, x); t = Math.min(t, y); b = Math.max(b, y); } });
+        return { l, r: rr, t, b };
+    };
+    const symmetric = (r) => {
+        const { l, r: rr } = bounds(r);
+        const cells = new Set();
+        r.px.forEach((p, i) => { if (p) cells.add(`${i % r.width},${Math.floor(i / r.width)}`); });
+        return [...cells].every((k) => { const [x, y] = k.split(",").map(Number); return cells.has(`${l + rr - x},${y}`); });
+    };
+    let checked = 0;
+    for (const headOrientation of ["front", "back"]) for (const wingPose of animalWingPoses) for (const comb of chickenCombs) for (const wattle of chickenWattles) for (const crest of chickenCrests) for (const muffs of chickenMuffs) for (const fluff of chickenFluffs) for (const legFeathers of chickenLegFeathers) {
+        const config = { species: "chicken", coat: "brown", headOrientation, wingPose, comb, wattle, crest, muffs, fluff, legFeathers, chickenStage: "juvenile", chestPlumage: "black", hacklePlumage: "green", saddlePlumage: "bronze", faceShade: "dark", earlobe: "red" };
+        const parts = buildAnimalParts(config);
+        const [whole, adult] = [buildAnimal(config), buildAnimal({ ...config, chickenStage: "adult" })];
+        const label = JSON.stringify({ headOrientation, wingPose, comb, wattle, crest, muffs, fluff, legFeathers });
+        assert.ok(symmetric(parts.body), `body ${label}`);
+        assert.ok(symmetric(parts.head), `head ${label}`);
+        assert.ok(symmetric(whole), `whole ${label}`);
+        // On the same middle line as the adult, and her head is over her body.
+        const [a, b] = [bounds(whole), bounds(adult)];
+        assert.equal(a.l + a.r, b.l + b.r, `centred like the adult ${label}`);
+        const [body, head] = [bounds(parts.body), bounds(parts.head)];
+        assert.equal(body.l + body.r, head.l + head.r, `head over body ${label}`);
+        checked++;
+    }
+    assert.ok(checked > 1000);
+    // From the side the head is on the body: it overlaps it across and meets it down, at every stage.
+    for (const chickenStage of chickenStages) for (const wingPose of animalWingPoses) {
+        const parts = buildAnimalParts({ species: "chicken", headOrientation: "right", chickenStage, wingPose, comb: "tall", crest: "puff", muffs: "muffs", legFeathers: "feathered", fluff: "fluffy" });
+        const [body, head] = [bounds(parts.body), bounds(parts.head)];
+        assert.ok(head.l <= body.r && head.r >= body.l, `${chickenStage} ${wingPose}: the head is over the body`);
+        assert.ok(head.b >= body.t - 1, `${chickenStage} ${wingPose}: and meets it`);
+        assert.ok(head.t < body.t, `${chickenStage} ${wingPose}: and is higher`);
+    }
+});
+
+test("from behind her body and tail are in front of her head, and when she pecks her head goes down behind her body, at every stage", () => {
+    for (const chickenStage of chickenStages) for (const tail of ["normal", "sickle"]) for (const headPose of ["level", "raised", "lowered"]) {
+        const config = { species: "chicken", coat: "brown", comb: "tall", tail, headPose, chickenStage, headOrientation: "back", tailPose: "left" };
+        const [whole, parts] = [buildAnimal(config), buildAnimalParts(config)];
+        // Nothing of her head is drawn over her body: every pixel of the body is in the picture, as it is.
+        parts.body.px.forEach((p, i) => {
+            if (!p) return;
+            assert.equal(whole.colors[whole.px[i]], parts.body.colors[p], `${chickenStage} ${tail} ${headPose}: her body is over her head at pixel ${i}`);
+        });
+    }
+    // Lowered, her head is hidden by her body; level it is above it, so the comb shows.
+    const comb = (r) => [...r.px].filter((p) => p && r.colors[p].toLowerCase() === "#e0525f").length;
+    for (const chickenStage of ["juvenile", "adult"]) {
+        const at = (headPose) => comb(buildAnimal({ species: "chicken", coat: "brown", comb: "tall", chickenStage, headPose, headOrientation: "back" }));
+        assert.ok(at("lowered") < at("level"), `${chickenStage}: her comb goes down behind her`);
+    }
+});
+
+test("a juvenile's head stays on her body when she pecks, and her two legs are covered alike by it", () => {
+    const touches = (parts) => {
+        const body = new Set();
+        parts.body.px.forEach((p, i) => { if (p) body.add(`${i % parts.body.width},${Math.floor(i / parts.body.width)}`); });
+        let hit = false;
+        parts.head.px.forEach((p, i) => {
+            if (!p || hit) return;
+            const [x, y] = [i % parts.head.width, Math.floor(i / parts.head.width)];
+            for (const dx of [-1, 0, 1]) for (const dy of [-1, 0, 1]) if (body.has(`${x + dx},${y + dy}`)) hit = true;
+        });
+        return hit;
+    };
+    for (const chickenStage of chickenStages) for (const headPose of ["level", "raised", "lowered"]) for (const headOrientation of ["right", "front", "back"]) {
+        const config = { species: "chicken", coat: "grey", comb: "tall", wattle: "long", chickenStage, headPose, headOrientation, tailPlumage: "bronze", chestPlumage: "white", wingPlumage: "green", headPlumage: "bronze", hacklePlumage: "black", saddlePlumage: "black", legShade: "pink" };
+        assert.ok(touches(buildAnimalParts(config)), `${chickenStage} ${headPose} ${headOrientation}: the head is attached to the body`);
+    }
+    // From the front and from behind, level, her legs show the same amount below the body: as many leg pixels on each side of the middle, at every stage.
+    for (const chickenStage of chickenStages) for (const headOrientation of ["front", "back"]) for (const legPose of ["neutral"]) for (const coat of animalCoatsFor("chicken")) {
+        const r = buildAnimal({ species: "chicken", coat, chickenStage, headOrientation, legPose, legShade: "pink", wingPose: "folded" });
+        let [l, rr] = [Infinity, -1];
+        r.px.forEach((p, i) => { if (p) { const x = i % r.width; l = Math.min(l, x); rr = Math.max(rr, x); } });
+        const side = { left: 0, right: 0 };
+        r.px.forEach((p, i) => { if (p && r.colors[p].toLowerCase() === "#e8a0a0") side[i % r.width + 0.5 < (l + rr + 1) / 2 ? "left" : "right"]++; });
+        assert.ok(side.left > 0, `${chickenStage} ${headOrientation} ${coat}: legs show`);
+        assert.equal(side.left, side.right, `${chickenStage} ${headOrientation} ${coat}: both legs show alike`);
+    }
+});
+
+test("a tail shakes at every stage a chicken has one: from behind and from the side, left and right are different from level and from each other, and a juvenile's shake is not scaled away", () => {
+    const diff = (a, b) => [...a.px].reduce((n, p, i) => n + ((p ? a.colors[p] : null) !== (b.px[i] ? b.colors[b.px[i]] : null) ? 1 : 0), 0);
+    for (const chickenStage of chickenStages) for (const headOrientation of ["right", "back"]) for (const fluff of ["smooth", "fluffy"]) {
+        const at = (tailPose) => buildAnimal({ species: "chicken", coat: "brown", chickenStage, fluff, tailPose, headOrientation });
+        for (const tailPose of ["left", "right"]) assert.ok(diff(at("level"), at(tailPose)) > 0, `${chickenStage} ${headOrientation} ${fluff} ${tailPose}: the tail moves`);
+        assert.ok(diff(at("left"), at("right")) > 0, `${chickenStage} ${headOrientation} ${fluff}: and left is not right`);
+    }
 });

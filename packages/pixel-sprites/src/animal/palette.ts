@@ -43,6 +43,15 @@ export const chickenPlumage = {
 } as const satisfies Record<string, Ramp>;
 export type ChickenPlumage = keyof typeof chickenPlumage;
 
+/** The down of a white chick, which is yellow, not white. */
+export const chickenDown = { outline: "#8A6A1E", base: "#F2CF4A", shadow: "#D9AE2E", highlight: "#FBE88A" } as const satisfies Ramp;
+
+/**
+ * The colour of a chick for each coat. A chick is one of a few colours: yellow, white, brown or black. A white, brown or black coat is a white, brown or black chick, and a golden or
+ * a grey one is yellow, the usual colour of a chick.
+ */
+export const chickenChickCoats = { white: animalCoats.white, brown: animalCoats.brown, black: animalCoats.black, golden: chickenDown, grey: chickenDown } as const satisfies Record<string, Ramp>;
+
 /** The reds of a chicken's comb and wattle, which are the same red: `bright` (as she was drawn, the red of `animalInk.comb`) and a `pale` one, a pinker red that is darker than the orange of her beak, so the two are not mistaken for one another. */
 export const chickenCombColours = {
     bright: { outline: "#7A2E3A", base: "#E0525F", shadow: "#B53A4A", highlight: "#F4909A" },
@@ -63,3 +72,22 @@ export const animalInk = {
     eye: "#1E1E26",
     nose: "#22222A"
 } as const;
+
+/** The colours a chicken's legs can be: `yellow` (as she was drawn, the colour of `animalInk.legs`), `grey`, `pink`, `green` or `dark`. Legs are one flat colour. A custom `legColor` is used in place of any of them. */
+export const chickenLegColours = {
+    yellow: animalInk.legs,
+    grey: "#8A8F98",
+    pink: "#E8A0A0",
+    green: "#6E8B4E",
+    dark: "#3A3A40"
+} as const;
+export type ChickenLegColour = keyof typeof chickenLegColours;
+/** The colours a chicken's beak can be: `orange` (as she was drawn, `animalInk.beak`) or `dark`, the slate beak of a silkie. A custom `beakColor` is used in place of either. */
+export const chickenBeakColours = { orange: animalInk.beak, dark: "#4A4F58" } as const;
+export type ChickenBeakColour = keyof typeof chickenBeakColours;
+/** The colours of the bare skin of a chicken's face, round her eyes and beak (`faceShade`): `dark`, as a silkie's is, `red` or `pink`. A custom `faceColor` is used in place of any of them. */
+export const chickenFaceColours = { dark: "#3B2F3F", red: "#C9484F", pink: "#E8A0A0" } as const;
+export type ChickenFaceColour = keyof typeof chickenFaceColours;
+/** The colours of a chicken's earlobes (`earlobe`): `white`, `turquoise` (a silkie's) or `red`. A custom `earlobeColor` is used in place of any of them. */
+export const chickenEarlobeColours = { white: "#F2F0E8", turquoise: "#4FC1C0", red: "#C9484F" } as const;
+export type ChickenEarlobeColour = keyof typeof chickenEarlobeColours;

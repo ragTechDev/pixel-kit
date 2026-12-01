@@ -1,4 +1,4 @@
-import { useEffect, useState, type CSSProperties } from "react";
+import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { PixelImage } from "@ragtechdev/pixel-sprites/react";
 import {
     animalChoices,
@@ -27,6 +27,25 @@ import {
     chickenCombShades,
     chickenCombColours,
     chickenTailPlumages,
+    chickenChestPlumages,
+    chickenWingPlumages,
+    chickenHeadPlumages,
+    chickenHacklePlumages,
+    chickenSaddlePlumages,
+    chickenLegShades,
+    chickenLegColours,
+    chickenCrests,
+    chickenMuffs,
+    chickenLegFeathers,
+    chickenFluffs,
+    chickenBeakShades,
+    chickenFaceShades,
+    chickenEarlobes,
+    chickenBeakColours,
+    chickenFaceColours,
+    chickenEarlobeColours,
+    chickenBreeds,
+    chickenStages,
     chickenPlumage,
     cowSpots,
     cowHorns,
@@ -81,6 +100,20 @@ const CHOICES = {
     combShade: { title: "Comb colour", hint: "The red of her comb and wattle: bright, or pale.", options: chickenCombShades },
     tail: { title: "Tail", hint: "A normal tail, or the long arching sickle of a rooster.", options: chickenTails },
     tailPlumage: { title: "Tail colour", hint: "The colour of the rest of her, or the colour of feathers: black, green, bronze or white.", options: chickenTailPlumages },
+    chestPlumage: { title: "Chest colour", hint: "The colour of the rest of her, or the colour of feathers: black, green, bronze or white.", options: chickenChestPlumages },
+    wingPlumage: { title: "Wing colour", hint: "The colour of the rest of her, or the colour of feathers: black, green, bronze or white.", options: chickenWingPlumages },
+    headPlumage: { title: "Head colour", hint: "Her head and neck: the colour of the rest of her, or the colour of feathers.", options: chickenHeadPlumages },
+    hacklePlumage: { title: "Neck colour", hint: "The feathers of her neck, under her head: the colour of the rest of her, or the colour of feathers.", options: chickenHacklePlumages },
+    saddlePlumage: { title: "Back colour", hint: "Her back, seen from the side and from behind: the colour of the rest of her, or the colour of feathers.", options: chickenSaddlePlumages },
+    legShade: { title: "Leg colour", hint: "Her legs: yellow, grey, pink, green or dark.", options: chickenLegShades },
+    chickenStage: { title: "Growth stage", hint: "A chick (small and downy, with no comb or wattle; yellow, white, brown or black, and a golden or grey coat is yellow), a juvenile (a young chicken, male or female) or an adult.", options: chickenStages },
+    crest: { title: "Crest", hint: "A puff of feathers on her head, as a silkie has: none, small or a full puff. It covers most of her comb.", options: chickenCrests },
+    muffs: { title: "Muffs", hint: "Puffs of feathers on her cheeks and under her beak.", options: chickenMuffs },
+    legFeathers: { title: "Leg feathers", hint: "Feathers down her legs, in the colour of her coat.", options: chickenLegFeathers },
+    fluff: { title: "Feathers", hint: "Smooth, or fluffy: a rounder body, a fuller tail and flecks of light, like a silkie's down.", options: chickenFluffs },
+    beakShade: { title: "Beak colour", hint: "Her beak: orange, or the dark slate of a silkie.", options: chickenBeakShades },
+    faceShade: { title: "Face skin", hint: "Bare skin round her eyes and beak: none, dark, red or pink.", options: chickenFaceShades },
+    earlobe: { title: "Earlobes", hint: "The lobes on the sides of her head: none, white, turquoise or red.", options: chickenEarlobes },
     wattle: { title: "Wattle", hint: "How long the wattle hanging under her beak is: short, medium or long. A chicken always has one.", options: chickenWattles },
     ears: { title: "Ears", hint: "Hanging or pricked up.", options: dogEars },
     horns: { title: "Horns", hint: "A cow with or without horns.", options: cowHorns },
@@ -103,7 +136,16 @@ const COLOURS = {
     woolColor: { title: "Wool", hint: "Her fleece, the patches of it growing back and the puff on her head.", fixed: (look: ResolvedAnimalConfig) => animalCoats[look.coat as AnimalCoat].base },
     bodyColor: { title: "Body", hint: "Her face, ears and legs, and her skin when she is sheared.", fixed: (look: ResolvedAnimalConfig) => sheepFaces[look.coat as keyof typeof sheepFaces].base },
     combColor: { title: "Comb", hint: "Her comb and wattle, in place of the red they have.", fixed: (look: ResolvedAnimalConfig) => chickenCombColours[look.combShade].base },
-    tailColor: { title: "Tail", hint: "Her tail feathers, in place of the colour they have from her coat or her tail colour.", fixed: (look: ResolvedAnimalConfig) => (look.tailPlumage === "coat" ? animalCoats[look.coat as AnimalCoat].base : chickenPlumage[look.tailPlumage].base) }
+    tailColor: { title: "Tail", hint: "Her tail feathers, in place of the colour they have from her coat or her tail colour.", fixed: (look: ResolvedAnimalConfig) => (look.tailPlumage === "coat" ? animalCoats[look.coat as AnimalCoat].base : chickenPlumage[look.tailPlumage].base) },
+    chestColor: { title: "Chest", hint: "Her chest, in place of the colour it has from her coat or her chest colour.", fixed: (look: ResolvedAnimalConfig) => (look.chestPlumage === "coat" ? animalCoats[look.coat as AnimalCoat].base : chickenPlumage[look.chestPlumage].base) },
+    wingColor: { title: "Wings", hint: "Her wings, in place of the colour they have from her coat or her wing colour.", fixed: (look: ResolvedAnimalConfig) => (look.wingPlumage === "coat" ? animalCoats[look.coat as AnimalCoat].base : chickenPlumage[look.wingPlumage].base) },
+    headColor: { title: "Head", hint: "Her head and neck, in place of the colour they have from her coat or her head colour.", fixed: (look: ResolvedAnimalConfig) => (look.headPlumage === "coat" ? animalCoats[look.coat as AnimalCoat].base : chickenPlumage[look.headPlumage].base) },
+    hackleColor: { title: "Neck", hint: "The feathers of her neck, in place of the colour they have from her coat or her neck colour.", fixed: (look: ResolvedAnimalConfig) => (look.hacklePlumage === "coat" ? animalCoats[look.coat as AnimalCoat].base : chickenPlumage[look.hacklePlumage].base) },
+    saddleColor: { title: "Back", hint: "Her back, in place of the colour it has from her coat or her back colour.", fixed: (look: ResolvedAnimalConfig) => (look.saddlePlumage === "coat" ? animalCoats[look.coat as AnimalCoat].base : chickenPlumage[look.saddlePlumage].base) },
+    legColor: { title: "Legs", hint: "Her legs, in place of the colour they have from her leg colour.", fixed: (look: ResolvedAnimalConfig) => chickenLegColours[look.legShade] },
+    beakColor: { title: "Beak", hint: "Her beak, in place of the colour it has from her beak colour.", fixed: (look: ResolvedAnimalConfig) => chickenBeakColours[look.beakShade] },
+    faceColor: { title: "Face", hint: "The bare skin of her face, in place of the colour it has from her face skin.", fixed: (look: ResolvedAnimalConfig) => chickenFaceColours[look.faceShade === "none" ? "dark" : look.faceShade] },
+    earlobeColor: { title: "Earlobes", hint: "Her earlobes, in place of the colour they have from her earlobes choice.", fixed: (look: ResolvedAnimalConfig) => chickenEarlobeColours[look.earlobe === "none" ? "turquoise" : look.earlobe] }
 } as const;
 type ColourField = keyof typeof COLOURS;
 
@@ -118,7 +160,7 @@ function loadLook(): AnimalConfig {
     return {};
 }
 
-function Options<T extends string>({ title, hint, options, value, make, onPick }: { title: string; hint?: string; options: readonly T[]; value: T; make: (option: T) => ReturnType<typeof buildAnimal>; onPick: (option: T) => void }) {
+function Options<T extends string>({ title, hint, options, value, make, onPick, extra }: { title: string; hint?: string; extra?: ReactNode; options: readonly T[]; value: T; make: (option: T) => ReturnType<typeof buildAnimal>; onPick: (option: T) => void }) {
     return (
         <div className="opt-section">
             <div className="h opt-title">{title}</div>
@@ -130,10 +172,30 @@ function Options<T extends string>({ title, hint, options, value, make, onPick }
                         <span>{o}</span>
                     </button>
                 ))}
+                {extra}
             </div>
         </div>
     );
 }
+
+/** The options a custom colour sits beside: the colour field goes with the row whose colours it replaces. */
+const BESIDE: Partial<Record<keyof typeof CHOICES | "coat", readonly ColourField[]>> = {
+    coat: ["coatColor", "woolColor", "bodyColor"],
+    combShade: ["combColor"],
+    tailPlumage: ["tailColor"],
+    chestPlumage: ["chestColor"],
+    wingPlumage: ["wingColor"],
+    headPlumage: ["headColor"],
+    hacklePlumage: ["hackleColor"],
+    saddlePlumage: ["saddleColor"],
+    legShade: ["legColor"],
+    beakShade: ["beakColor"],
+    faceShade: ["faceColor"],
+    earlobe: ["earlobeColor"]
+};
+
+/** What a chick does not have, or does not change: a comb and wattle, a crest, muffs, leg feathers, earlobes, the colours of feathers of a grown bird and a sickle tail. */
+const CHICK_IGNORES = new Set<string>(["comb", "wattle", "combShade", "tail", "tailPlumage", "chestPlumage", "wingPlumage", "headPlumage", "hacklePlumage", "saddlePlumage", "crest", "muffs", "legFeathers", "fluff", "earlobe"]);
 
 export function AnimalsPage({ route }: { route: Route }) {
     const [cfg, setCfg] = useState<AnimalConfig>(loadLook);
@@ -270,9 +332,42 @@ export function AnimalsPage({ route }: { route: Route }) {
     const turn = (by: number) => setCfg((prev) => ({ ...resolveAnimalConfig(prev), headOrientation: FACING[(Math.max(0, facing) + by + FACING.length) % FACING.length] }));
     const own = animalChoices[look.species] as readonly (keyof typeof CHOICES)[];
     const colourFields = (Object.keys(COLOURS) as ColourField[]).filter((field) => (animalChoices[look.species] as readonly string[]).includes(field));
+    // A custom colour is shown beside the options it replaces; any that has no row of its own would be listed on its own.
+    const placed = new Set<ColourField>(Object.values(BESIDE).flat());
+    const loose = colourFields.filter((field) => !placed.has(field));
+    const pickers = (key: keyof typeof BESIDE) => {
+        const fields = (BESIDE[key] ?? []).filter((field) => colourFields.includes(field));
+        return fields.length > 0 ? fields.map((field) => tile(field)) : null;
+    };
+    // A custom colour is a tile in the same row as the options it replaces, the size of one of them.
+    const tile = (field: ColourField) => (
+        <div key={field} className="opt opt-custom" title={COLOURS[field].hint}>
+            <label className="opt-art swatch-custom" aria-pressed={!!look[field]} style={{ background: look[field] || "conic-gradient(#e24d4d, #e8c557, #5e9a55, #3e9c9a, #4a6fa5, #8a63b0, #e24d4d)" }}>
+                <input type="color" aria-label={`Custom ${COLOURS[field].title.toLowerCase()} colour`} value={look[field] || COLOURS[field].fixed(look)}
+                    onChange={(e) => choose(field, e.target.value.toLowerCase() as HexColor)} />
+            </label>
+            <span>Custom{look[field] ? ` ${look[field]}` : ""}</span>
+            {look[field] && <button className="opt-clear" aria-label={`Clear custom ${COLOURS[field].title.toLowerCase()} colour`} onClick={() => choose(field, "")}>×</button>}
+        </div>
+    );
+    const swatches = (fields: readonly ColourField[]) => (
+        <div className="swatches">
+            {fields.map((field) => (
+                <div key={field} className="swatch-item" title={COLOURS[field].hint}>
+                    <label className="swatch swatch-custom" aria-pressed={!!look[field]} style={{ background: look[field] || "conic-gradient(#e24d4d, #e8c557, #5e9a55, #3e9c9a, #4a6fa5, #8a63b0, #e24d4d)" }}>
+                        <input type="color" aria-label={`Custom ${COLOURS[field].title.toLowerCase()} colour`} value={look[field] || COLOURS[field].fixed(look)}
+                            onChange={(e) => choose(field, e.target.value.toLowerCase() as HexColor)} />
+                    </label>
+                    <span className="swatch-name">Custom {COLOURS[field].title.toLowerCase()}</span>
+                    {look[field] && <button className="btn" onClick={() => choose(field, "")}>Clear</button>}
+                </div>
+            ))}
+        </div>
+    );
 
     const changed = (Object.keys(defaultAnimalConfig) as (keyof ResolvedAnimalConfig)[])
         .filter((k) => k === "species" || k === "coat" || own.includes(k as keyof typeof CHOICES) || k === "headOrientation")
+        .filter((k) => !(look.species === "chicken" && look.chickenStage === "chick" && CHICK_IGNORES.has(k)))
         .filter((k) => k === "species" || look[k] !== (k === "coat" ? animalCoatsFor(look.species)[0] : defaultAnimalConfig[k]));
     const props = changed.map((k) => (typeof look[k] === "number" ? `${k}={${look[k]}}` : `${k}="${look[k]}"`)).join(" ");
 
@@ -298,6 +393,7 @@ export function AnimalsPage({ route }: { route: Route }) {
                     </section>
                     <div className="stage-actions">
                         <button className="btn primary" onClick={() => { setCfg((prev) => ({ ...randomAnimal(look.species), headOrientation: resolveAnimalConfig(prev).headOrientation })); }}>Random</button>
+                        {look.species === "chicken" && <button className="btn" onClick={() => setCfg((prev) => ({ ...chickenBreeds.silkie, headOrientation: resolveAnimalConfig(prev).headOrientation }))}>Silkie</button>}
                         <button className="btn" aria-pressed={walking} onClick={() => { setStep(0); setWalking((w) => !w); setSleeping(false); setDrinking(false); }}>{walking ? "Stop walking" : "Walk"}</button>
                         {grazer && <button className="btn" aria-pressed={eating} onClick={() => { setEatStep(0); setEating((e) => !e); setSleeping(false); setDrinking(false); }}>{eating ? "Stop eating" : "Eat grass"}</button>}
                         {grazer && <button className="btn" aria-pressed={sleeping} onClick={() => { setSleepStep(0); setSleeping((s) => !s); setDrinking(false); setEating(false); setWalking(false); }}>{sleeping ? "Wake up" : "Sleep"}</button>}
@@ -314,29 +410,18 @@ export function AnimalsPage({ route }: { route: Route }) {
 
                 <section className="panel dressing" aria-label="Customise">
                     <Options title="Species" options={animalSpecies} value={look.species} make={(species) => buildAnimal({ species })} onPick={pickSpecies} />
-                    <Options title="Coat" hint="Each species has its own colours." options={animalCoatsFor(look.species)} value={look.coat} make={(coat) => buildAnimal({ ...look, coat, coatColor: "", woolColor: "", bodyColor: "", tailColor: "", combColor: "", headOrientation: "right" })} onPick={(coat) => setCfg((prev) => ({ ...resolveAnimalConfig(prev), coat, coatColor: "", woolColor: "", bodyColor: "", tailColor: "" }))} />
-                    {colourFields.length > 0 && (
+                    <Options title="Coat" hint="Each species has its own colours." options={animalCoatsFor(look.species)} value={look.coat} make={(coat) => buildAnimal({ ...look, coat, coatColor: "", woolColor: "", bodyColor: "", tailColor: "", chestColor: "", wingColor: "", headColor: "", hackleColor: "", saddleColor: "", legColor: "", beakColor: "", faceColor: "", earlobeColor: "", combColor: "", headOrientation: "right" })} extra={pickers("coat")} onPick={(coat) => setCfg((prev) => ({ ...resolveAnimalConfig(prev), coat, coatColor: "", woolColor: "", bodyColor: "", tailColor: "", chestColor: "", wingColor: "", headColor: "", hackleColor: "", saddleColor: "", legColor: "", beakColor: "", faceColor: "", earlobeColor: "" }))} />
+                    {loose.length > 0 && (
                         <div className="opt-section">
                             <div className="h opt-title">Custom colour</div>
                             <p className="muted opt-note">Pick any colour; the other tones are shaded from it. It is in the code below as a hex colour.</p>
-                            <div className="swatches">
-                                {colourFields.map((field) => (
-                                    <div key={field} className="swatch-item" title={COLOURS[field].hint}>
-                                        <label className="swatch swatch-custom" aria-pressed={!!look[field]} style={{ background: look[field] || "conic-gradient(#e24d4d, #e8c557, #5e9a55, #3e9c9a, #4a6fa5, #8a63b0, #e24d4d)" }}>
-                                            <input type="color" aria-label={`Custom ${COLOURS[field].title.toLowerCase()} colour`} value={look[field] || COLOURS[field].fixed(look)}
-                                                onChange={(e) => choose(field, e.target.value.toLowerCase() as HexColor)} />
-                                        </label>
-                                        <span className="swatch-name">{COLOURS[field].title}</span>
-                                        {look[field] && <button className="btn" onClick={() => choose(field, "")}>Clear</button>}
-                                    </div>
-                                ))}
-                            </div>
+                            {swatches(loose)}
                         </div>
                     )}
-                    {own.filter((field) => field in CHOICES).map((field) => (
+                    {own.filter((field) => field in CHOICES && !(look.species === "chicken" && look.chickenStage === "chick" && CHICK_IGNORES.has(field))).map((field) => (
                         <div key={field}>
                             <Options title={CHOICES[field].title} hint={CHOICES[field].hint} options={CHOICES[field].options as readonly string[]} value={look[field]}
-                                make={(option) => buildAnimal({ ...look, [field]: option, ...(field === "grass" ? { eatPose: "reach" as const } : {}), headOrientation: "right" })} onPick={(option) => choose(field, option as never)} />
+                                extra={pickers(field)} make={(option) => buildAnimal({ ...look, [field]: option, ...(field === "grass" ? { eatPose: "reach" as const } : {}), headOrientation: "right" })} onPick={(option) => choose(field, option as never)} />
                             {/* Where the spots fall comes from a seed: a new one is a new pattern, so every cow can be told apart. */}
                             {field === "spots" && look.spots !== "none" && (
                                 <button className="btn" style={{ marginTop: 8 }} onClick={() => choose("spotSeed", Math.floor(Math.random() * SPOT_SEEDS))}>New spots (pattern {look.spotSeed})</button>

@@ -10,6 +10,17 @@ To draft the next entry from the commit history, run `pnpm changelog pixel-sprit
 
 <!-- next-release -->
 
+### Added
+
+- **A chicken grows.** A new chicken-only `chickenStage` (`chickenStages`: `chick`, `juvenile`, `adult`, as she was drawn). A chick is drawn on her own, not scaled down from an adult: a round ball of down with a small head, a tiny beak, stubby legs and a tuft for a tail, yellow, white, brown or black (`chickenChickCoats`: a golden or grey coat is yellow, `chickenDown`), with no comb, wattle, crest, muffs, earlobes, leg feathers or sickle; a juvenile is a smaller young chicken, male or female with a small comb and wattle and no sickle tail. They stand on the adult's line and walk, peck, flap their wings (a chick's wings are small shapes of their own at every pose), scratch the ground and wiggle the end of the tail (only the tip, a pixel or two) like an adult. Seen from behind, a chicken's body and tail are in front of her head (at every stage), so when she pecks her head goes down behind her body. A juvenile, who is male or female, is symmetric from the front and from behind and on the adult's middle line, in every combination. `randomAnimal` picks a stage too, after everything it picked before; a chick is one colour, so the fixed colours of feathers (green, bronze and the like) of a grown bird do not apply to her, wherever they came from (a custom hex colour still does). The studio's Animals page has a Growth stage row.
+
+### Added
+
+- **A chicken can be a silkie.** New chicken-only, optional choices: `crest` (`chickenCrests`: `none`, `small`, `puff`), `muffs` (`none`, `muffs`), `legFeathers` (`none`, `feathered`, which move with the legs), `fluff` (`smooth`, `fluffy`: a rounder body, a fuller tail and flecks of light), `beakShade` or `beakColor` (`orange`, `dark`), `faceShade` or `faceColor` (bare skin round the eyes and beak: `none`, `dark`, `red`, `pink`) and `earlobe` or `earlobeColor` (`none`, `white`, `turquoise`, `red`). `chickenBreeds.silkie` sets them together with a white coat, a short walnut comb and dark legs. `randomAnimal` makes a chicken a silkie (all of those parts, with a short walnut comb and dark legs) or an ordinary one (none of them), never a mix, after drawing everything it drew before. The studio's Animals page has a tile for each, and a Silkie button.
+### Added
+
+- **The parts of a chicken can each be a different colour, all optional.** Chicken-only `chestPlumage`, `wingPlumage`, `headPlumage`, `hacklePlumage` (her neck) and `saddlePlumage` (her back) (`chickenChestPlumages` and the like: `coat`, as she was drawn, `black`, `green`, `bronze` or `white`), each with a custom hex colour (`chestColor`, `wingColor`, `headColor`, `hackleColor`, `saddleColor`), alongside the tail's; and `legShade` (`chickenLegShades`: `yellow`, as she was drawn, `grey`, `pink`, `green`, `dark`) or a hex `legColor`. Without them a chicken is only her coat. `randomAnimal` now picks each of these from its whole table; it draws them last, so a seed gives the same coat, comb, wattle, tail, ears, horns and spots as before.
+
 ## [0.14.0] - 2026-12-01
 
 ### Added
