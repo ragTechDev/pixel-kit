@@ -129,3 +129,43 @@ export const flatColour = (hex: string, fixed: string | undefined) => (hex ? own
 export const chestRamp = (t: AnimalTraits) => (t.chestColor ? rampFromHex(t.chestColor as HexColor) : t.chestPlumage !== "coat" ? chickenPlumage[t.chestPlumage] : undefined);
 /** The ramp a part of her (her wings, her head) is drawn in: a custom hex colour, or one of the colours of feathers, or the colour of the rest of her. */
 export const partRamp = (color: string, plumage: "coat" | keyof typeof chickenPlumage, coat: Ramp) => (color ? rampFromHex(color as HexColor) : plumage !== "coat" ? chickenPlumage[plumage] : coat);
+
+/**
+ * Turns parts about a point, as a head is turned down to the ground: each part's mask is turned `degrees` clockwise (to the right and down, from a view of an animal facing right) about `(cx, cy)`, a corner of a
+ * pixel in the same coordinates as the parts, and drawn again from the nearest pixel of the original. A part of one pixel stays one pixel, where its middle goes. Parts together stay together, so a bill keeps its place on the head.
+ */
+export function tilt(parts: readonly AnimalPart[], cx: number, cy: number, degrees: number): AnimalPart[] {
+    const a = (degrees * Math.PI) / 180;
+    const [cos, sin] = [Math.cos(a), Math.sin(a)];
+    return parts.map((part) => {
+        const w = part.mask[0].length;
+        const h = part.mask.length;
+        const toward = (x: number, y: number) => [cx + (x - cx) * cos - (y - cy) * sin, cy + (x - cx) * sin + (y - cy) * cos] as const;
+        const corners = [[part.x, part.y], [part.x + w, part.y], [part.x, part.y + h], [part.x + w, part.y + h]].map(([x, y]) => toward(x, y));
+        const [left, top] = [Math.floor(Math.min(...corners.map((c) => c[0]))), Math.floor(Math.min(...corners.map((c) => c[1])))];
+        const [right, bottom] = [Math.ceil(Math.max(...corners.map((c) => c[0]))), Math.ceil(Math.max(...corners.map((c) => c[1])))];
+        const cells = Array.from({ length: bottom - top }, () => Array<boolean>(right - left).fill(false));
+        if (w === 1 && h === 1) {
+            const [mx, my] = toward(part.x + 0.5, part.y + 0.5);
+            cells[Math.floor(my) - top][Math.floor(mx) - left] = true;
+        } else {
+            for (let y = top; y < bottom; y += 1) {
+                for (let x = left; x < right; x += 1) {
+                    // The middle of this pixel, turned back to where it was.
+                    const dx = x + 0.5 - cx;
+                    const dy = y + 0.5 - cy;
+                    const sx = Math.floor(cx + dx * cos + dy * sin - part.x);
+                    const sy = Math.floor(cy - dx * sin + dy * cos - part.y);
+                    if (part.mask[sy]?.[sx] === "1") cells[y - top][x - left] = true;
+                }
+            }
+        }
+        const rows = cells.map((r) => r.map((on) => (on ? "1" : "0")).join(""));
+        const used = rows.map((r, i) => (r.includes("1") ? i : -1)).filter((i) => i >= 0);
+        if (used.length === 0) return { ...part, mask: ["0"], x: left, y: top };
+        const [r0, r1] = [used[0], used[used.length - 1]];
+        const cols = rows.flatMap((r) => [r.indexOf("1"), r.lastIndexOf("1")]).filter((i) => i >= 0);
+        const [c0, c1] = [Math.min(...cols), Math.max(...cols)];
+        return { ...part, mask: rows.slice(r0, r1 + 1).map((r) => r.slice(c0, c1 + 1)), x: left + c0, y: top + r0 };
+    });
+}

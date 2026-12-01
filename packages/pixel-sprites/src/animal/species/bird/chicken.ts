@@ -73,7 +73,7 @@ import { birdWingUpMask } from "../../masks/bird/wingUp.mask";
 import type { Ramp } from "../../../core/sprite";
 import { atChickenStage } from "../ruminant/stages";
 import type { LegPose } from "../../../avatar/legPoses";
-import { EYE, bend, chestRamp, dot, eyesOf, flat, flatColour, own, partRamp, shaded, standOn, tailRamp } from "../helpers";
+import { EYE, bend, tilt, chestRamp, dot, eyesOf, flat, flatColour, own, partRamp, shaded, standOn, tailRamp } from "../helpers";
 import { animalWingPoses, chickenCombs, chickenTails, chickenWattles, type AnimalGroup, type AnimalPart, chickenStages, type AnimalHeadPose, type AnimalTraits, type AnimalView, type Species } from "../types";
 
 // The heights things stand at, in the chicken's own pixels (0 is the top of the picture). The feet end on one line in every view, so each view's
@@ -230,7 +230,7 @@ export const chicken: Species = {
         // A smaller chicken's head reaches the ground sooner, and does not go as far forward: a chick's starts lower down, and a juvenile's body is smaller, so her head stays on it.
         // From the side her head goes all the way down to the ground, with her beak on it (see the beak's tilt); from the front it stops short of her feet, which it would cover.
         const down = t.chickenStage === "chick" ? 3 : t.chickenStage === "juvenile" ? 3 : 4;
-        const sideDown = t.chickenStage === "chick" ? 3 : t.chickenStage === "juvenile" ? 4 : 5;
+        const sideDown = t.chickenStage === "chick" ? 1 : 3;
         const forward = t.chickenStage === "juvenile" ? 2 : 3;
         if (view === "side") return pose === "raised" ? { x: -1, y: -1 } : { x: forward, y: sideDown };
         return { x: 0, y: pose === "raised" ? -1 : down };
@@ -238,6 +238,14 @@ export const chicken: Species = {
     // A chick is drawn on her own, not scaled down from an adult: a ball of down with a small head, no comb or wattle.
     groups: (view, pose, t) => (t.chickenStage === "chick" ? chickGroups(view, pose, t) : atChickenStage(groupsOf(view, pose, t), view, t.chickenStage))
 };
+
+/** Where her head turns about when she pecks: the lower left corner of it, where it joins her neck. */
+const SIDE_TILT = { x: 6, y: 5 };
+const CHICK_SIDE_TILT = { x: 6, y: 8 };
+/** How far her head is turned down to the ground when she pecks, with her beak and everything else on it turned with it. */
+const PECK_DEGREES = 40;
+/** The parts of her head, turned down together when it is lowered, so the beak keeps its place on it. */
+const pecking = (t: AnimalTraits, about: { x: number; y: number }, parts: AnimalPart[]): AnimalPart[] => (t.headPose === "lowered" ? tilt(parts, about.x, about.y, PECK_DEGREES) : parts);
 
 function groupsOf(view: AnimalView, pose: LegPose, t: AnimalTraits): readonly AnimalGroup[] {
     // A juvenile has a small comb and wattle, and only an adult has a rooster's sickle tail.
@@ -291,19 +299,18 @@ function groupsOf(view: AnimalView, pose: LegPose, t: AnimalTraits): readonly An
             },
             {
                 name: "head",
-                parts: [
+                parts: pecking(t, SIDE_TILT, [
                     shaded(chickenSideHeadMask, 6, HEAD_Y, headColours),
                     ...(faceColours ? [patch(chickenSideFacePatchMask, SIDE_FACE_X, FACE_Y, faceColours)] : []),
                     // From the side the comb sweeps back along the head: its base is on the top of the head, and each row above it is a column further back.
                     ...(comb ? [flat(comb.side, SIDE_COMB_BASE_X + 2 - comb.side[0].length, combY(comb.side), red, "base")] : []),
                     ...(crest ? [shaded(crest.side, crest.sideX, crestY(crest.side), headColours)] : []),
-                    // Pecking, her head is tilted down and her beak points down from the front of it, two pixels long, so that its tip reaches the ground.
-                    (t.headPose === "lowered" ? flat(["1", "1"], 10, BEAK_Y + 1, beakColours, "base") : flat(dot, 10, BEAK_Y, beakColours, "base")),
+                    flat(dot, 10, BEAK_Y, beakColours, "base"),
                     ...(t.muffs === "muffs" ? [shaded(chickenSideMuffsMask, SIDE_MUFFS_X, SIDE_MUFFS_Y, headColours)] : []),
                     ...lobes(SIDE_LOBES),
                     ...(wattle ? [flat(wattle.side, 9, WATTLE_Y, red, "base")] : []),
                     ...eyesOf(t, "side", { open: [[8, EYES_Y]], closed: [[8, BEAK_Y]], beak: [10, BEAK_Y] })
-                ]
+                ])
             }
         ];
     }
@@ -378,12 +385,12 @@ function chickGroups(view: AnimalView, pose: LegPose, t: AnimalTraits): readonly
             },
             {
                 name: "head",
-                parts: [
+                parts: pecking(t, CHICK_SIDE_TILT, [
                     shaded(chickSideHeadMask, 6, 4, headColours),
                     ...(faceColours ? [flat(chickChestMask, 9, 5, faceColours, "base")] : []),
-                    (t.headPose === "lowered" ? flat(["1", "1"], 11, 7, beakColours, "base") : flat(dot, 11, 6, beakColours, "base")),
+                    flat(dot, 11, 6, beakColours, "base"),
                     ...eyesOf(t, "side", { open: [[9, 5]], closed: [[8, 6]], beak: [11, 6] })
-                ]
+                ])
             }
         ];
     }

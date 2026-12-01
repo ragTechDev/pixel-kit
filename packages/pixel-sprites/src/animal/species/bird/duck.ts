@@ -17,7 +17,6 @@ import { duckFrontBodyMask } from "../../masks/bird/duck/frontBody.mask";
 import { duckFrontHeadMask } from "../../masks/bird/duck/frontHead.mask";
 import { birdFrontWingMask } from "../../masks/bird/frontWing.mask";
 import { birdFrontLegMask } from "../../masks/bird/frontLeg.mask";
-import { duckSideBillDownMask } from "../../masks/bird/duck/sideBillDown.mask";
 import { duckSideBillMask } from "../../masks/bird/duck/sideBill.mask";
 import { duckSideBodyMask } from "../../masks/bird/duck/sideBody.mask";
 import { duckSideHeadMask } from "../../masks/bird/duck/sideHead.mask";
@@ -28,7 +27,7 @@ import { birdWingDownMask } from "../../masks/bird/wingDown.mask";
 import { birdWingHangMask } from "../../masks/bird/wingHang.mask";
 import { birdWingOutMask } from "../../masks/bird/wingOut.mask";
 import { birdWingUpMask } from "../../masks/bird/wingUp.mask";
-import { bend, chestRamp, eyesOf, flat, flatColour, own, partRamp, shaded, standOn, tailRamp } from "../helpers";
+import { bend, chestRamp, tilt, eyesOf, flat, flatColour, own, partRamp, shaded, standOn, tailRamp } from "../helpers";
 import type { Ramp } from "../../../core/sprite";
 import type { LegPose } from "../../../avatar/legPoses";
 import { animalSwimPoses, animalWingPoses, type AnimalEatPose, type AnimalGroup, type AnimalPart, type AnimalHeadPose, type AnimalTraits, type AnimalView, type Species } from "../types";
@@ -60,8 +59,9 @@ const SIDE_COLLAR_X = 6;
  * Eating: a tuft of grass, a mid one when it bites and a short one as it chews, which moves a pixel to one side and the other. From the side the bill is on the ground (`TILT` rows lower, under the head, which
  * is tilted down) and the tuft stands up in front of it; from the front the tuft is a short one under the bill.
  */
-const TILT = 2;
-const SIDE_GRASS_X = 13;
+const TILT_X = 6;
+const TILT_Y = 5;
+const TILT_DEGREES = 40;
 const FRONT_GRASS_X = 4;
 /**
  * Swimming: the surface of the water is a row of the picture, and everything from it down (the legs, the lower body) is under it and not drawn. Foam is drawn on the surface in two phases, one for floating and the other for paddling, and
@@ -142,13 +142,12 @@ function standing(view: AnimalView, pose: LegPose, t: AnimalTraits): readonly An
         return mask ? [flat(mask, x, y, markColours, "base")] : [];
     };
     const chew = t.eatPose === "chew" ? 1 : t.eatPose === "chew2" ? -1 : 0;
-    // Pecking and eating, the head is tilted down and the bill is on the lowest row of it, so that it reaches the ground.
-    const lowered = t.headPose === "lowered" ? TILT : 0;
-    const tuft = (side: boolean): AnimalPart[] => {
+    // The tuft: from the side it stands on the ground at the tip of the bill (`tipX` and the row under it), from the front it is a short one under the bill.
+    const tuft = (side: boolean, tipX = 0, under = 0): AnimalPart[] => {
         if (t.eatPose === "none") return [];
         const mask = side && t.eatPose === "reach" ? ruminantGrassMidMask : ruminantGrassShortMask;
-        const x = (side ? SIDE_GRASS_X : FRONT_GRASS_X + 1) + (t.eatPose === "chew" ? 1 : t.eatPose === "chew2" ? -1 : 0);
-        return [flat(mask, x, side ? BILL_Y + lowered + 1 - mask.length : BILL_Y + 1, own(animalGrass[t.grass]), "base")];
+        const x = (side ? tipX : FRONT_GRASS_X + 1) + (t.eatPose === "chew" ? 1 : t.eatPose === "chew2" ? -1 : 0);
+        return [flat(mask, x, side ? under - mask.length : BILL_Y + 1, own(animalGrass[t.grass]), "base")];
     };
     const shake = t.tailPose === "left" ? -SHAKE : t.tailPose === "right" ? SHAKE : 0;
     const wing = wingAt[t.wingPose as keyof typeof wingAt];
@@ -160,6 +159,14 @@ function standing(view: AnimalView, pose: LegPose, t: AnimalTraits): readonly An
         if (view === "back") return [{ name: "head", parts: [] }, { name: "body", parts: [shaded(duckFrontBodyMask, 2, FRONT_BODY_Y - 1, coat), ...marks(duckFrontBodyMask, 2, FRONT_BODY_Y - 1, 3), shaded(birdBackTailMask, 4, 1, tailColours)] }];
         return [{ name: "body", parts: [shaded(birdBackTailMask, 4, 2, tailColours), shaded(duckFrontBodyMask, 2, FRONT_BODY_Y, coat), ...marks(duckFrontBodyMask, 2, FRONT_BODY_Y, 2)] }, { name: "head", parts: [] }];
     }
+    // Pecking and eating, the whole head is turned down together, the bill keeping its place on it, so that the tip of the bill is on the ground; a tuft of grass stands in front of the tip.
+    const sideHead = (): AnimalPart[] => {
+        const parts = [shaded(duckSideHeadMask, 6, HEAD_Y, headColours), ...(t.collar === "ring" ? [flat(duckSideCollarMask, SIDE_COLLAR_X, COLLAR_Y, ringColours, "base")] : []), flat(duckSideBillMask, 10, BILL_Y, BEAK, "base"), ...eyesOf(t, "side", { open: [[8, EYES_Y]], closed: [[7, EYES_Y]], beak: [12, BILL_Y] })];
+        if (t.headPose !== "lowered" || swimming) return parts;
+        const turned = tilt(parts, TILT_X, TILT_Y, TILT_DEGREES);
+        const bill = turned[t.collar === "ring" ? 2 : 1];
+        return [...turned, ...tuft(true, bill.x + bill.mask[0].length, bill.y + bill.mask.length)];
+    };
     if (view === "side") {
         const swung = bend(duckSideTailMask, shake * SIDE_LEAN);
         return [
@@ -177,7 +184,7 @@ function standing(view: AnimalView, pose: LegPose, t: AnimalTraits): readonly An
             },
             {
                 name: "head",
-                parts: [shaded(duckSideHeadMask, 6, HEAD_Y, headColours), ...(t.collar === "ring" ? [flat(duckSideCollarMask, SIDE_COLLAR_X, COLLAR_Y, ringColours, "base")] : []), (lowered ? flat(duckSideBillDownMask, 10, BILL_Y, BEAK, "base") : flat(duckSideBillMask, 10, BILL_Y, BEAK, "base")), ...tuft(true), ...eyesOf(t, "side", { open: [[8, EYES_Y]], closed: [[7, EYES_Y]], beak: [12, BILL_Y] })]
+                parts: sideHead()
             }
         ];
     }
@@ -210,8 +217,10 @@ export const duck: Species = {
     headOffset(view: AnimalView, pose: AnimalHeadPose, t: AnimalTraits) {
         // Dabbling, the head goes down into the water, forward from the side.
         if (t.swimPose === "tip") return view === "side" ? { x: 3, y: 4 } : { x: 0, y: 4 };
+        // Afloat, the head stays up: it does not peck at the water.
+        if (t.swimPose !== "none") return { x: 0, y: 0 };
         if (pose === "level") return { x: 0, y: 0 };
-        if (view === "side") return pose === "raised" ? { x: -1, y: -1 } : { x: 3, y: 5 };
+        if (view === "side") return pose === "raised" ? { x: -1, y: -1 } : { x: 3, y: 3 };
         return { x: 0, y: pose === "raised" ? -1 : 5 };
     },
     groups: groupsOf

@@ -12,7 +12,7 @@ To draft the next entry from the commit history, run `pnpm changelog pixel-sprit
 
 ### Changed
 
-- **A chicken and a duck peck at the ground.** Seen from the side, a lowered head now goes down to the bottom of the picture with the bill angled down from the front of the head so that its tip is on the ground, where it was held up in the air in front of the bird. A duck eating grass has the tuft standing up in front of its bill. The pictures are the same size (a duck is 24×12).
+- **A chicken and a duck peck at the ground.** Seen from the side, a lowered head is turned down towards the ground, with the beak, comb, wattle and eye turned with it so that the beak keeps its place on the head and its tip is on the ground, where it was held up in the air in front of the bird. A duck eating grass has the tuft standing up in front of its bill. Chickens keep their size, and a duck is 23×12.
 - **The duck is drawn in the chicken's way**, with a rounder body, a lower head and a flat bill (wide from the front, long from the side), in a body and a head. Its picture is wider, as its bill and its head dipping forward need room (`animalSize("duck")`).
 
 ### Added
