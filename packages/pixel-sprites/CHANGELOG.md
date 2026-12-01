@@ -10,14 +10,7 @@ To draft the next entry from the commit history, run `pnpm changelog pixel-sprit
 
 <!-- next-release -->
 
-### Changed
-
-- **A duckling's feet show.** They were hidden behind its body when standing and when lifted to step or scratch, so a duckling's legs are now drawn over its body.
-- **A juvenile chicken's wattle hangs under its beak from the side.** Scaled down, her beak ended up inside the front of her head and her wattle beside it and her eye on the top row of her head; they are now where they are on an adult, in front of her head and below her eye.
-- **A duck is the size of a chicken at each stage of growth.** An adult duck is a row taller (its head is a row higher, so it is as tall as a chicken with her comb), a duckling is bigger and a juvenile is the same size as a juvenile chicken, so a duckling is about the size of a chick. The picture of a duck is a row taller (`animalSize("duck")` is 23×13).
-- **A shore tile blocks from its first row of water.** The water part of a shore tile (`solidFrom`) starts at pixel row 8, not 9, so a walker can no longer stand on the pale first row of the water.
-- **A chicken and a duck peck at the ground.** Seen from the side, a lowered head is turned down towards the ground, with the beak, comb, wattle and eye turned with it so that the beak keeps its place on the head and its tip is on the ground, where it was held up in the air in front of the bird. A duck eating grass has the tuft standing up in front of its bill. Chickens keep their size, and a duck is 23×12.
-- **The duck is drawn in the chicken's way**, with a rounder body, a lower head and a flat bill (wide from the front, long from the side), in a body and a head. Its picture is wider, as its bill and its head dipping forward need room (`animalSize("duck")`).
+## [0.15.0] - 2026-12-01
 
 ### Added
 
@@ -28,21 +21,19 @@ To draft the next entry from the commit history, run `pnpm changelog pixel-sprit
 - **A duck eats grass**: `eatPose` (`eatCycle`) and `grass` now apply to a `duck` as well as a cow and a sheep. It lowers its head and has a tuft of grass in its bill, longer as it bites and shorter as it chews, with its head bobbing a pixel.
 - **A duck swims**: `swimPose` (`animalSwimPoses`: `none`, `float`, `paddle`, `tip`, `upend`), with `swimCycle` (float, paddle) and `dabbleCycle` (afloat, tip, upend, upend, tip, afloat) to play. Afloat, the legs and the lower body are under the surface and not drawn, and a pale foam shows where it meets them, so it reads on any water. A `tip`ping duck puts its head down into the water with its tail coming up, and an `upend`ed one has its head under and only its rump and tail showing. A swimming duck's head bobs: a pixel further forward when `paddle`ing than when `float`ing, so `swimCycle` bobs it forward and back. The picture is wider (`animalSize("duck")`) for the head going forward.
 - **`duckBreeds`**: ready-made ducks (`pekin`, `mallardDrake`, `mallardHen`, `muscovy`, `cayuga`, `khakiCampbell`) to spread into a config, as `chickenBreeds` does.
-
-### Added
-
 - **A chicken can sleep with a snot bubble.** Chickens now take `eyePose` (`closed` makes her eyes short lines on the row of her beak), `snot` (`none`, `small`, `large`: a blue dot, then a ring) and `snotNostril` (`left` or `right`, the two sides of her beak from the front), as a cow does, at every stage. A new `chickenSleepCycle` plays it: her head level and eyes closed, a bubble that grows, is held and pops, once at each side. Her bubble is small: a single blue dot, then the smallest ring.
-
-### Added
-
 - **A chicken grows.** A new chicken-only `chickenStage` (`chickenStages`: `chick`, `juvenile`, `adult`, as she was drawn). A chick is drawn on her own, not scaled down from an adult: a round ball of down with a small head, a tiny beak, stubby legs and a tuft for a tail, yellow, white, brown or black (`chickenChickCoats`: a golden or grey coat is yellow, `chickenDown`), with no comb, wattle, crest, muffs, earlobes, leg feathers or sickle; a juvenile is a smaller young chicken, male or female with a small comb and wattle and no sickle tail. They stand on the adult's line and walk, peck, flap their wings (a chick's wings are small shapes of their own at every pose), scratch the ground and wiggle the end of the tail (only the tip, a pixel or two) like an adult. Seen from behind, a chicken's body and tail are in front of her head (at every stage), so when she pecks her head goes down behind her body. A juvenile, who is male or female, is symmetric from the front and from behind and on the adult's middle line, in every combination. `randomAnimal` picks a stage too, after everything it picked before; a chick is one colour, so the fixed colours of feathers (green, bronze and the like) of a grown bird do not apply to her, wherever they came from (a custom hex colour still does). The studio's Animals page has a Growth stage row.
-
-### Added
-
 - **A chicken can be a silkie.** New chicken-only, optional choices: `crest` (`chickenCrests`: `none`, `small`, `puff`), `muffs` (`none`, `muffs`), `legFeathers` (`none`, `feathered`, which move with the legs), `fluff` (`smooth`, `fluffy`: a rounder body, a fuller tail and flecks of light), `beakShade` or `beakColor` (`orange`, `dark`), `faceShade` or `faceColor` (bare skin round the eyes and beak: `none`, `dark`, `red`, `pink`) and `earlobe` or `earlobeColor` (`none`, `white`, `turquoise`, `red`). `chickenBreeds.silkie` sets them together with a white coat, a short walnut comb and dark legs. `randomAnimal` makes a chicken a silkie (all of those parts, with a short walnut comb and dark legs) or an ordinary one (none of them), never a mix, after drawing everything it drew before. The studio's Animals page has a tile for each, and a Silkie button.
-### Added
-
 - **The parts of a chicken can each be a different colour, all optional.** Chicken-only `chestPlumage`, `wingPlumage`, `headPlumage`, `hacklePlumage` (her neck) and `saddlePlumage` (her back) (`chickenChestPlumages` and the like: `coat`, as she was drawn, `black`, `green`, `bronze` or `white`), each with a custom hex colour (`chestColor`, `wingColor`, `headColor`, `hackleColor`, `saddleColor`), alongside the tail's; and `legShade` (`chickenLegShades`: `yellow`, as she was drawn, `grey`, `pink`, `green`, `dark`) or a hex `legColor`. Without them a chicken is only her coat. `randomAnimal` now picks each of these from its whole table; it draws them last, so a seed gives the same coat, comb, wattle, tail, ears, horns and spots as before.
+
+### Changed
+
+- **A duckling's feet show.** They were hidden behind its body when standing and when lifted to step or scratch, so a duckling's legs are now drawn over its body.
+- **A juvenile chicken's wattle hangs under its beak from the side.** Scaled down, her beak ended up inside the front of her head and her wattle beside it and her eye on the top row of her head; they are now where they are on an adult, in front of her head and below her eye.
+- **A duck is the size of a chicken at each stage of growth.** An adult duck is a row taller (its head is a row higher, so it is as tall as a chicken with her comb), a duckling is bigger and a juvenile is the same size as a juvenile chicken, so a duckling is about the size of a chick. The picture of a duck is a row taller (`animalSize("duck")` is 23×13).
+- **A shore tile blocks from its first row of water.** The water part of a shore tile (`solidFrom`) starts at pixel row 8, not 9, so a walker can no longer stand on the pale first row of the water.
+- **A chicken and a duck peck at the ground.** Seen from the side, a lowered head is turned down towards the ground, with the beak, comb, wattle and eye turned with it so that the beak keeps its place on the head and its tip is on the ground, where it was held up in the air in front of the bird. A duck eating grass has the tuft standing up in front of its bill. Chickens keep their size, and a duck is 23×12.
+- **The duck is drawn in the chicken's way**, with a rounder body, a lower head and a flat bill (wide from the front, long from the side), in a body and a head. Its picture is wider, as its bill and its head dipping forward need room (`animalSize("duck")`).
 
 ## [0.14.0] - 2026-12-01
 
