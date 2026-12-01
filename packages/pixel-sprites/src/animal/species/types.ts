@@ -251,6 +251,8 @@ export interface AnimalTraits {
     wingPose: AnimalWingPose;
     scratchPose: AnimalScratchPose;
     swimPose: AnimalSwimPose;
+    /** Where the head is held, so that a bird can tilt its bill to the ground when the head is lowered. A species with a head pose moves the head by `headOffset`; this is for what is drawn on it. */
+    headPose: AnimalHeadPose;
     sheepStage: SheepStage;
     /** A validated hex colour for the cow's coat, or "" for the coat's own fixed colour. */
     coatColor: string;

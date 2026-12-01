@@ -228,9 +228,11 @@ export const chicken: Species = {
     headOffset(view: AnimalView, pose: AnimalHeadPose, t: AnimalTraits) {
         if (pose === "level") return { x: 0, y: 0 };
         // A smaller chicken's head reaches the ground sooner, and does not go as far forward: a chick's starts lower down, and a juvenile's body is smaller, so her head stays on it.
+        // From the side her head goes all the way down to the ground, with her beak on it (see the beak's tilt); from the front it stops short of her feet, which it would cover.
         const down = t.chickenStage === "chick" ? 3 : t.chickenStage === "juvenile" ? 3 : 4;
+        const sideDown = t.chickenStage === "chick" ? 3 : t.chickenStage === "juvenile" ? 4 : 5;
         const forward = t.chickenStage === "juvenile" ? 2 : 3;
-        if (view === "side") return pose === "raised" ? { x: -1, y: -1 } : { x: forward, y: down };
+        if (view === "side") return pose === "raised" ? { x: -1, y: -1 } : { x: forward, y: sideDown };
         return { x: 0, y: pose === "raised" ? -1 : down };
     },
     // A chick is drawn on her own, not scaled down from an adult: a ball of down with a small head, no comb or wattle.
@@ -295,7 +297,8 @@ function groupsOf(view: AnimalView, pose: LegPose, t: AnimalTraits): readonly An
                     // From the side the comb sweeps back along the head: its base is on the top of the head, and each row above it is a column further back.
                     ...(comb ? [flat(comb.side, SIDE_COMB_BASE_X + 2 - comb.side[0].length, combY(comb.side), red, "base")] : []),
                     ...(crest ? [shaded(crest.side, crest.sideX, crestY(crest.side), headColours)] : []),
-                    flat(dot, 10, BEAK_Y, beakColours, "base"),
+                    // Pecking, her head is tilted down and her beak is on the lowest row of it, so it reaches the ground.
+                    flat(dot, 10, BEAK_Y + (t.headPose === "lowered" ? 2 : 0), beakColours, "base"),
                     ...(t.muffs === "muffs" ? [shaded(chickenSideMuffsMask, SIDE_MUFFS_X, SIDE_MUFFS_Y, headColours)] : []),
                     ...lobes(SIDE_LOBES),
                     ...(wattle ? [flat(wattle.side, 9, WATTLE_Y, red, "base")] : []),
@@ -378,7 +381,7 @@ function chickGroups(view: AnimalView, pose: LegPose, t: AnimalTraits): readonly
                 parts: [
                     shaded(chickSideHeadMask, 6, 4, headColours),
                     ...(faceColours ? [flat(chickChestMask, 9, 5, faceColours, "base")] : []),
-                    flat(dot, 11, 6, beakColours, "base"),
+                    flat(dot, 11, 6 + (t.headPose === "lowered" ? 2 : 0), beakColours, "base"),
                     ...eyesOf(t, "side", { open: [[9, 5]], closed: [[8, 6]], beak: [11, 6] })
                 ]
             }

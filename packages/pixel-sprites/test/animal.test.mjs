@@ -1187,7 +1187,8 @@ test("a chicken can raise and lower her head, to peck, on a body that stays wher
         for (let y = 0; y < r.height; y += 1) for (let x = 0; x < r.width; x += 1) if (r.colors[r.px[y * r.width + x]]?.toLowerCase() === eye) found.push([x, y]);
         return found;
     };
-    const row = (r, y) => [...r.px].slice(y * r.width, (y + 1) * r.width).map((p) => r.colors[p]).join(",");
+    // From the side her lowered head is down at the ground in front of her feet, so only the columns of her feet (the first 13, or the last 13 when she faces left) are compared.
+    const row = (r, y, side) => [...r.px].slice(y * r.width, (y + 1) * r.width).map((p) => r.colors[p]).slice(...(side === "right" ? [0, 13] : side === "left" ? [r.width - 13] : [0])).join(",");
     for (const coat of animalCoatsFor("chicken")) {
         for (const headOrientation of ["front", "right", "left", "back"]) {
             const [raised, level, lowered] = ["raised", "level", "lowered"].map((headPose) => buildAnimal({ species: "chicken", coat, headPose, headOrientation }));
@@ -1198,8 +1199,8 @@ test("a chicken can raise and lower her head, to peck, on a body that stays wher
             assert.notEqual(look(lowered), look(level), `${label}: lowered is not level`);
             // Her feet are where they were: the bottom rows of the picture are the same in every pose.
             for (const y of [size.height - 1, size.height - 2]) {
-                assert.equal(row(raised, y), row(level, y), `${label}: her feet, raised`);
-                assert.equal(row(lowered, y), row(level, y), `${label}: her feet, lowered`);
+                assert.equal(row(raised, y, headOrientation), row(level, y, headOrientation), `${label}: her feet, raised`);
+                assert.equal(row(lowered, y, headOrientation), row(level, y, headOrientation), `${label}: her feet, lowered`);
             }
             // From the front and the side her face is higher raised, and lower lowered; from behind there is no face.
             if (headOrientation !== "back") {
@@ -1802,4 +1803,18 @@ test("a duck eats grass: it lowers its head and has a tuft in its bill that is l
         assert.ok(look(build({ eatPose: "reach", grass: "hay" })).includes(animalGrass.hay.toLowerCase()));
     }
     assert.equal(animalKey({ species: "chicken", eatPose: "reach" }), animalKey({ species: "chicken" }));
+});
+
+test("a chicken and a duck peck at the ground: from the side the lowered head is at the bottom of the picture, with the bill on the lowest rows, and the picture does not grow", () => {
+    for (const [species, extra] of [["chicken", {}], ["chicken", { chickenStage: "juvenile" }], ["chicken", { chickenStage: "chick" }], ["duck", {}]]) {
+        const size = animalSize(species);
+        const bill = (species === "duck" ? animalInk.beak : animalInk.beak).toLowerCase();
+        const lowestOf = (r, colour) => { let last = -1; for (let y = 0; y < r.height; y++) for (let x = 0; x < r.width; x++) { const p = r.px[y * r.width + x]; if (p && r.colors[p].toLowerCase() === colour) last = y; } return last; };
+        const level = buildAnimal({ species, ...extra, headOrientation: "right", headPose: "level" });
+        const lowered = buildAnimal({ species, ...extra, headOrientation: "right", headPose: "lowered" });
+        assert.deepEqual([lowered.width, lowered.height], [size.width, size.height]);
+        // The bill is within two rows of the bottom of the picture (the ground), where it was high up when level.
+        assert.ok(size.height - 1 - lowestOf(lowered, bill) <= 2, `${species} ${JSON.stringify(extra)}: the bill is at the ground`);
+        assert.ok(lowestOf(lowered, bill) > lowestOf(level, bill) + 3, `${species} ${JSON.stringify(extra)}: and was higher when level`);
+    }
 });
