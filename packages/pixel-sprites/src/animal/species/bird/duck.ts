@@ -42,7 +42,7 @@ const FRONT_LEGS_Y = 10;
 const SIDE_BODY_Y = 5;
 const FRONT_BODY_Y = 5;
 /** The top of the head, in the front and the side view. */
-const HEAD_Y = 2;
+const HEAD_Y = 1;
 /** The eyes are one height in every view, and the flat bill is one row under them. */
 const EYES_Y = HEAD_Y + 1;
 const BILL_Y = EYES_Y + 1;
@@ -174,8 +174,8 @@ function standing(view: AnimalView, pose: LegPose, t: AnimalTraits): readonly An
     const wing = wingAt[t.wingPose as keyof typeof wingAt];
     // A young duck has a smaller bill, to go with its smaller head.
     const young = t.duckStage !== "adult";
-    // Scaled down, a juvenile's eyes and bill would be on one row, so its bill is put a row lower to start with.
-    const billY = BILL_Y + (t.duckStage === "juvenile" ? 1 : 0);
+    // Scaled down, a young duck's eyes and bill would be on one row, so its bill is put a row lower to start with.
+    const billY = BILL_Y + (young ? 1 : 0);
     const swimming = t.swimPose !== "none";
     const dabbling = t.swimPose === "tip";
     // Upended, its head is under the water and what shows is its rump with its tail straight up, seen from the side and from behind; from the front, only the tail over its back.

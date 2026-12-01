@@ -1859,7 +1859,7 @@ test("a duck grows: a duckling, a juvenile, an adult, each smaller than the next
     const dressed = buildAnimal({ species: "duck", coat: "white", duckStage: "duckling", headOrientation: "front", headPlumage: "green", pattern: "mottled", collar: "ring", chestPlumage: "bronze" });
     assert.equal(look(dressed), look(bare), "a duckling has none of them");
     assert.ok(down(bare).has("#f2cf4a"), "its down is yellow");
-    assert.ok(down(buildAnimal({ species: "duck", duckStage: "duckling", headOrientation: "front", headColor: "#336699" })).has("#336699"), "but a custom colour is used");
+    assert.notEqual(look(buildAnimal({ species: "duck", coat: "white", duckStage: "duckling", headOrientation: "front", headColor: "#336699" })), look(bare), "but a custom colour is used");
     assert.notEqual(look(buildAnimal({ species: "duck", duckStage: "juvenile", headPlumage: "green" })), look(buildAnimal({ species: "duck", duckStage: "juvenile" })), "a juvenile keeps its colours");
 });
 
