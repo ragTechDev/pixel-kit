@@ -75,11 +75,18 @@ import { atChickenStage } from "../ruminant/stages";
 import type { LegPose } from "../../../avatar/legPoses";
 import { EYE, bend, tilt, chestRamp, dot, eyesOf, flat, flatColour, own, partRamp, shaded, standOn, tailRamp } from "../helpers";
 import { animalWingPoses, chickenCombs, chickenTails, chickenWattles, type AnimalGroup, type AnimalPart, chickenStages, type AnimalHeadPose, type AnimalTraits, type AnimalView, type Species } from "../types";
+import { BACK_TAIL_X, FRONT_BODY_X, FRONT_CHEST_X, FRONT_HEAD_X, FRONT_LEG_XS, FRONT_LIFTED_LEG_X, FRONT_RAKED_LEG_X, FRONT_STANDING_LEG_XS, FRONT_WING_RIGHT_X, FRONT_WING_ROOT_X, SCRATCH_LIFT_FRONT, SCRATCH_LIFT_SIDE, SHAKE, SIDE_BODY_X, SIDE_CHEST_X, SIDE_HEAD_X, SIDE_LEAN, SIDE_LEG_XS, SIDE_LIFTED_LEG_X, SIDE_RAKED_LEG_X, SIDE_STANDING_LEG_XS, SIDE_WING_ROOT_X, WING_ROOT_Y } from "./layout";
 
 // The heights things stand at, in the chicken's own pixels (0 is the top of the picture). The feet end on one line in every view, so each view's
 // legs start where its body ends: the front body is rounder and taller than the side one, and its legs shorter.
 /** A chick's legs are two rows, and end on the same line as an adult's. */
 const CHICK_LEGS_Y = 10;
+/** A chick's body is one shape from the side and from the front, and so is its down; its head is at one height in both. */
+const CHICK_BODY_X = 3;
+const CHICK_BODY_Y = 7;
+const CHICK_FRONT_HEAD_X = 3;
+const CHICK_SIDE_HEAD_X = 6;
+const CHICK_HEAD_Y = 4;
 const SIDE_LEGS_Y = 9;
 const FRONT_LEGS_Y = 10;
 const SIDE_BODY_Y = 4;
@@ -119,10 +126,8 @@ const SIDE_SICKLE_Y = 2;
 const BACK_SICKLE_X = 3;
 const BACK_SICKLE_Y = 1;
 
-/** Her chest is a patch on the front of her body: from the side the end of it nearest her head, from the front the middle. */
-const SIDE_CHEST_X = 6;
+/** Her chest patch's rows (its x is shared with the duck's, in `layout.ts`). */
 const SIDE_CHEST_Y = 5;
-const FRONT_CHEST_X = 4;
 const FRONT_CHEST_Y = 6;
 /** The ramp her chest is drawn in, or nothing when it is the colour of the rest of her: a custom hex colour, or one of the colours of feathers. */
 /** Feathers down her legs: each leg gets its upper rows widened by a pixel each side, in her coat's colour, drawn where the leg is, so they move with it. */
@@ -170,7 +175,6 @@ const FRONT_WING_Y = 7;
 // A wing that is not folded is a shape of its own, with an outline, and the same wing at every angle: it is turned about the shoulder, which is at the row `WING_ROOT_Y`, where it
 // joins the body, and at the end of the mask nearest the body. Raised, its four rows end on that row; spread out, its one row is that row; lowered, its four rows
 // start on it. From the front and from behind there is a wing on each side, the right one the left one turned round; from the side there is the near one, which points back.
-const WING_ROOT_Y = 6;
 const wingAt = {
     // Loose from her body but still hanging, a little out from it and not so long: the first of the wings opening from rest.
     hang: { mask: birdWingHangMask, y: WING_ROOT_Y },
@@ -178,13 +182,6 @@ const wingAt = {
     out: { mask: birdWingOutMask, y: WING_ROOT_Y },
     down: { mask: birdWingDownMask, y: WING_ROOT_Y }
 } as const;
-/** Where the shoulder end of a wing is: the column of the mask that is next to the body, the left edge of the front body (at 2) from the front, and the shoulder from the side. */
-const FRONT_WING_ROOT_X = 1;
-const SIDE_WING_ROOT_X = 4;
-
-/** How far a scratching foot is lifted off the ground, from the side and from the front. */
-const SCRATCH_LIFT_SIDE = 2;
-const SCRATCH_LIFT_FRONT = 1;
 
 /**
  * Her legs: standing, or walking by `pose`; or, scratching, standing on one leg while the other scratches. From the side the front leg is lifted forward off the ground and then raked
@@ -194,28 +191,20 @@ function legsOf(view: AnimalView, pose: LegPose, t: AnimalTraits, legColours: Ra
     const side = view === "side";
     if (t.scratchPose === "none") {
         return side
-            ? standOn(chickenSideLegMask, [{ x: 4 }, { x: 6 }], SIDE_LEGS_Y, legColours, "base", view, pose, { left: [0], right: [1] })
-            : standOn(birdFrontLegMask, [{ x: 3 }, { x: 7, mirror: true }], FRONT_LEGS_Y, legColours, "base", view, pose, { left: [0], right: [1] });
+            ? standOn(chickenSideLegMask, SIDE_LEG_XS, SIDE_LEGS_Y, legColours, "base", view, pose, { left: [0], right: [1] })
+            : standOn(birdFrontLegMask, FRONT_LEG_XS, FRONT_LEGS_Y, legColours, "base", view, pose, { left: [0], right: [1] });
     }
     const lifted = t.scratchPose === "lift";
     const still = { left: [], right: [] };
     if (side) {
-        const standing = standOn(chickenSideLegMask, [{ x: 4 }], SIDE_LEGS_Y, legColours, "base", view, "neutral", still);
-        const scratching = lifted ? flat(chickenSideLegMask, 7, SIDE_LEGS_Y - SCRATCH_LIFT_SIDE, legColours, "base") : flat(mirrorMask(chickenSideLegMask), 5, SIDE_LEGS_Y, legColours, "base");
+        const standing = standOn(chickenSideLegMask, SIDE_STANDING_LEG_XS, SIDE_LEGS_Y, legColours, "base", view, "neutral", still);
+        const scratching = lifted ? flat(chickenSideLegMask, SIDE_LIFTED_LEG_X, SIDE_LEGS_Y - SCRATCH_LIFT_SIDE, legColours, "base") : flat(mirrorMask(chickenSideLegMask), SIDE_RAKED_LEG_X, SIDE_LEGS_Y, legColours, "base");
         return [...standing, scratching];
     }
-    const standing = standOn(birdFrontLegMask, [{ x: 7, mirror: true }], FRONT_LEGS_Y, legColours, "base", view, "neutral", still);
-    const scratching = lifted ? flat(birdFrontLegMask, 2, FRONT_LEGS_Y - SCRATCH_LIFT_FRONT, legColours, "base") : flat(birdFrontLegMask, 4, FRONT_LEGS_Y, legColours, "base");
+    const standing = standOn(birdFrontLegMask, FRONT_STANDING_LEG_XS, FRONT_LEGS_Y, legColours, "base", view, "neutral", still);
+    const scratching = lifted ? flat(birdFrontLegMask, FRONT_LIFTED_LEG_X, FRONT_LEGS_Y - SCRATCH_LIFT_FRONT, legColours, "base") : flat(birdFrontLegMask, FRONT_RAKED_LEG_X, FRONT_LEGS_Y, legColours, "base");
     return [scratching, ...standing];
 }
-
-/**
- * How far a chicken shakes her tail. From behind it goes a pixel to one side and the other. From the side, where side to side is back and forth along her body, it is bent about its
- * root, which stays where it is: the top of the tail moves `SIDE_LEAN` columns and each row below it a share of that, so it swings like a tail and does not slide or hop.
- */
-const SHAKE = 1;
-// A shaken tail from behind records its shake as a `motion`, so a smaller chicken scales where the tail is and its shake separately, and it never shakes by less than a pixel.
-const SIDE_LEAN = 2;
 
 export const chicken: Species = {
     coats: ["white", "brown", "black", "golden", "grey"],
@@ -290,7 +279,7 @@ function groupsOf(view: AnimalView, pose: LegPose, t: AnimalTraits): readonly An
                 parts: [
                     ...legsFor(view, pose),
                     sideTail,
-                    shaded(fluffy ? chickenSideBodyFluffyMask : chickenSideBodyMask, 1, SIDE_BODY_Y, coat),
+                    shaded(fluffy ? chickenSideBodyFluffyMask : chickenSideBodyMask, SIDE_BODY_X, SIDE_BODY_Y, coat),
                     ...(fluffy ? [flat(chickenSideFluffMask, FLUFF_X.side, SIDE_BODY_Y, coat, "highlight")] : []),
                     ...(saddle ? [patch(chickenSideSaddleMask, SIDE_SADDLE_X, SIDE_SADDLE_Y, saddle)] : []),
                     ...(hackle ? [patch(chickenSideHackleMask, SIDE_HACKLE_X, SIDE_HACKLE_Y, hackle)] : []),
@@ -302,7 +291,7 @@ function groupsOf(view: AnimalView, pose: LegPose, t: AnimalTraits): readonly An
             {
                 name: "head",
                 parts: pecking(t, SIDE_TILT, [
-                    shaded(chickenSideHeadMask, 6, HEAD_Y, headColours),
+                    shaded(chickenSideHeadMask, SIDE_HEAD_X, HEAD_Y, headColours),
                     ...(faceColours ? [patch(chickenSideFacePatchMask, SIDE_FACE_X, FACE_Y, faceColours)] : []),
                     // From the side the comb sweeps back along the head: its base is on the top of the head, and each row above it is a column further back.
                     ...(comb ? [flat(comb.side, SIDE_COMB_BASE_X + 2 - comb.side[0].length, combY(comb.side), red, "base")] : []),
@@ -317,21 +306,21 @@ function groupsOf(view: AnimalView, pose: LegPose, t: AnimalTraits): readonly An
         ];
     }
     // Spread or raised, a wing on each side is drawn behind the body, which covers where it joins; the right one is the left one turned round.
-    const wings = t.wingPose === "folded" ? [] : [shaded(wingAt[t.wingPose].mask, FRONT_WING_ROOT_X + 1 - wingAt[t.wingPose].mask[0].length, wingAt[t.wingPose].y, wingColours), { ...shaded(mirrorMask(wingAt[t.wingPose].mask), 2 + 8, wingAt[t.wingPose].y, wingColours), mirrored: true as const }];
+    const wings = t.wingPose === "folded" ? [] : [shaded(wingAt[t.wingPose].mask, FRONT_WING_ROOT_X + 1 - wingAt[t.wingPose].mask[0].length, wingAt[t.wingPose].y, wingColours), { ...shaded(mirrorMask(wingAt[t.wingPose].mask), FRONT_WING_RIGHT_X, wingAt[t.wingPose].y, wingColours), mirrored: true as const }];
     const legs = legsFor(view, pose);
-    const body = shaded(fluffy ? chickenFrontBodyFluffyMask : chickenFrontBodyMask, 2, FRONT_BODY_Y, coat);
+    const body = shaded(fluffy ? chickenFrontBodyFluffyMask : chickenFrontBodyMask, FRONT_BODY_X, FRONT_BODY_Y, coat);
     const down = fluffy ? [flat(chickenFrontFluffMask, FLUFF_X.front, FRONT_BODY_Y, coat, "highlight")] : [];
     // From the front there is her chest and her neck feathers; from behind her neck feathers and her back.
     const patches =
         view === "front"
             ? [...(hackle ? [patch(chickenFrontHackleMask, FRONT_HACKLE_X, FRONT_HACKLE_Y, hackle)] : []), ...(chest ? [patch(birdFrontChestMask, FRONT_CHEST_X, FRONT_CHEST_Y, chest)] : [])]
             : [...(hackle ? [patch(chickenFrontHackleMask, FRONT_HACKLE_X, FRONT_HACKLE_Y, hackle)] : []), ...(saddle ? [patch(chickenBackSaddleMask, BACK_SADDLE_X, BACK_SADDLE_Y, saddle)] : [])];
-    const crown = [shaded(chickenFrontHeadMask, 3, HEAD_Y, headColours), ...(view === "front" && faceColours ? [patch(chickenFrontFacePatchMask, FRONT_FACE_X, FACE_Y, faceColours)] : []), ...(comb ? [flat(comb.front, 5, combY(comb.front), red, "base")] : []), ...(crest ? [shaded(crest.front, FRONT_CREST_X, crestY(crest.front), headColours)] : [])];
+    const crown = [shaded(chickenFrontHeadMask, FRONT_HEAD_X, HEAD_Y, headColours), ...(view === "front" && faceColours ? [patch(chickenFrontFacePatchMask, FRONT_FACE_X, FACE_Y, faceColours)] : []), ...(comb ? [flat(comb.front, 5, combY(comb.front), red, "base")] : []), ...(crest ? [shaded(crest.front, FRONT_CREST_X, crestY(crest.front), headColours)] : [])];
     // Seen from behind, her head is further away than her body, which is in front of it, and so is her tail, a sickle one over her back too: the head is drawn first, and her body over it. When she pecks, her head goes down behind her body.
     if (view === "back") {
         return [
             { name: "head", parts: crown },
-            { name: "body", parts: [...legs, ...wings, body, ...down, ...patches, ...(sickle ? [] : [{ ...shaded(fluffy ? chickenBackTailFluffyMask : birdBackTailMask, 4 + shake, BACK_TAIL_Y, tailColours), ...(shake ? { motion: { x: shake, y: 0 } } : {}) }])] },
+            { name: "body", parts: [...legs, ...wings, body, ...down, ...patches, ...(sickle ? [] : [{ ...shaded(fluffy ? chickenBackTailFluffyMask : birdBackTailMask, BACK_TAIL_X + shake, BACK_TAIL_Y, tailColours), ...(shake ? { motion: { x: shake, y: 0 } } : {}) }])] },
             ...(sickle ? [{ name: "body" as const, parts: [shaded(chickenBackTailSickleMask, BACK_SICKLE_X + shake, BACK_SICKLE_Y, tailColours)] }] : [])
         ];
     }
@@ -379,8 +368,8 @@ function chickGroups(view: AnimalView, pose: LegPose, t: AnimalTraits): readonly
                 parts: [
                     ...legs,
                     shaded(tuft, 2, 7, tailColours),
-                    shaded(chickSideBodyMask, 3, 7, coat),
-                    flat(chickSideDownMask, 3, 7, coat, "highlight"),
+                    shaded(chickSideBodyMask, CHICK_BODY_X, CHICK_BODY_Y, coat),
+                    flat(chickSideDownMask, CHICK_BODY_X, CHICK_BODY_Y, coat, "highlight"),
                     ...(chest ? [flat(chickChestMask, 7, 8, chest, "base")] : []),
                     wing
                 ]
@@ -388,7 +377,7 @@ function chickGroups(view: AnimalView, pose: LegPose, t: AnimalTraits): readonly
             {
                 name: "head",
                 parts: pecking(t, CHICK_SIDE_TILT, [
-                    shaded(chickSideHeadMask, 6, 4, headColours),
+                    shaded(chickSideHeadMask, CHICK_SIDE_HEAD_X, CHICK_HEAD_Y, headColours),
                     ...(faceColours ? [flat(chickChestMask, 9, 5, faceColours, "base")] : []),
                     flat(dot, 11, 6, beakColours, "base"),
                     ...eyesOf(t, "side", { open: [[9, 5]], closed: [[8, 6]], beak: [11, 6] })
@@ -396,8 +385,8 @@ function chickGroups(view: AnimalView, pose: LegPose, t: AnimalTraits): readonly
             }
         ];
     }
-    const body = [shaded(chickFrontBodyMask, 3, 7, coat), flat(chickFrontDownMask, 3, 7, coat, "highlight")];
-    const head = shaded(chickFrontHeadMask, 3, 4, headColours);
+    const body = [shaded(chickFrontBodyMask, CHICK_BODY_X, CHICK_BODY_Y, coat), flat(chickFrontDownMask, CHICK_BODY_X, CHICK_BODY_Y, coat, "highlight")];
+    const head = shaded(chickFrontHeadMask, CHICK_FRONT_HEAD_X, CHICK_HEAD_Y, headColours);
     // A wing on each side, the right one the left one turned round, behind her body (which covers where it joins): folded they are a mark on her sides.
     const spread = {
         hang: { mask: chickWingTallMask, x: 2, y: 8 },
