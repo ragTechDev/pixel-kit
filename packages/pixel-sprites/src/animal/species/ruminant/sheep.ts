@@ -40,6 +40,7 @@ import { sheepLambTongueMask } from "../../masks/ruminant/sheep/lambTongue.mask"
 import { sheepSideTongueMask } from "../../masks/ruminant/sheep/sideTongue.mask";
 import { sheepSideWoolMask } from "../../masks/ruminant/sheep/sideWool.mask";
 import { LEG_SWING, cow } from "./cow";
+import { BODY_Y, EAR_FLICK, HEAD_Y, SWISH } from "./layout";
 import { atSheepStage } from "./stages";
 import { EYE, dot, eye, flat, own, shaded, standOn, swish } from "../helpers";
 import { animalFleeces, sheepStages, type AnimalFleece, type AnimalGroup, type AnimalPart, type AnimalTraits, type AnimalView, type Species } from "../types";
@@ -48,12 +49,8 @@ import { curlsOn } from "./wool";
 // A sheep is a cow at about three quarters of the size, in a fleece: her body is 19 pixels long and 15 high where a cow's is 25 and 20, so she comes up to
 // a cow's shoulder. She is built the same way, from the same heights in every view, and uses the cow's legs, ears, tail, tongue, bubbles and grass. The
 // fleece is the body and a puff on her head; her face, ears and legs are the colour of her face, not her wool.
-/** The top of the body, in every view. */
-const BODY_Y = 0;
 /** Where the legs start, in every view. The body comes down over their tops. */
 const LEGS_Y = 14;
-/** The top of the head, in the front and the side view. */
-const HEAD_Y = 2;
 /** The top of the puff of wool on her head: a row above it. */
 const WOOL_Y = HEAD_Y - 1;
 /** The top of the ears, which stick out from the sides of her head, a little below its top. */
@@ -63,15 +60,32 @@ const EYES_Y = HEAD_Y + 4;
 const NOSTRILS_Y = HEAD_Y + 7;
 /** The cheeks, low on the face. */
 const BLUSH_Y = HEAD_Y + 6;
+
+// Where parts go across, in the sheep's own pixels. The front and the back view share the ears; the side view has its own.
+/** The left edge of the head, from the front and from the side. */
+const FRONT_HEAD_X = 7;
+const SIDE_HEAD_X = 14;
+/** The left edge of the left and right ear from the front and from behind, and of the near (left) and far (right) ear from the side. */
+const FRONT_EAR_X = 4;
+const FRONT_EAR_RIGHT_X = 17;
+const SIDE_EAR_X = 12;
+const SIDE_EAR_RIGHT_X = 21;
+/** The left edge of each cheek: from the front the left and the right; from the side the near one on her face and the far one a pixel past it. */
+const FRONT_BLUSH_X = 7;
+const FRONT_BLUSH_RIGHT_X = 15;
+const SIDE_BLUSH_X = 15;
+const SIDE_BLUSH_FAR_X = 24;
+/** The left and right nostril, from the front and from the side. */
+const FRONT_NOSTRILS = [10, 13] as const;
+const SIDE_NOSTRILS = [19, 23] as const;
+/** The left edge of the line of her snout, from the front and from the side. */
+const FRONT_SNOUT_X = 11;
+const SIDE_SNOUT_X = 20;
 /** The tail, a short one, in the middle of the body's height from the side and from behind. */
 const SIDE_TAIL_Y = 5;
 const BACK_TAIL_Y = 6;
 /** The tail from behind, three across and leaning, hangs from the middle of the body (twelve is the line down the middle of it): its first pixel is at the middle and it leans half a pixel past it, as on a cow. */
 const BACK_TAIL_X = 11;
-/** How far the tip of the tail swings to each side while she walks, in columns. */
-const SWISH = 2;
-/** How far the ears are flicked up or down in a wiggle. */
-const EAR_FLICK = 1;
 /** Where a tuft of grass hangs from the mouth: at the bottom of her face, at the front of it from the side and in the middle from the front. */
 const GRASS_Y = HEAD_Y + 8;
 const SIDE_GRASS_X = 20;
@@ -228,28 +242,28 @@ function groupsOf(view: AnimalView, pose: LegPose, t: AnimalTraits): readonly An
                 name: "head",
                 parts: [
                     // Both ears, one at each upper corner of the head, drawn behind it.
-                    shaded(ruminantSideEarMask, 12 - out, EAR_Y + flick, face),
-                    shaded(ruminantSideEarMask, 21 + out, EAR_Y + flick, face),
-                    shaded(sheepSideHeadMask, 14, HEAD_Y, face),
+                    shaded(ruminantSideEarMask, SIDE_EAR_X - out, EAR_Y + flick, face),
+                    shaded(ruminantSideEarMask, SIDE_EAR_RIGHT_X + out, EAR_Y + flick, face),
+                    shaded(sheepSideHeadMask, SIDE_HEAD_X, HEAD_Y, face),
                     ...puff("side"),
                     ...tuft(SIDE_GRASS_X),
                     // Cheeks: the near one on the side of her face, and the far one a pixel showing past it.
-                    flat(ruminantFrontBlushMask, 15, BLUSH_Y, cheeks, "shadow"),
-                    flat(dot, 24, BLUSH_Y, cheeks, "shadow"),
+                    flat(ruminantFrontBlushMask, SIDE_BLUSH_X, BLUSH_Y, cheeks, "shadow"),
+                    flat(dot, SIDE_BLUSH_FAR_X, BLUSH_Y, cheeks, "shadow"),
                     // A lamb's tongue is two pixels wide, from the side as well as from the front, on a face that small.
                     ...tongue(t.sheepStage === "lamb" ? sheepLambTongueMask : sheepSideTongueMask, 6, 18),
                     // From the side the eye nearest her body is not spread: it stays a pixel nearer the other one.
                     eyeAt(17, 16, 0),
                     eyeAt(22, 22, 1),
-                    ...nostrils(19, 23),
+                    ...nostrils(...SIDE_NOSTRILS),
                     // A lamb has the same two pixels from the side as from the front, on a face that small.
-                    flat(t.sheepStage === "lamb" ? frontSnout : sideSnout, 20 + chew, NOSTRILS_Y + 1, face, "shadow"),
-                    ...bubble([19, 23])
+                    flat(t.sheepStage === "lamb" ? frontSnout : sideSnout, SIDE_SNOUT_X + chew, NOSTRILS_Y + 1, face, "shadow"),
+                    ...bubble(SIDE_NOSTRILS)
                 ]
             }
         ];
     }
-    const ears = [shaded(ruminantFrontEarMask, 4 - out, EAR_Y + flick, face), shaded(ruminantFrontEarMask, 17 + out, EAR_Y + flick, face)];
+    const ears = [shaded(ruminantFrontEarMask, FRONT_EAR_X - out, EAR_Y + flick, face), shaded(ruminantFrontEarMask, FRONT_EAR_RIGHT_X + out, EAR_Y + flick, face)];
     if (view === "back") {
         return [
             // Seen from behind the head is behind the body: the ears are where they are from the front, and the body is drawn over them.
@@ -266,17 +280,17 @@ function groupsOf(view: AnimalView, pose: LegPose, t: AnimalTraits): readonly An
             name: "head",
             parts: [
                 ...ears,
-                shaded(sheepFrontHeadMask, 7, HEAD_Y, face),
+                shaded(sheepFrontHeadMask, FRONT_HEAD_X, HEAD_Y, face),
                 ...puff("front"),
                 ...tuft(FRONT_GRASS_X),
-                flat(ruminantFrontBlushMask, 7, BLUSH_Y, cheeks, "shadow"),
-                flat(ruminantFrontBlushMask, 15, BLUSH_Y, cheeks, "shadow"),
+                flat(ruminantFrontBlushMask, FRONT_BLUSH_X, BLUSH_Y, cheeks, "shadow"),
+                flat(ruminantFrontBlushMask, FRONT_BLUSH_RIGHT_X, BLUSH_Y, cheeks, "shadow"),
                 ...tongue(t.sheepStage === "lamb" ? sheepLambTongueMask : ruminantFrontTongueMask, 6, 9),
                 eyeAt(9, 8, -1),
                 eyeAt(14, 14, 1),
-                ...nostrils(10, 13),
-                flat(frontSnout, 11 + chew, NOSTRILS_Y + 1, face, "shadow"),
-                ...bubble([10, 13])
+                ...nostrils(...FRONT_NOSTRILS),
+                flat(frontSnout, FRONT_SNOUT_X + chew, NOSTRILS_Y + 1, face, "shadow"),
+                ...bubble(FRONT_NOSTRILS)
             ]
         }
     ];

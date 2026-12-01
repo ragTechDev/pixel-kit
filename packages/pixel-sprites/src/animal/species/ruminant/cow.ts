@@ -27,18 +27,15 @@ import { ruminantGrassMidMask } from "../../masks/ruminant/grassMid.mask";
 import { ruminantGrassShortMask } from "../../masks/ruminant/grassShort.mask";
 import { ruminantSideTailMask } from "../../masks/ruminant/sideTail.mask";
 import { EYE, HORN, NOSE, dot, eye, flat, own, shaded, standOn, swish } from "../helpers";
+import { BODY_Y, EAR_FLICK, HEAD_Y, SWISH } from "./layout";
 import { spotsOn } from "./spots";
 import { atStage } from "./stages";
 import { animalStages, type AnimalGroup, type AnimalPart, type AnimalTraits, type AnimalView, type Species } from "../types";
 
 // The heights things stand at, in the cow's own pixels (0 is the top of its body). The front, side and back views are drawn from these, so a
 // cow stays the same height as it turns and the same parts line up across views. A different view moves a part sideways, not up or down.
-/** The top of the body, in every view. */
-const BODY_Y = 0;
 /** Where the legs start, in every view. The body comes down over their tops. */
 const LEGS_Y = 19;
-/** The top of the head, in the front and the side view. */
-const HEAD_Y = 2;
 /** The top of the ears from the front and from behind, where they are at one height. From the side an ear is at the top of the head. */
 const FRONT_EAR_Y = 3;
 /** The top of the horns from the front and from behind, just over the head. From the side they are higher, over the head's narrower top. */
@@ -52,18 +49,45 @@ const MUZZLE_Y = 10;
 /** The tail, in the middle of the body's height from the side and from behind. */
 const SIDE_TAIL_Y = 8;
 const BACK_TAIL_Y = 10;
-/** How far the tip of the tail swings to each side while the cow walks, in columns. The tail leans one way on one foot and the other way on the other, and hangs straight between. */
-const SWISH = 2;
 /** Spots on the face stay above the eyes: the rows of the head mask that are above the eyes. */
 const FACE_SPOT_ROWS = { from: 0, to: EYES_Y - HEAD_Y - 1 };
-/** How far the ears are flicked up or down in a wiggle. */
-const EAR_FLICK = 1;
 /** Where a tuft of grass hangs from the mouth: just under the muzzle's bottom row, at the front of it from the side and in the middle from the front. */
 const GRASS_Y = MUZZLE_Y + 3;
 const SIDE_GRASS_X = 26;
 const FRONT_GRASS_X = 13;
 /** The cheeks, beside the muzzle. */
 const BLUSH_Y = 10;
+
+// Where parts go across, in the cow's own pixels. The front and the back view share the body, the ears and the horns; the side view has its own.
+/** The left edge of the body, from the front and from behind. From the side it is `SIDE_BODY_X`. */
+const FRONT_BODY_X = 4;
+const SIDE_BODY_X = 2;
+/** The left edge of the head from the front, and from the side. */
+const FRONT_HEAD_X = 6;
+const SIDE_HEAD_X = 18;
+/** The left edge of the tail from behind. */
+const BACK_TAIL_X = 14;
+/** The left edge of the left and right ear from the front and from behind, and of the near (left) and far (right) ear from the side. */
+const FRONT_EAR_X = 7;
+const FRONT_EAR_RIGHT_X = 20;
+const SIDE_EAR_X = 16;
+const SIDE_EAR_RIGHT_X = 29;
+/** The left edge of the left and right horn, from the front and from behind and from the side. */
+const FRONT_HORN_X = 9;
+const FRONT_HORN_RIGHT_X = 19;
+const SIDE_HORN_X = 20;
+const SIDE_HORN_RIGHT_X = 28;
+/** The left edge of the muzzle, from the front and from the side. */
+const FRONT_MUZZLE_X = 10;
+const SIDE_MUZZLE_X = 21;
+/** The left edge of each cheek: from the front the left and the right; from the side the near one beside the muzzle and the far one a pixel past it. */
+const FRONT_BLUSH_X = 8;
+const FRONT_BLUSH_RIGHT_X = 20;
+const SIDE_BLUSH_X = 19;
+const SIDE_BLUSH_FAR_X = 32;
+/** The left and right nostril, from the front and from the side. */
+const FRONT_NOSTRILS = [11, 18] as const;
+const SIDE_NOSTRILS = [23, 30] as const;
 
 /**
  * A cow walks on diagonals, a back leg and the front leg on the other side together, so a step lifts two legs from the side (the four legs
@@ -170,64 +194,64 @@ function adultGroups(view: AnimalView, pose: LegPose, t: AnimalTraits): readonly
                     parts: [
                         ...legs(view, pose, coat),
                         tail(ruminantSideTailMask, 0, SIDE_TAIL_Y, coat),
-                        shaded(cowSideBodyMask, 2, BODY_Y, coat),
-                        ...bodySpots(cowSideBodyMask, 2, 1)
+                        shaded(cowSideBodyMask, SIDE_BODY_X, BODY_Y, coat),
+                        ...bodySpots(cowSideBodyMask, SIDE_BODY_X, 1)
                     ]
                 },
                 {
                     name: "head",
                     parts: [
-                        ...(horns ? [flat(cowSideHornMask, 20, SIDE_HORN_Y, HORN, "base"), flat(cowSideHornMask, 28, SIDE_HORN_Y, HORN, "base")] : []),
+                        ...(horns ? [flat(cowSideHornMask, SIDE_HORN_X, SIDE_HORN_Y, HORN, "base"), flat(cowSideHornMask, SIDE_HORN_RIGHT_X, SIDE_HORN_Y, HORN, "base")] : []),
                         // Both ears, one at each upper corner of the head, drawn behind it.
-                        shaded(ruminantSideEarMask, 16 - out, HEAD_Y + flick, coat),
-                        shaded(ruminantSideEarMask, 29 + out, HEAD_Y + flick, coat),
-                        shaded(cowSideHeadMask, 18, HEAD_Y, coat),
-                        ...faceSpots(cowSideHeadMask, 18, 5),
-                        shaded(cowSideMuzzleMask, 21 + chew, MUZZLE_Y, animalInk.muzzle),
+                        shaded(ruminantSideEarMask, SIDE_EAR_X - out, HEAD_Y + flick, coat),
+                        shaded(ruminantSideEarMask, SIDE_EAR_RIGHT_X + out, HEAD_Y + flick, coat),
+                        shaded(cowSideHeadMask, SIDE_HEAD_X, HEAD_Y, coat),
+                        ...faceSpots(cowSideHeadMask, SIDE_HEAD_X, 5),
+                        shaded(cowSideMuzzleMask, SIDE_MUZZLE_X + chew, MUZZLE_Y, animalInk.muzzle),
                         ...tuft(SIDE_GRASS_X),
                         // Cheeks, as in the front view: the near one beside the muzzle, and the far one a pixel showing past it.
-                        flat(ruminantFrontBlushMask, 19, BLUSH_Y, cheeks, "shadow"),
-                        flat(dot, 32, BLUSH_Y, cheeks, "shadow"),
+                        flat(ruminantFrontBlushMask, SIDE_BLUSH_X, BLUSH_Y, cheeks, "shadow"),
+                        flat(dot, SIDE_BLUSH_FAR_X, BLUSH_Y, cheeks, "shadow"),
                         // Two eyes and two nostrils, at the same height as in the front view but closer together because the face is turned.
-                        ...tongue(ruminantSideTongueMask, cowSideMuzzleMask, 21),
+                        ...tongue(ruminantSideTongueMask, cowSideMuzzleMask, SIDE_MUZZLE_X),
                         eyeAt(22, 22),
                         eyeAt(29, 28),
-                        flat(dot, 23 + chew, NOSTRILS_Y, NOSE, "base"),
-                        flat(dot, 30 + chew, NOSTRILS_Y, NOSE, "base"),
-                        ...bubble([23, 30])
+                        flat(dot, SIDE_NOSTRILS[0] + chew, NOSTRILS_Y, NOSE, "base"),
+                        flat(dot, SIDE_NOSTRILS[1] + chew, NOSTRILS_Y, NOSE, "base"),
+                        ...bubble(SIDE_NOSTRILS)
                     ]
                 }
             ];
         }
         const standing = legs(view, pose, coat);
-        const ears = [shaded(ruminantFrontEarMask, 7 - out, FRONT_EAR_Y + flick, coat), shaded(ruminantFrontEarMask, 20 + out, FRONT_EAR_Y + flick, coat)];
-        const crown = (y: number) => (horns ? [flat(cowFrontHornMask, 9, y, HORN, "base"), flat(cowFrontHornMask, 19, y, HORN, "base")] : []);
+        const ears = [shaded(ruminantFrontEarMask, FRONT_EAR_X - out, FRONT_EAR_Y + flick, coat), shaded(ruminantFrontEarMask, FRONT_EAR_RIGHT_X + out, FRONT_EAR_Y + flick, coat)];
+        const crown = (y: number) => (horns ? [flat(cowFrontHornMask, FRONT_HORN_X, y, HORN, "base"), flat(cowFrontHornMask, FRONT_HORN_RIGHT_X, y, HORN, "base")] : []);
         if (view === "back") {
             return [
                 // Seen from behind the head is behind the body: the ears and horns are where they are from the front, and the body is drawn over them.
                 { name: "head", parts: [...ears, ...crown(FRONT_HORN_Y)] },
-                { name: "body", parts: [...standing, shaded(cowBackBodyMask, 4, BODY_Y, coat), ...bodySpots(cowBackBodyMask, 4, 2), tail(ruminantBackTailMask, 14, BACK_TAIL_Y, coat, "outline")] }
+                { name: "body", parts: [...standing, shaded(cowBackBodyMask, FRONT_BODY_X, BODY_Y, coat), ...bodySpots(cowBackBodyMask, FRONT_BODY_X, 2), tail(ruminantBackTailMask, BACK_TAIL_X, BACK_TAIL_Y, coat, "outline")] }
             ];
         }
         return [
-            { name: "body", parts: [...standing, shaded(cowFrontBodyMask, 4, BODY_Y, coat), ...bodySpots(cowFrontBodyMask, 4, 3)] },
+            { name: "body", parts: [...standing, shaded(cowFrontBodyMask, FRONT_BODY_X, BODY_Y, coat), ...bodySpots(cowFrontBodyMask, FRONT_BODY_X, 3)] },
             {
                 name: "head",
                 parts: [
                     ...ears,
-                    shaded(cowFrontHeadMask, 6, HEAD_Y, coat),
+                    shaded(cowFrontHeadMask, FRONT_HEAD_X, HEAD_Y, coat),
                     ...crown(FRONT_HORN_Y),
-                    ...faceSpots(cowFrontHeadMask, 6, 4),
-                    shaded(cowFrontMuzzleMask, 10 + chew, MUZZLE_Y - 1, animalInk.muzzle),
+                    ...faceSpots(cowFrontHeadMask, FRONT_HEAD_X, 4),
+                    shaded(cowFrontMuzzleMask, FRONT_MUZZLE_X + chew, MUZZLE_Y - 1, animalInk.muzzle),
                     ...tuft(FRONT_GRASS_X),
-                    flat(ruminantFrontBlushMask, 8, BLUSH_Y, cheeks, "shadow"),
-                    flat(ruminantFrontBlushMask, 20, BLUSH_Y, cheeks, "shadow"),
-                    ...tongue(ruminantFrontTongueMask, cowFrontMuzzleMask, 10),
+                    flat(ruminantFrontBlushMask, FRONT_BLUSH_X, BLUSH_Y, cheeks, "shadow"),
+                    flat(ruminantFrontBlushMask, FRONT_BLUSH_RIGHT_X, BLUSH_Y, cheeks, "shadow"),
+                    ...tongue(ruminantFrontTongueMask, cowFrontMuzzleMask, FRONT_MUZZLE_X),
                     eyeAt(11, 11),
                     eyeAt(18, 17),
-                    flat(dot, 11 + chew, NOSTRILS_Y, NOSE, "base"),
-                    flat(dot, 18 + chew, NOSTRILS_Y, NOSE, "base"),
-                    ...bubble([11, 18])
+                    flat(dot, FRONT_NOSTRILS[0] + chew, NOSTRILS_Y, NOSE, "base"),
+                    flat(dot, FRONT_NOSTRILS[1] + chew, NOSTRILS_Y, NOSE, "base"),
+                    ...bubble(FRONT_NOSTRILS)
                 ]
             }
         ];
