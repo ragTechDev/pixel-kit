@@ -17,6 +17,8 @@ import { duckFrontBodyMask } from "../../masks/bird/duck/frontBody.mask";
 import { duckFrontHeadMask } from "../../masks/bird/duck/frontHead.mask";
 import { birdFrontWingMask } from "../../masks/bird/frontWing.mask";
 import { birdFrontLegMask } from "../../masks/bird/frontLeg.mask";
+import { duckSideBillSmallMask } from "../../masks/bird/duck/sideBillSmall.mask";
+import { duckFrontBillSmallMask } from "../../masks/bird/duck/frontBillSmall.mask";
 import { duckSideBillMask } from "../../masks/bird/duck/sideBill.mask";
 import { duckSideBodyMask } from "../../masks/bird/duck/sideBody.mask";
 import { duckSideHeadMask } from "../../masks/bird/duck/sideHead.mask";
@@ -94,22 +96,27 @@ const FRONT_WING_ROOT_X = 1;
 const SIDE_WING_ROOT_X = 4;
 
 /** Its legs: standing, or walking by `pose`; or, scratching, standing on one leg while the other is lifted and then raked back along the ground, as a chicken's are. */
-function legsOf(view: AnimalView, pose: LegPose, LEGS: Ramp, t: AnimalTraits) {
+function legsOf(view: AnimalView, pose: LegPose, LEGS: Ramp, t: AnimalTraits): AnimalPart[] {
+    // A young duck's legs also swing a pixel as it steps from the side, since its small legs are close together and a lifted one would hardly show. The legs and the chest patch grow with the duck, so a young duck's legs are smaller and its steps still move them.
+    return rawLegsOf(view, pose, LEGS, t).map((leg): AnimalPart => ({ ...leg, grow: true }));
+}
+
+function rawLegsOf(view: AnimalView, pose: LegPose, LEGS: Ramp, t: AnimalTraits) {
     const side = view === "side";
     if (t.scratchPose === "none") {
         return side
-            ? standOn(duckSideLegMask, [{ x: 4 }, { x: 6 }], SIDE_LEGS_Y, LEGS, "base", view, pose, { left: [0], right: [1] })
+            ? standOn(duckSideLegMask, [{ x: 4 }, { x: 6 }], SIDE_LEGS_Y, LEGS, "base", view, pose, { left: [0], right: [1] }, t.duckStage === "adult" ? 0 : 1)
             : standOn(birdFrontLegMask, [{ x: 3 }, { x: 7, mirror: true }], FRONT_LEGS_Y, LEGS, "base", view, pose, { left: [0], right: [1] });
     }
     const lifted = t.scratchPose === "lift";
     const still = { left: [], right: [] };
     if (side) {
         const standing = standOn(duckSideLegMask, [{ x: 4 }], SIDE_LEGS_Y, LEGS, "base", view, "neutral", still);
-        const scratching = lifted ? flat(duckSideLegMask, 7, SIDE_LEGS_Y - SCRATCH_LIFT_SIDE, LEGS, "base") : flat(mirrorMask(duckSideLegMask), 5, SIDE_LEGS_Y, LEGS, "base");
+        const scratching = lifted ? { ...flat(duckSideLegMask, 7, SIDE_LEGS_Y - SCRATCH_LIFT_SIDE, LEGS, "base"), motion: { x: 0, y: -SCRATCH_LIFT_SIDE } } : flat(mirrorMask(duckSideLegMask), 5, SIDE_LEGS_Y, LEGS, "base");
         return [...standing, scratching];
     }
     const standing = standOn(birdFrontLegMask, [{ x: 7, mirror: true }], FRONT_LEGS_Y, LEGS, "base", view, "neutral", still);
-    const scratching = lifted ? flat(birdFrontLegMask, 2, FRONT_LEGS_Y - SCRATCH_LIFT_FRONT, LEGS, "base") : flat(birdFrontLegMask, 4, FRONT_LEGS_Y, LEGS, "base");
+    const scratching = lifted ? { ...flat(birdFrontLegMask, 2, FRONT_LEGS_Y - SCRATCH_LIFT_FRONT, LEGS, "base"), motion: { x: 0, y: -SCRATCH_LIFT_FRONT } } : flat(birdFrontLegMask, 4, FRONT_LEGS_Y, LEGS, "base");
     return [scratching, ...standing];
 }
 
@@ -154,6 +161,8 @@ function standing(view: AnimalView, pose: LegPose, t: AnimalTraits): readonly An
     };
     const shake = t.tailPose === "left" ? -SHAKE : t.tailPose === "right" ? SHAKE : 0;
     const wing = wingAt[t.wingPose as keyof typeof wingAt];
+    // A young duck has a smaller bill, to go with its smaller head.
+    const young = t.duckStage !== "adult";
     const swimming = t.swimPose !== "none";
     const dabbling = t.swimPose === "tip";
     // Upended, its head is under the water and what shows is its rump with its tail straight up, seen from the side and from behind; from the front, only the tail over its back.
@@ -164,7 +173,7 @@ function standing(view: AnimalView, pose: LegPose, t: AnimalTraits): readonly An
     }
     // Pecking and eating, the whole head is turned down together, the bill keeping its place on it, so that the tip of the bill is on the ground; a tuft of grass stands in front of the tip.
     const sideHead = (): AnimalPart[] => {
-        const parts = [shaded(duckSideHeadMask, 6, HEAD_Y, headColours), ...(t.collar === "ring" ? [flat(duckSideCollarMask, SIDE_COLLAR_X, COLLAR_Y, ringColours, "base")] : []), flat(duckSideBillMask, 10, BILL_Y, BEAK, "base"), ...eyesOf(t, "side", { open: [[8, EYES_Y]], closed: [[7, EYES_Y]], beak: [12, BILL_Y] })];
+        const parts = [shaded(duckSideHeadMask, 6, HEAD_Y, headColours), ...(t.collar === "ring" ? [flat(duckSideCollarMask, SIDE_COLLAR_X, COLLAR_Y, ringColours, "base")] : []), flat(young ? duckSideBillSmallMask : duckSideBillMask, 10, BILL_Y, BEAK, "base"), ...eyesOf(t, "side", { open: [[8, EYES_Y]], closed: [[7, EYES_Y]], beak: [12, BILL_Y] })];
         if (t.headPose !== "lowered" || swimming) return parts;
         const turned = tilt(parts, TILT_X, TILT_Y, TILT_DEGREES);
         const bill = turned[t.collar === "ring" ? 2 : 1];
@@ -180,7 +189,7 @@ function standing(view: AnimalView, pose: LegPose, t: AnimalTraits): readonly An
                     dabbling ? shaded(duckSideTailUpMask, 0, SIDE_TAIL_Y - 2, tailColours) : shaded(swung.mask, swung.left, SIDE_TAIL_Y, tailColours),
                     shaded(duckSideBodyMask, 1, SIDE_BODY_Y, coat),
                     ...marks(duckSideBodyMask, 1, SIDE_BODY_Y, 1),
-                    ...(chest ? [flat(birdSideChestMask, SIDE_CHEST_X, SIDE_CHEST_Y, chest, "base")] : []),
+                    ...(chest ? [{ ...flat(birdSideChestMask, SIDE_CHEST_X, SIDE_CHEST_Y, chest, "base"), grow: true as const }] : []),
                     // Folded, the wing is a mark of a darker tone on the body; spread or raised it is a shape of its own over the body.
                     t.wingPose === "folded" ? flat(duckSideWingMask, 2, SIDE_WING_Y, wingColours, "shadow") : shaded(wing.mask, SIDE_WING_ROOT_X + 1 - wing.mask[0].length, wing.y, wingColours)
                 ]
@@ -203,8 +212,8 @@ function standing(view: AnimalView, pose: LegPose, t: AnimalTraits): readonly An
         return [{ name: "head", parts: [head] }, { name: "body", parts: [...legs, ...wings, body, tail, ...marks(duckFrontBodyMask, 2, FRONT_BODY_Y, 3), ...ring] }];
     }
     return [
-        { name: "body", parts: [...legs, ...wings, body, ...marks(duckFrontBodyMask, 2, FRONT_BODY_Y, 2), ...(chest ? [flat(birdFrontChestMask, FRONT_CHEST_X, FRONT_CHEST_Y, chest, "base")] : []), ...(t.wingPose === "folded" ? [flat(birdFrontWingMask, 2, FRONT_WING_Y, wingColours, "shadow"), flat(birdFrontWingMask, 9, FRONT_WING_Y, wingColours, "shadow")] : [])] },
-        { name: "head", parts: [head, ...ring, flat(duckFrontBillMask, 4, BILL_Y, BEAK, "base"), ...tuft(false), ...eyesOf(t, "front", { open: [[4, EYES_Y], [7, EYES_Y]], closed: [[3, EYES_Y], [7, EYES_Y]], beak: [5, BILL_Y] })] }
+        { name: "body", parts: [...legs, ...wings, body, ...marks(duckFrontBodyMask, 2, FRONT_BODY_Y, 2), ...(chest ? [{ ...flat(birdFrontChestMask, FRONT_CHEST_X, FRONT_CHEST_Y, chest, "base"), grow: true as const }] : []), ...(t.wingPose === "folded" ? [flat(birdFrontWingMask, 2, FRONT_WING_Y, wingColours, "shadow"), flat(birdFrontWingMask, 9, FRONT_WING_Y, wingColours, "shadow")] : [])] },
+        { name: "head", parts: [head, ...ring, flat(young ? duckFrontBillSmallMask : duckFrontBillMask, young ? 5 : 4, BILL_Y, BEAK, "base"), ...tuft(false), ...eyesOf(t, "front", { open: [[4, EYES_Y], [7, EYES_Y]], closed: [[3, EYES_Y], [7, EYES_Y]], beak: [5, BILL_Y] })] }
     ];
 }
 
@@ -231,6 +240,8 @@ export const duck: Species = {
     // Its head moves on its own, on a body that stays put: raised, it goes back and up a pixel; lowered, it goes down and forward to the water, to dip.
     headOffset(view: AnimalView, pose: AnimalHeadPose, t: AnimalTraits) {
         const o = adultHeadOffset(view, pose, t);
+        // A duckling's head is against its body, so it bobs by tucking back a pixel when floating and sitting where it is when paddling, not by going forward off its body.
+        if (t.duckStage === "duckling" && (t.swimPose === "float" || t.swimPose === "paddle") && view === "side") return { x: t.swimPose === "float" ? -1 : 0, y: 0 };
         // A smaller duck's head goes less far, but never less than a pixel when it goes at all.
         const k = t.duckStage === "duckling" ? 0.4 : t.duckStage === "juvenile" ? 0.6 : 1;
         const scaled = (d: number) => (d === 0 || k === 1 ? d : Math.sign(d) * Math.max(1, Math.round(Math.abs(d) * k)));

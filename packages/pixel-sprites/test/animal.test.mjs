@@ -1862,3 +1862,25 @@ test("a duck grows: a duckling, a juvenile, an adult, each smaller than the next
     assert.ok(down(buildAnimal({ species: "duck", duckStage: "duckling", headOrientation: "front", headColor: "#336699" })).has("#336699"), "but a custom colour is used");
     assert.notEqual(look(buildAnimal({ species: "duck", duckStage: "juvenile", headPlumage: "green" })), look(buildAnimal({ species: "duck", duckStage: "juvenile" })), "a juvenile keeps its colours");
 });
+
+test("a young duck's steps show, its head stays on its body as it bobs swimming, and its bill is smaller than a grown duck's", () => {
+    const look = (r) => JSON.stringify([...r.px].map((p) => (p ? r.colors[p].toLowerCase() : null)));
+    for (const duckStage of ["duckling", "juvenile"]) {
+        for (const headOrientation of ["right", "front"]) {
+            const [neutral, left, right] = ["neutral", "contactLeft", "contactRight"].map((legPose) => buildAnimal({ species: "duck", duckStage, headOrientation, legPose }));
+            assert.equal(new Set([look(neutral), look(left), look(right)]).size, 3, `${duckStage} ${headOrientation}: a step is seen`);
+        }
+        // Floating and paddling, the head is joined to the body: no empty column between the body and the head on any row they share.
+        const parts = (swimPose) => buildAnimalParts({ species: "duck", duckStage, headOrientation: "right", swimPose });
+        for (const swimPose of ["float", "paddle"]) {
+            const { body, head } = parts(swimPose);
+            const touching = (y) => [...Array(body.width).keys()].some((x) => body.px[y * body.width + x] && (head.px[y * head.width + x - 1] || head.px[y * head.width + x + 1] || head.px[y * head.width + x]));
+            assert.ok([...Array(body.height).keys()].some(touching), `${duckStage} ${swimPose}: the head touches the body`);
+        }
+    }
+    const bill = (duckStage, headOrientation) => {
+        const r = buildAnimal({ species: "duck", duckStage, headOrientation });
+        return [...r.px].filter((p) => p && r.colors[p].toLowerCase() === animalInk.beak.toLowerCase()).length;
+    };
+    for (const headOrientation of ["right", "front"]) assert.ok(bill("juvenile", headOrientation) < bill("adult", headOrientation), `${headOrientation}: a smaller bill`);
+});

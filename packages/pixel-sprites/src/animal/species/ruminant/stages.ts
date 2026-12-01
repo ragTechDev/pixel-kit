@@ -286,8 +286,8 @@ export function atChickenStage(groups: readonly AnimalGroup[], view: AnimalView,
  * body about the feet. What is under the water (the water line of a swimming duck, `clip`) is scaled with the body.
  */
 const duckShapes: Record<Exclude<DuckStage, "adult">, { sx: number; sy: number; head: number; horns: boolean }> = {
-    juvenile: { sx: 0.82, sy: 0.82, head: 0.92, horns: true },
-    duckling: { sx: 0.62, sy: 0.62, head: 0.8, horns: true }
+    juvenile: { sx: 0.82, sy: 0.82, head: 0.84, horns: true },
+    duckling: { sx: 0.62, sy: 0.62, head: 0.74, horns: true }
 };
 
 /** The line a duck's feet stand on (the bottom of its legs) and where its head joins its body, in the pixels of an adult duck, for each view. */
