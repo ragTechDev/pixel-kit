@@ -1884,3 +1884,18 @@ test("a young duck's steps show, its head stays on its body as it bobs swimming,
     };
     for (const headOrientation of ["right", "front"]) assert.ok(bill("juvenile", headOrientation) < bill("adult", headOrientation), `${headOrientation}: a smaller bill`);
 });
+
+test("a young duck's bill is on a lower row than its eyes, from the front and from the side", () => {
+    const rowsOf = (r, colour) => { const found = new Set(); for (let y = 0; y < r.height; y++) for (let x = 0; x < r.width; x++) { const p = r.px[y * r.width + x]; if (p && r.colors[p].toLowerCase() === colour.toLowerCase()) found.add(y); } return found; };
+    for (const duckStage of ["duckling", "juvenile", "adult"]) {
+        for (const headOrientation of ["right", "front"]) {
+            const r = buildAnimal({ species: "duck", coat: "white", duckStage, headOrientation });
+            const eyes = Math.max(...rowsOf(r, animalInk.eye));
+            const bill = Math.min(...rowsOf(r, animalInk.beak).values());
+            // The legs are the same colour as the bill, so only the rows above the feet count.
+            const billRows = [...rowsOf(r, animalInk.beak)].filter((y) => y < r.height - 3);
+            assert.ok(Math.min(...billRows) > eyes, `${duckStage} ${headOrientation}: the bill (row ${Math.min(...billRows)}) is lower than the eyes (row ${eyes})`);
+            assert.ok(bill >= 0);
+        }
+    }
+});

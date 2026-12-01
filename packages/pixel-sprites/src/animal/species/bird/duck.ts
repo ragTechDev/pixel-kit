@@ -62,8 +62,6 @@ const SIDE_COLLAR_X = 6;
  * Eating: a tuft of grass, a mid one when it bites and a short one as it chews, which moves a pixel to one side and the other. From the side the bill is on the ground (`TILT` rows lower, under the head, which
  * is tilted down) and the tuft stands up in front of it; from the front the tuft is a short one under the bill.
  */
-const TILT_X = 6;
-const TILT_Y = 5;
 const TILT_DEGREES = 40;
 const FRONT_GRASS_X = 4;
 /**
@@ -124,6 +122,27 @@ function rawLegsOf(view: AnimalView, pose: LegPose, LEGS: Ramp, t: AnimalTraits)
  * A duck is drawn in the chicken's way, in a body and a head that moves on its own, and does what a chicken does: it folds, opens and flaps its wings, shakes its tail, scratches, dips its head, and sleeps with its eyes closed and
  * a bubble at its bill. It has no comb, wattle, crest or sickle tail, and a flat bill, wide from the front and long from the side, where a chicken has a small beak.
  */
+/** The tuft of grass a duck is eating: from the side it stands on the ground at the tip of the bill (`tipX`, and `under`, the row under it), from the front it is a short one under the bill. */
+function grassTuft(t: AnimalTraits, side: boolean, tipX = 0, under = 0): AnimalPart[] {
+    if (t.eatPose === "none") return [];
+    const mask = side && t.eatPose === "reach" ? ruminantGrassMidMask : ruminantGrassShortMask;
+    const x = (side ? tipX : FRONT_GRASS_X + 1) + (t.eatPose === "chew" ? 1 : t.eatPose === "chew2" ? -1 : 0);
+    return [flat(mask, x, side ? under - mask.length : BILL_Y + 1, own(animalGrass[t.grass]), "base")];
+}
+
+/**
+ * Pecking and eating, seen from the side, the whole head is turned down together, the bill keeping its place on it, so that the tip of the bill is on the ground, and a tuft of grass stands in front of the tip. It is
+ * done after the duck is scaled to its stage, about the lower left corner of its head, so a young duck's bill is not left behind by its smaller head.
+ */
+function lowerHead(parts: readonly AnimalPart[], t: AnimalTraits): AnimalPart[] {
+    const head = parts[0];
+    const billAt = t.collar === "ring" && t.duckStage !== "duckling" ? 2 : 1;
+    // A young duck's head is only a few pixels, and turned they would be a scatter of them: it keeps its shape and its bill points down from the front of it, a row lower.
+    const turned = t.duckStage === "adult" ? tilt(parts, head.x, head.y + head.mask.length - 1, TILT_DEGREES) : parts.map((part, i) => (i === billAt ? { ...part, y: part.y + 1 } : part));
+    const bill = turned[billAt];
+    return [...turned, ...grassTuft(t, true, bill.x + bill.mask[0].length, bill.y + bill.mask.length)];
+}
+
 function groupsOf(view: AnimalView, pose: LegPose, t: AnimalTraits): readonly AnimalGroup[] {
     const grown: AnimalTraits = t.duckStage === "duckling" ? { ...t, headPlumage: "coat", chestPlumage: "coat", wingPlumage: "coat", tailPlumage: "coat", pattern: "none", collar: "none" } : t;
     const groups = standing(view, pose, grown);
@@ -151,18 +170,12 @@ function standing(view: AnimalView, pose: LegPose, t: AnimalTraits): readonly An
         const mask = patternOn(shape, t.pattern, t.spotSeed, salt);
         return mask ? [flat(mask, x, y, markColours, "base")] : [];
     };
-    const chew = t.eatPose === "chew" ? 1 : t.eatPose === "chew2" ? -1 : 0;
-    // The tuft: from the side it stands on the ground at the tip of the bill (`tipX` and the row under it), from the front it is a short one under the bill.
-    const tuft = (side: boolean, tipX = 0, under = 0): AnimalPart[] => {
-        if (t.eatPose === "none") return [];
-        const mask = side && t.eatPose === "reach" ? ruminantGrassMidMask : ruminantGrassShortMask;
-        const x = (side ? tipX : FRONT_GRASS_X + 1) + (t.eatPose === "chew" ? 1 : t.eatPose === "chew2" ? -1 : 0);
-        return [flat(mask, x, side ? under - mask.length : BILL_Y + 1, own(animalGrass[t.grass]), "base")];
-    };
     const shake = t.tailPose === "left" ? -SHAKE : t.tailPose === "right" ? SHAKE : 0;
     const wing = wingAt[t.wingPose as keyof typeof wingAt];
     // A young duck has a smaller bill, to go with its smaller head.
     const young = t.duckStage !== "adult";
+    // Scaled down, a juvenile's eyes and bill would be on one row, so its bill is put a row lower to start with.
+    const billY = BILL_Y + (t.duckStage === "juvenile" ? 1 : 0);
     const swimming = t.swimPose !== "none";
     const dabbling = t.swimPose === "tip";
     // Upended, its head is under the water and what shows is its rump with its tail straight up, seen from the side and from behind; from the front, only the tail over its back.
@@ -171,14 +184,7 @@ function standing(view: AnimalView, pose: LegPose, t: AnimalTraits): readonly An
         if (view === "back") return [{ name: "head", parts: [] }, { name: "body", parts: [shaded(duckFrontBodyMask, 2, FRONT_BODY_Y - 1, coat), ...marks(duckFrontBodyMask, 2, FRONT_BODY_Y - 1, 3), shaded(birdBackTailMask, 4, 1, tailColours)] }];
         return [{ name: "body", parts: [shaded(birdBackTailMask, 4, 2, tailColours), shaded(duckFrontBodyMask, 2, FRONT_BODY_Y, coat), ...marks(duckFrontBodyMask, 2, FRONT_BODY_Y, 2)] }, { name: "head", parts: [] }];
     }
-    // Pecking and eating, the whole head is turned down together, the bill keeping its place on it, so that the tip of the bill is on the ground; a tuft of grass stands in front of the tip.
-    const sideHead = (): AnimalPart[] => {
-        const parts = [shaded(duckSideHeadMask, 6, HEAD_Y, headColours), ...(t.collar === "ring" ? [flat(duckSideCollarMask, SIDE_COLLAR_X, COLLAR_Y, ringColours, "base")] : []), flat(young ? duckSideBillSmallMask : duckSideBillMask, 10, BILL_Y, BEAK, "base"), ...eyesOf(t, "side", { open: [[8, EYES_Y]], closed: [[7, EYES_Y]], beak: [12, BILL_Y] })];
-        if (t.headPose !== "lowered" || swimming) return parts;
-        const turned = tilt(parts, TILT_X, TILT_Y, TILT_DEGREES);
-        const bill = turned[t.collar === "ring" ? 2 : 1];
-        return [...turned, ...tuft(true, bill.x + bill.mask[0].length, bill.y + bill.mask.length)];
-    };
+    const sideHead = (): AnimalPart[] => [shaded(duckSideHeadMask, 6, HEAD_Y, headColours), ...(t.collar === "ring" ? [flat(duckSideCollarMask, SIDE_COLLAR_X, COLLAR_Y, ringColours, "base")] : []), flat(young ? duckSideBillSmallMask : duckSideBillMask, 10, billY, BEAK, "base"), ...eyesOf(t, "side", { open: [[8, EYES_Y]], closed: [[7, EYES_Y]], beak: [12, billY] })];
     if (view === "side") {
         const swung = bend(duckSideTailMask, shake * SIDE_LEAN);
         return [
@@ -213,7 +219,7 @@ function standing(view: AnimalView, pose: LegPose, t: AnimalTraits): readonly An
     }
     return [
         { name: "body", parts: [...legs, ...wings, body, ...marks(duckFrontBodyMask, 2, FRONT_BODY_Y, 2), ...(chest ? [{ ...flat(birdFrontChestMask, FRONT_CHEST_X, FRONT_CHEST_Y, chest, "base"), grow: true as const }] : []), ...(t.wingPose === "folded" ? [flat(birdFrontWingMask, 2, FRONT_WING_Y, wingColours, "shadow"), flat(birdFrontWingMask, 9, FRONT_WING_Y, wingColours, "shadow")] : [])] },
-        { name: "head", parts: [head, ...ring, flat(young ? duckFrontBillSmallMask : duckFrontBillMask, young ? 5 : 4, BILL_Y, BEAK, "base"), ...tuft(false), ...eyesOf(t, "front", { open: [[4, EYES_Y], [7, EYES_Y]], closed: [[3, EYES_Y], [7, EYES_Y]], beak: [5, BILL_Y] })] }
+        { name: "head", parts: [head, ...ring, flat(young ? duckFrontBillSmallMask : duckFrontBillMask, young ? 5 : 4, billY, BEAK, "base"), ...grassTuft(t, false), ...eyesOf(t, "front", { open: [[4, EYES_Y], [7, EYES_Y]], closed: [[3, EYES_Y], [7, EYES_Y]], beak: [5, billY] })] }
     ];
 }
 
@@ -248,5 +254,8 @@ export const duck: Species = {
         return { x: scaled(o.x), y: scaled(o.y) };
     },
     duckStages,
-    groups: (view, pose, t) => atDuckStage(groupsOf(view, pose, t), view, t.duckStage)
+    groups(view, pose, t) {
+        const staged = atDuckStage(groupsOf(view, pose, t), view, t.duckStage);
+        return view === "side" && t.headPose === "lowered" && t.swimPose === "none" ? staged.map((group) => (group.name === "head" ? { ...group, parts: lowerHead(group.parts, t) } : group)) : staged;
+    }
 };
