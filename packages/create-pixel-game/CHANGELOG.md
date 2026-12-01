@@ -10,6 +10,11 @@ To draft the next entry from the commit history, run `pnpm changelog create-pixe
 
 <!-- next-release -->
 
+## [0.1.3] - 2026-12-01
+
+### Changed
+- **The starter depends on `@ragtechdev/pixel-sprites` `^0.15.0` and `@ragtechdev/pixel-engine` `^0.3.0`.** The new sprites release has ducks that swim, eat and grow, more chicken looks and growth stages, and a shore tile that blocks from its first row of water; the new engine has `createPopups` and `createCarry`. A new project installs, type-checks and builds with them (`pnpm verify`).
+
 ## [0.1.2] - 2026-11-27
 
 ### Changed
