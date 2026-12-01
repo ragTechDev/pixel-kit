@@ -1,4 +1,4 @@
-import { TILE_SIZE, animalSize, buildAnimal, animalInk, buildAnimalParts, drinkCycle, peckCycle, scratchCycle, earCycle, eatCycle, sleepCycle, chickenSleepCycle, tailCycle, walkCycle, type AnimalConfig, type AnimalGrass, type HeadOrientation, type Raster } from "@ragtechdev/pixel-sprites";
+import { TILE_SIZE, animalSize, buildAnimal, animalInk, buildAnimalParts, drinkCycle, peckCycle, scratchCycle, swimCycle, dabbleCycle, earCycle, eatCycle, sleepCycle, chickenSleepCycle, tailCycle, walkCycle, type AnimalConfig, type AnimalGrass, type HeadOrientation, type Raster } from "@ragtechdev/pixel-sprites";
 import type { Box } from "@ragtechdev/pixel-sprites";
 import type { Direction } from "@ragtechdev/pixel-engine";
 import type { Pen } from "./maps";
@@ -23,7 +23,22 @@ const grazer = (c: { config: AnimalConfig }) => c.config.species === "cow" || c.
  * different one, so they are not all doing the same thing at once. A hen the hero speaks to flaps her wings as well.
  */
 const HEN_MOTIONS = ["peck", "shake", "flap", "scratch", "sleep"] as const;
-type Motion = (typeof HEN_MOTIONS)[number] | "none";
+/**
+ * A duck does the same when it stops on land, but eats grass where a hen pecks. Afloat it floats and bobs, shakes its tail, opens and flaps its wings, dabbles (head down into the water, tail up) and dozes, each
+ * of them with the swimming of its legs and body under the water, which is what the picture shows.
+ */
+const DUCK_LAND_MOTIONS = ["eat", "shake", "flap", "scratch", "sleep"] as const;
+const DUCK_WATER_MOTIONS = ["float", "shake", "dabble", "flap", "sleep"] as const;
+type Motion = (typeof HEN_MOTIONS)[number] | (typeof DUCK_LAND_MOTIONS)[number] | (typeof DUCK_WATER_MOTIONS)[number] | "none";
+/** A duck eats for a while, floats and bobs for a while, and dabbles a pose at a time through its whole dip; swimming, it takes a stroke (one bob) every few pixels, and bobs slowly when it floats still. */
+const EAT_FOR = { min: 1.8, spread: 1.4 };
+const FLOAT_FOR = { min: 1.4, spread: 1.6 };
+const DABBLE_STEP = 0.3;
+const DABBLE_FOR = { min: dabbleCycle.length * DABBLE_STEP, spread: 0.6 };
+const STROKE = 3;
+const BOB_STEP = 0.5;
+/** A duck swims a little faster than it walks. */
+const SWIM_PACE = 1.25;
 /** Seconds each pose of a peck lasts (a peck is raised, lowered, level) and each pose of a shake (left, level, right, level), and how long she goes on for. */
 const PECK_STEP = 0.18;
 const SHAKE_STEP = 0.07;
@@ -39,6 +54,10 @@ const FLAP_STEP = 0.1;
 const FLAP_FOR = { min: 1, spread: 1 };
 /** A hen: the chicken, which has a head to peck with and a tail to shake. */
 const hen = (c: { config: AnimalConfig }) => c.config.species === "chicken";
+/** A duck, which walks on land and swims on water, if there is any. */
+const duck = (c: { config: AnimalConfig }) => c.config.species === "duck";
+/** The birds that shake their tails, open and flap their wings, scratch and doze when they stop: the chicken and the duck. */
+const bird = (c: { config: AnimalConfig }) => hen(c) || duck(c);
 /** A chick or a juvenile is too small for the ramp of the hen house: only a grown chicken goes in. */
 const grown = (c: { config: AnimalConfig }) => (c.config.chickenStage ?? "adult") === "adult";
 
@@ -93,6 +112,8 @@ export interface Critter {
     sleeping: boolean;
     sleepFor: number;
     sleepClock: number;
+    /** Whether a duck is on the water, floating and swimming, with its legs and the lower part of its body under it. */
+    swimming: boolean;
     /** Whether she is drinking at the water, how many more seconds, and the clock that times the laps of her tongue. */
     drinking: boolean;
     drinkFor: number;
@@ -236,6 +257,7 @@ export function createHerd(pen: Pen, random: () => number = Math.random): Herd {
             facing: "down",
             headPose: "level",
             grazing: false,
+            swimming: false,
             sleeping: false,
             sleepFor: 0,
             sleepClock: 0,
@@ -295,6 +317,29 @@ export function createHerd(pen: Pen, random: () => number = Math.random): Herd {
     // Somewhere in her pen to walk back to.
     const restGoal = (c: Critter) => ({ x: Math.min(Math.max(c.x, bounds.x), bounds.x + bounds.width - c.width), y: Math.round(bounds.y + random() * Math.max(0, bounds.height - c.height)), then: "rest" as const });
     const within = (c: Critter) => c.x >= bounds.x && c.x <= bounds.x + bounds.width - c.width && c.y >= bounds.y && c.y <= bounds.y + bounds.height - c.height;
+    // The middle of the water, to walk towards from the land, found once from the water in the pen.
+    const pond = (() => {
+        if (!pen.water) return undefined;
+        const found: [number, number][] = [];
+        for (let y = bounds.y; y < bounds.y + bounds.height; y += 4) for (let x = bounds.x; x < bounds.x + bounds.width; x += 4) if (pen.water(x, y)) found.push([x, y]);
+        return found.length > 0 ? { x: found.reduce((a, f) => a + f[0], 0) / found.length, y: found.reduce((a, f) => a + f[1], 0) / found.length } : undefined;
+    })();
+    // Whether a duck is on the water: its feet, as it stands (the bottom of its picture when it is not swimming), are on a water tile.
+    const afloat = (c: Critter) => {
+        if (!pen.water) return false;
+        const v = visible(buildAnimal({ ...c.config, headOrientation: "back", legPose: "neutral" }));
+        return pen.water(c.x + (v.left + v.right) / 2, c.y + v.bottom - 2);
+    };
+    // Where a duck walks next: from the land, towards the water more often than not; on the water, the other way now and then (up to the shore), or anywhere.
+    const duckHeading = (c: Critter): Direction => {
+        if (pond && !c.swimming && random() < 0.5) {
+            const dx = pond.x - (c.x + c.width / 2);
+            const dy = pond.y - (c.y + c.height);
+            return Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? "right" : "left") : dy > 0 ? "down" : "up";
+        }
+        if (c.swimming && random() < 0.25) return "up";
+        return directions[Math.floor(random() * directions.length)];
+    };
     const decide = (c: Critter) => {
         const g = walk(c);
         if (hen(c) && !within(c)) {
@@ -344,14 +389,16 @@ export function createHerd(pen: Pen, random: () => number = Math.random): Herd {
             c.headPose = "level";
             c.grazing = grazer(c) && random() < 0.7;
             c.timer = 0.4 + random() * g.rest;
-            if (hen(c)) {
-                // She goes through her motions in turn, and stays at each a moment.
-                c.motion = HEN_MOTIONS[c.motionNext % HEN_MOTIONS.length];
+            if (bird(c)) {
+                // She goes through her motions in turn, and stays at each a moment. A duck on the water has its own, and on land eats where a hen pecks.
+                const motions: readonly Motion[] = duck(c) ? (c.swimming ? DUCK_WATER_MOTIONS : DUCK_LAND_MOTIONS) : HEN_MOTIONS;
+                c.motion = motions[c.motionNext % motions.length];
                 c.motionNext += 1;
                 c.motionClock = 0;
                 if (c.motion === "flap") startFlap(c);
                 else {
-                    const span = c.motion === "peck" ? PECK_FOR : c.motion === "scratch" ? SCRATCH_FOR : c.motion === "sleep" ? DOZE_FOR : SHAKE_FOR;
+                    const span =
+                        c.motion === "peck" ? PECK_FOR : c.motion === "eat" ? EAT_FOR : c.motion === "float" ? FLOAT_FOR : c.motion === "dabble" ? DABBLE_FOR : c.motion === "scratch" ? SCRATCH_FOR : c.motion === "sleep" ? DOZE_FOR : SHAKE_FOR;
                     c.timer = span.min + random() * span.spread;
                 }
             }
@@ -360,7 +407,7 @@ export function createHerd(pen: Pen, random: () => number = Math.random): Herd {
         c.headPose = "level";
         c.grazing = false;
         c.motion = "none";
-        c.heading = directions[Math.floor(random() * directions.length)];
+        c.heading = duck(c) ? duckHeading(c) : directions[Math.floor(random() * directions.length)];
         c.facing = c.heading;
         c.timer = 0.5 + random() * 1.2;
     };
@@ -379,10 +426,14 @@ export function createHerd(pen: Pen, random: () => number = Math.random): Herd {
             // A pecking hen lowers and raises her head, and a shaking one wags her tail; the others hold their heads as they are and swish theirs slowly while they stand.
             headPose: c.motion === "peck" ? peckCycle[Math.floor(c.motionClock / PECK_STEP) % peckCycle.length] : c.headPose,
             ...(c.motion === "scratch" ? { scratchPose: scratchCycle[Math.floor(c.motionClock / SCRATCH_STEP) % scratchCycle.length] } : {}),
-            ...(hen(c) && c.wings.phase !== "rest" ? { wingPose: wingPoseOf(c.wings) } : {}),
-            tailPose: hen(c) ? (c.motion === "shake" ? tailCycle[Math.floor(c.motionClock / SHAKE_STEP) % tailCycle.length] : "level") : c.heading || c.sleeping ? "level" : tailCycle[Math.floor(c.idle / SWISH_STEP) % tailCycle.length],
+            ...(bird(c) && c.wings.phase !== "rest" ? { wingPose: wingPoseOf(c.wings) } : {}),
+            // A duck on the water swims: it bobs a stroke at a time as it goes and a little while it floats, and dips its head and tail through a dabble.
+            ...(c.swimming
+                ? { swimPose: c.motion === "dabble" ? dabbleCycle[Math.floor(c.motionClock / DABBLE_STEP) % dabbleCycle.length] : swimCycle[Math.floor((c.heading ? c.travelled / STROKE : c.idle / BOB_STEP)) % swimCycle.length] }
+                : {}),
+            tailPose: bird(c) ? (c.motion === "shake" ? tailCycle[Math.floor(c.motionClock / SHAKE_STEP) % tailCycle.length] : "level") : c.heading || c.sleeping ? "level" : tailCycle[Math.floor(c.idle / SWISH_STEP) % tailCycle.length],
             earPose: c.wiggle > 0 && !c.sleeping ? earCycle[Math.floor(c.wiggle / WIGGLE_STEP) % earCycle.length] : "level",
-            eatPose: c.grazing && !c.heading ? eatCycle[Math.floor(c.idle / EAT_STEP) % eatCycle.length] : "none",
+            eatPose: duck(c) ? (!c.swimming && c.motion === "eat" ? eatCycle[Math.floor(c.motionClock / EAT_STEP) % eatCycle.length] : "none") : c.grazing && !c.heading ? eatCycle[Math.floor(c.idle / EAT_STEP) % eatCycle.length] : "none",
             ...(grass ? { grass } : {}),
             ...mood(c)
         });
@@ -435,7 +486,7 @@ export function createHerd(pen: Pen, random: () => number = Math.random): Herd {
             c.goal = undefined;
             if (grazer(c)) c.wiggle = Math.max(c.wiggle, 1e-3);
             // A hen that is spoken to flaps her wings at the hero, while she stands facing them.
-            if (hen(c)) startFlap(c);
+            if (bird(c)) startFlap(c);
         },
         update(dt, blockers = []) {
             for (const c of critters) {
@@ -450,6 +501,7 @@ export function createHerd(pen: Pen, random: () => number = Math.random): Herd {
                     }
                     continue;
                 }
+                if (duck(c)) c.swimming = afloat(c);
                 if (c.motion !== "none") c.motionClock += dt;
                 if (c.motion === "flap") {
                     // Her wings go on a pose at a time: open, flap, and when she has flapped long enough, finish the flap and fold.
@@ -585,7 +637,7 @@ export function createHerd(pen: Pen, random: () => number = Math.random): Herd {
                 }
                 c.idle = 0;
                 const [dx, dy] = step[c.heading];
-                const speed = walk(c).speed;
+                const speed = walk(c).speed * (c.swimming ? SWIM_PACE : 1);
                 const x = c.x + dx * speed * dt;
                 const y = c.y + dy * speed * dt;
                 const inside = x >= bounds.x && x <= bounds.x + bounds.width - c.width && y >= bounds.y && y <= bounds.y + bounds.height - c.height;

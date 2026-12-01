@@ -1,4 +1,4 @@
-import { defineMap, houseTileset, randomAvatar, type AnimalConfig, type AvatarConfig, type ObjectId, type PlacedObject, type TileMap } from "@ragtechdev/pixel-sprites";
+import { defineMap, duckBreeds, houseTileset, queryCell, randomAvatar, TILE_SIZE, type AnimalConfig, type AvatarConfig, type ObjectId, type PlacedObject, type TileMap } from "@ragtechdev/pixel-sprites";
 import type { Direction } from "@ragtechdev/pixel-engine";
 import { townMap } from "../worlds";
 
@@ -105,6 +105,8 @@ export interface Pen {
      * top of it, at the hole she goes in by and comes out of.
      */
     readonly coop?: { readonly foot: { readonly x: number; readonly y: number }; readonly door: { readonly x: number; readonly y: number } };
+    /** Whether the pixel at (x, y) is water, for animals that swim: a duck on it floats, with its legs under the water, and one that is not walks. */
+    readonly water?: (x: number, y: number) => boolean;
     readonly animals: readonly AnimalConfig[];
 }
 
@@ -136,7 +138,9 @@ export const places: Record<PlaceId, Place> = {
                 spots: [{ x: 408, y: 207, tongue: 201, facing: "down" }, { x: 420, y: 199, tongue: 199, facing: "down" }, { x: 416, y: 203, tongue: 201, facing: "right", blocks: [0, 1] }],
                 left: 400,
                 over: 208
-            }, animals: [{ species: "cow", coat: "brown", spots: "some", spotSeed: 3 }, { species: "sheep", coat: "white" }, { species: "cow", coat: "brown", spots: "some", spotSeed: 9, stage: "calf" }, { species: "sheep", coat: "white", sheepStage: "lamb" }] }
+            }, animals: [{ species: "cow", coat: "brown", spots: "some", spotSeed: 3 }, { species: "sheep", coat: "white" }, { species: "cow", coat: "brown", spots: "some", spotSeed: 9, stage: "calf" }, { species: "sheep", coat: "white", sheepStage: "lamb" }] },
+            // The ducks: along the bottom of the town, where the grass, the path and the sand run down to the water (tiles x 0 to 19, y 14 to 17). They walk on the land and swim on the water.
+            { area: { x: 0, y: 14, width: 20, height: 4 }, water: (x, y) => queryCell(townMap, Math.floor(x / TILE_SIZE), Math.floor(y / TILE_SIZE))?.water === true, animals: [{ ...duckBreeds.pekin, spotSeed: 0 }, duckBreeds.mallardDrake, duckBreeds.mallardHen, duckBreeds.muscovy] }
         ],
         arrive: { x: 7, y: 6, facing: "down" },
         exits: [{ x: 7, y: 5, to: "restaurant" }, { x: 12, y: 12, to: "grocer" }]

@@ -802,11 +802,11 @@ test("at the restaurant's till the cashier takes an order from a menu, hands ove
     assert.equal(p.carrying(), "plate_burger");
 });
 
-test("the animals keep to their own areas: hens in the fenced run, a cow and a sheep, with a calf and a lamb, in the pen round the barn", () => {
+test("the animals keep to their own areas: hens in the fenced run, a cow and a sheep, with a calf and a lamb, in the pen round the barn, and ducks at the water", () => {
     const p = play();
     const pens = maps.places.town.pens;
     const animals = p.critters();
-    assert.deepEqual(animals.map((a) => a.config.species), ["chicken", "chicken", "chicken", "chicken", "chicken", "chicken", "chicken", "cow", "sheep", "cow", "sheep"]);
+    assert.deepEqual(animals.map((a) => a.config.species), ["chicken", "chicken", "chicken", "chicken", "chicken", "chicken", "chicken", "cow", "sheep", "cow", "sheep", "duck", "duck", "duck", "duck"]);
     // Which pen each animal belongs to, in order.
     const areaOf = [];
     pens.forEach((pen) => pen.animals.forEach(() => areaOf.push({ x: pen.area.x * 16, y: pen.area.y * 16, width: pen.area.width * 16, height: pen.area.height * 16 })));
@@ -1282,4 +1282,32 @@ test("the cow's legs change pose every two pixels she walks, so her steps keep u
     // A pose for every 2 pixels, within a pose or so.
     assert.ok(Math.abs(changes - walked / 2) <= 2, `${changes} poses for ${Math.round(walked)} pixels`);
     assert.equal(poses.size, 4, "all four poses of the step");
+});
+
+test("the ducks swim on the water and walk on the land, and go through their motions in both: floating, dabbling, shaking their tails, flapping their wings and dozing afloat, eating and scratching ashore", () => {
+    const p = play();
+    const pen = maps.places.town.pens.find((q) => q.animals.some((a) => a.species === "duck"));
+    assert.ok(pen && pen.water, "a pen of ducks with water");
+    const ducks = p.critters().filter((a) => a.config.species === "duck");
+    assert.equal(ducks.length, 4, "four ducks");
+    const area = { x: pen.area.x * 16, y: pen.area.y * 16, right: (pen.area.x + pen.area.width) * 16, bottom: (pen.area.y + pen.area.height) * 16 };
+    const water = new Set();
+    const land = new Set();
+    let swam = 0;
+    let walked = 0;
+    let flappingAfloat = 0;
+    for (let i = 0; i < 60 * 600; i += 1) {
+        p.game.advance(frame);
+        for (const d of ducks) {
+            assert.ok(d.x >= area.x - 1 && d.x + d.width <= area.right + 1 && d.y >= area.y - 1 && d.y + d.height <= area.bottom + 1, "a duck stays at the water");
+            (d.swimming ? water : land).add(d.motion);
+            if (d.swimming && d.heading) swam += 1;
+            if (!d.swimming && d.heading) walked += 1;
+            if (d.swimming && d.motion === "flap" && d.wings.phase !== "rest") flappingAfloat += 1;
+        }
+    }
+    assert.ok(swam > 100 && walked > 100, `they swim (${swam}) and walk (${walked})`);
+    for (const motion of ["float", "shake", "dabble", "flap", "sleep"]) assert.ok(water.has(motion), `afloat they ${motion}`);
+    for (const motion of ["eat", "shake", "flap", "scratch", "sleep"]) assert.ok(land.has(motion), `ashore they ${motion}`);
+    assert.ok(flappingAfloat > 20, "and flap their wings on the water");
 });
