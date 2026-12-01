@@ -1,4 +1,4 @@
-import { TILE_SIZE, animalSize, buildAnimal, animalInk, buildAnimalParts, drinkCycle, peckCycle, scratchCycle, earCycle, eatCycle, sleepCycle, tailCycle, walkCycle, type AnimalConfig, type AnimalGrass, type HeadOrientation, type Raster } from "@ragtechdev/pixel-sprites";
+import { TILE_SIZE, animalSize, buildAnimal, animalInk, buildAnimalParts, drinkCycle, peckCycle, scratchCycle, earCycle, eatCycle, sleepCycle, chickenSleepCycle, tailCycle, walkCycle, type AnimalConfig, type AnimalGrass, type HeadOrientation, type Raster } from "@ragtechdev/pixel-sprites";
 import type { Box } from "@ragtechdev/pixel-sprites";
 import type { Direction } from "@ragtechdev/pixel-engine";
 import type { Pen } from "./maps";
@@ -22,13 +22,16 @@ const grazer = (c: { config: AnimalConfig }) => c.config.species === "cow" || c.
  * What a hen does whenever she stops, one after another and round again: pecks at the ground, shakes her tail, opens her wings, flaps them and folds them, then scratches the ground with a foot. Each hen begins at a
  * different one, so they are not all doing the same thing at once. A hen the hero speaks to flaps her wings as well.
  */
-const HEN_MOTIONS = ["peck", "shake", "flap", "scratch"] as const;
+const HEN_MOTIONS = ["peck", "shake", "flap", "scratch", "sleep"] as const;
 type Motion = (typeof HEN_MOTIONS)[number] | "none";
 /** Seconds each pose of a peck lasts (a peck is raised, lowered, level) and each pose of a shake (left, level, right, level), and how long she goes on for. */
 const PECK_STEP = 0.18;
 const SHAKE_STEP = 0.07;
 const SCRATCH_STEP = 0.2;
 const SCRATCH_FOR = { min: 1.2, spread: 1 };
+/** Dozing: her eyes shut and a snot bubble grows, is held and pops, once at each side of her beak: a whole round of the cycle, and a little more. */
+const DOZE_STEP = 0.5;
+const DOZE_FOR = { min: 4, spread: 2 };
 const PECK_FOR = { min: 1.4, spread: 1.4 };
 const SHAKE_FOR = { min: 0.8, spread: 0.7 };
 /** Seconds each pose of her wings opening, flapping and folding lasts, and how long she flaps for between opening and folding them. */
@@ -348,7 +351,7 @@ export function createHerd(pen: Pen, random: () => number = Math.random): Herd {
                 c.motionClock = 0;
                 if (c.motion === "flap") startFlap(c);
                 else {
-                    const span = c.motion === "peck" ? PECK_FOR : c.motion === "scratch" ? SCRATCH_FOR : SHAKE_FOR;
+                    const span = c.motion === "peck" ? PECK_FOR : c.motion === "scratch" ? SCRATCH_FOR : c.motion === "sleep" ? DOZE_FOR : SHAKE_FOR;
                     c.timer = span.min + random() * span.spread;
                 }
             }
@@ -364,6 +367,7 @@ export function createHerd(pen: Pen, random: () => number = Math.random): Herd {
     // What a cow's face and head are doing: asleep (head down, eyes shut, a snot bubble growing and popping), drinking (head down, eyes shut, the
     // tongue lapping), or awake, where her eyes shut for a moment now and then.
     const mood = (c: Critter): Partial<AnimalConfig> => {
+        if (c.motion === "sleep") return chickenSleepCycle[Math.floor(c.motionClock / DOZE_STEP) % chickenSleepCycle.length];
         if (c.sleeping) return sleepCycle[Math.floor(c.sleepClock / SLEEP_STEP) % sleepCycle.length];
         if (c.drinking) return drinkCycle[Math.floor(c.drinkClock / DRINK_STEP) % drinkCycle.length];
         return c.blink > 0 ? { eyePose: "closed" } : {};

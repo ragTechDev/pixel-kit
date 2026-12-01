@@ -1138,14 +1138,14 @@ test("an animal drinking at the trough touches the water with her tongue and no 
     assert.ok(species.size >= 3, `drinkers seen: ${[...seen.keys()].join("; ")}`);
 });
 
-test("in the play demo each hen goes through her motions in turn: pecking at the ground, shaking her tail, then opening her wings, flapping and folding them, and so on round", () => {
+test("in the play demo each hen goes through her motions in turn: pecking at the ground, shaking her tail, then opening her wings, flapping and folding them, scratching and dozing off with a snot bubble, and so on round", () => {
     const p = play();
     p.hero.teleport(2 * 16, 12 * 16, "down");
     const hens = p.critters().filter((a) => a.config.species === "chicken");
     assert.equal(hens.length, 7, "three hens, two juveniles and two chicks");
-    const order = ["peck", "shake", "flap", "scratch"];
+    const order = ["peck", "shake", "flap", "scratch", "sleep"];
     const seen = hens.map(() => []);
-    const lengths = hens.map(() => ({ peck: [], shake: [], flap: [], scratch: [] }));
+    const lengths = hens.map(() => ({ peck: [], shake: [], flap: [], scratch: [], sleep: [] }));
     const phases = hens.map(() => new Set());
     const run = hens.map(() => ({ motion: "none", frames: 0 }));
     for (let i = 0; i < 60 * 400; i += 1) {
@@ -1175,6 +1175,8 @@ test("in the play demo each hen goes through her motions in turn: pecking at the
         for (const d of lengths[k].peck) assert.ok(d >= 1 && d <= 3.5, `a peck of ${d} seconds`);
         for (const d of lengths[k].shake) assert.ok(d >= 0.5 && d <= 2, `a shake of ${d} seconds`);
         for (const d of lengths[k].scratch) assert.ok(d >= 0.8 && d <= 3, `a scratch of ${d} seconds`);
+        // Dozing goes on for a whole round of the sleep cycle, and a little more.
+        for (const d of lengths[k].sleep) assert.ok(d >= 3.8 && d <= 6.5, `a doze of ${d} seconds`);
         for (const d of lengths[k].flap) assert.ok(d >= 1.2 && d <= 4, `a flap of ${d} seconds`);
         for (const phase of ["opening", "flapping", "finishing", "closing"]) assert.ok(phases[k].has(phase), `hen ${k}'s wings are ${phase}`);
     });
