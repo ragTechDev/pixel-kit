@@ -1912,3 +1912,14 @@ test("a juvenile chicken's wattle hangs under its beak from the side, as an adul
         assert.ok(red[0] <= beak[0] && red[0] >= beak[0] - 1, `${chickenStage}: and no further forward than it, at most a pixel back`);
     }
 });
+
+test("a duckling's feet can be seen, standing, stepping and scratching, from the side and the front", () => {
+    const legs = animalInk.legs.toLowerCase();
+    const feet = (r) => [...r.px].filter((p) => p && r.colors[p].toLowerCase() === legs).length;
+    for (const headOrientation of ["right", "front"]) {
+        for (const extra of [{}, { scratchPose: "lift" }, { scratchPose: "rake" }, { legPose: "contactLeft" }, { legPose: "contactRight" }]) {
+            const r = buildAnimal({ species: "duck", coat: "brown", duckStage: "duckling", headOrientation, ...extra });
+            assert.ok(feet(r) >= 2, `${headOrientation} ${JSON.stringify(extra)}: its feet show (${feet(r)} pixels)`);
+        }
+    }
+});

@@ -235,6 +235,9 @@ function adultHeadOffset(view: AnimalView, pose: AnimalHeadPose, t: AnimalTraits
     return { x: 0, y: pose === "raised" ? -1 : 5 };
 }
 
+/** A leg: a part that grows with the duck and is one flat colour (a chest patch, the only other, is not). */
+const isLeg = (part: AnimalPart) => part.grow === true && part.ramp.base === part.ramp.outline && part.ramp.base === part.ramp.shadow;
+
 export const duck: Species = {
     coats: ["white", "yellow", "brown", "black", "grey", "cream", "tan"],
     wingPoses: animalWingPoses,
@@ -255,7 +258,9 @@ export const duck: Species = {
     },
     duckStages,
     groups(view, pose, t) {
-        const staged = atDuckStage(groupsOf(view, pose, t), view, t.duckStage);
+        let staged = atDuckStage(groupsOf(view, pose, t), view, t.duckStage);
+        // A duckling's body comes down to its feet, so its legs are drawn over it: they are small, and drawn behind the body they would not be seen (or when one is lifted to scratch or step).
+        if (t.duckStage === "duckling") staged = staged.map((group) => (group.name === "body" ? { ...group, parts: [...group.parts.filter((part) => !isLeg(part)), ...group.parts.filter(isLeg)] } : group));
         return view === "side" && t.headPose === "lowered" && t.swimPose === "none" ? staged.map((group) => (group.name === "head" ? { ...group, parts: lowerHead(group.parts, t) } : group)) : staged;
     }
 };
