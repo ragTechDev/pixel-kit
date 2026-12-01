@@ -15,8 +15,8 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@ragtechdev/pixel-engine": "^0.2.0",
-    "@ragtechdev/pixel-sprites": "^0.14.0"
+    "@ragtechdev/pixel-engine": "^0.3.0",
+    "@ragtechdev/pixel-sprites": "^0.15.0"
   },
   "devDependencies": {
     "typescript": "^6.0.3",
