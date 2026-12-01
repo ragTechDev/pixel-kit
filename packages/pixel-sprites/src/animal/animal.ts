@@ -4,7 +4,7 @@ import { legPoses, type LegPose } from "../avatar/legPoses";
 import { headOrientations, type HeadOrientation } from "../avatar/orientation";
 import { rampSlots, shadeMask, SLOT, type Sprite } from "../core/sprite";
 import type { PixelMask } from "../core/maskUtils";
-import { animalEarPoses, animalWingPoses, animalScratchPoses, animalEatPoses, animalStages, animalFleeces, sheepStages, animalEyePoses, animalNostrils, animalSnots, animalTonguePoses, animalHeadPoses, animalTailPoses, animalViews, chickenCombs, chickenWattles, chickenTails, chickenTailPlumages, chickenChestPlumages, chickenWingPlumages, chickenHeadPlumages, chickenHacklePlumages, chickenSaddlePlumages, chickenLegShades, chickenCrests, chickenMuffs, chickenLegFeathers, chickenFluffs, chickenBeakShades, chickenFaceShades, chickenEarlobes, chickenStages, chickenCombShades, cowHorns, cowSpots, dogEars, animalSpecies, speciesTable, type AnimalEarPose, type AnimalWingPose, type AnimalScratchPose, type AnimalEatPose, type AnimalStage, type AnimalFleece, type SheepStage, type AnimalEyePose, type AnimalNostril, type AnimalSnot, type AnimalTonguePose, type AnimalHeadPose, type AnimalTailPose, type AnimalPart, type Species, type AnimalSpecies, type AnimalTraits, type AnimalView, type ChickenComb, type ChickenWattle, type ChickenTail, type ChickenTailPlumage, type ChickenChestPlumage, type ChickenWingPlumage, type ChickenHeadPlumage, type ChickenHacklePlumage, type ChickenSaddlePlumage, type ChickenLegShade, type ChickenCrest, type ChickenMuffs, type ChickenLegFeathers, type ChickenFluff, type ChickenBeakShade, type ChickenFaceShade, type ChickenEarlobe, type ChickenStage, type ChickenCombShade, type CowHorns, type CowSpots, type DogEars } from "./species";
+import { animalEarPoses, animalWingPoses, animalScratchPoses, animalSwimPoses, animalEatPoses, animalStages, animalFleeces, sheepStages, animalEyePoses, animalNostrils, animalSnots, animalTonguePoses, animalHeadPoses, animalTailPoses, animalViews, chickenCombs, chickenWattles, chickenTails, chickenTailPlumages, chickenChestPlumages, chickenWingPlumages, chickenHeadPlumages, chickenHacklePlumages, chickenSaddlePlumages, chickenLegShades, chickenCrests, chickenMuffs, chickenLegFeathers, chickenFluffs, chickenBeakShades, chickenFaceShades, chickenEarlobes, chickenStages, chickenCombShades, duckPatterns, duckCollars, cowHorns, cowSpots, dogEars, animalSpecies, speciesTable, type AnimalEarPose, type AnimalWingPose, type AnimalScratchPose, type AnimalSwimPose, type AnimalEatPose, type AnimalStage, type AnimalFleece, type SheepStage, type AnimalEyePose, type AnimalNostril, type AnimalSnot, type AnimalTonguePose, type AnimalHeadPose, type AnimalTailPose, type AnimalPart, type Species, type AnimalSpecies, type AnimalTraits, type AnimalView, type ChickenComb, type ChickenWattle, type ChickenTail, type ChickenTailPlumage, type ChickenChestPlumage, type ChickenWingPlumage, type ChickenHeadPlumage, type ChickenHacklePlumage, type ChickenSaddlePlumage, type ChickenLegShade, type ChickenCrest, type ChickenMuffs, type ChickenLegFeathers, type ChickenFluff, type ChickenBeakShade, type ChickenFaceShade, type ChickenEarlobe, type ChickenStage, type ChickenCombShade, type DuckPattern, type DuckCollar, type CowHorns, type CowSpots, type DogEars } from "./species";
 import { parseHex, type HexColor } from "../core/customColor";
 import { SPOT_SEEDS } from "./species/ruminant/spots";
 import { animalCoats, animalGrass, type AnimalCoat, type AnimalGrass } from "./palette";
@@ -104,6 +104,16 @@ export interface AnimalConfig {
     woolColor?: HexColor | "";
     /** Sheep only: a hex colour for her body: her face, ears and legs, and her skin (a paler shade of it) when she is sheared. */
     bodyColor?: HexColor | "";
+    /** Duck only: how its feathers are marked, `none`, `speckled`, `mottled` or `patched`. Where the marks fall comes from `spotSeed`, as for a cow. */
+    pattern?: DuckPattern;
+    /** Duck only: a hex colour (`#rgb` or `#rrggbb`) for its markings, in place of the dark tone of its coat. Anything that is not a hex colour is ignored. */
+    patternColor?: HexColor | "";
+    /** Duck only: a neck ring, `none` or a white `ring`. */
+    collar?: DuckCollar;
+    /** Duck only: a hex colour for its neck ring, in place of white. */
+    collarColor?: HexColor | "";
+    /** Duck only: swimming, `none`, `float`ing, `paddle`ing, dabbling (`tip`, head down and tail up, or `upend`, only its rump and tail showing). The legs and the lower body are under the surface, with ripples where it meets them. Play `swimCycle` or `dabbleCycle`. */
+    swimPose?: AnimalSwimPose;
     /** Cow and chicken: `open` eyes, or `closed` in a line. */
     eyePose?: AnimalEyePose;
     /** Cow only: the tongue `in`, or `out` under the muzzle. */
@@ -112,9 +122,9 @@ export interface AnimalConfig {
     snot?: AnimalSnot;
     /** Cow and chicken: which nostril the snot bubble is at, `left` or `right` (a chicken's two are the two sides of her beak, from the front). */
     snotNostril?: AnimalNostril;
-    /** Cow only: eating grass. `none` is not; `eatCycle` is the order to play the rest in, slowly. Eating lowers the head by itself, and puts a tuft of `grass` in the mouth. */
+    /** Cow and duck: eating grass. `none` is not; `eatCycle` is the order to play the rest in, slowly. Eating lowers the head by itself, and puts a tuft of `grass` in the mouth. */
     eatPose?: AnimalEatPose;
-    /** Cow only: the colour of the grass it eats, one of `animalGrass` (`green`, `lime`, `olive`, `hay`). Anything else is `green`. */
+    /** Cow and duck: the colour of the grass it eats, one of `animalGrass` (`green`, `lime`, `olive`, `hay`). Anything else is `green`. */
     grass?: AnimalGrass;
     /** Cow only: where it holds its ears, `level` or flicked `up` or `down` a pixel. Play `earCycle` a few times, quickly, for a wiggle. */
     earPose?: AnimalEarPose;
@@ -166,6 +176,10 @@ export const defaultAnimalConfig: Readonly<ResolvedAnimalConfig> = {
     headPose: "level",
     spots: "some",
     spotSeed: 0,
+    pattern: "none",
+    patternColor: "",
+    collar: "none",
+    collarColor: "",
     tailPose: "level",
     earPose: "level",
     eatPose: "none",
@@ -174,6 +188,7 @@ export const defaultAnimalConfig: Readonly<ResolvedAnimalConfig> = {
     fleece: "full",
     wingPose: "folded",
     scratchPose: "none",
+    swimPose: "none",
     sheepStage: "adult",
     coatColor: "",
     woolColor: "",
@@ -188,7 +203,7 @@ export const defaultAnimalConfig: Readonly<ResolvedAnimalConfig> = {
 export const animalCoatsFor = (species: AnimalSpecies): readonly AnimalCoat[] => speciesTable[species].coats;
 
 /** The choices each species has beyond its coat. */
-export const animalChoices = { chicken: ["comb", "wattle", "combShade", "combColor", "tail", "tailPlumage", "tailColor", "chestPlumage", "chestColor", "wingPlumage", "wingColor", "headPlumage", "headColor", "hacklePlumage", "hackleColor", "saddlePlumage", "saddleColor", "legShade", "legColor", "crest", "muffs", "legFeathers", "fluff", "beakShade", "beakColor", "faceShade", "faceColor", "earlobe", "earlobeColor", "chickenStage", "eyePose", "snot", "snotNostril", "wingPose", "scratchPose", "headPose", "tailPose"], cow: ["coatColor", "horns", "headPose", "spots", "spotSeed", "tailPose", "earPose", "eatPose", "grass", "eyePose", "tonguePose", "snot", "snotNostril", "stage"], dog: ["ears"], duck: [], sheep: ["sheepStage", "woolColor", "bodyColor", "fleece", "headPose", "tailPose", "earPose", "eatPose", "grass", "eyePose", "tonguePose", "snot", "snotNostril"] } as const satisfies Record<AnimalSpecies, readonly string[]>;
+export const animalChoices = { chicken: ["comb", "wattle", "combShade", "combColor", "tail", "tailPlumage", "tailColor", "chestPlumage", "chestColor", "wingPlumage", "wingColor", "headPlumage", "headColor", "hacklePlumage", "hackleColor", "saddlePlumage", "saddleColor", "legShade", "legColor", "crest", "muffs", "legFeathers", "fluff", "beakShade", "beakColor", "faceShade", "faceColor", "earlobe", "earlobeColor", "chickenStage", "eyePose", "snot", "snotNostril", "wingPose", "scratchPose", "headPose", "tailPose"], cow: ["coatColor", "horns", "headPose", "spots", "spotSeed", "tailPose", "earPose", "eatPose", "grass", "eyePose", "tonguePose", "snot", "snotNostril", "stage"], dog: ["ears"], duck: ["eatPose", "grass", "swimPose", "pattern", "patternColor", "spotSeed", "collar", "collarColor", "tailPlumage", "tailColor", "chestPlumage", "chestColor", "wingPlumage", "wingColor", "headPlumage", "headColor", "beakShade", "beakColor", "legShade", "legColor", "eyePose", "snot", "snotNostril", "wingPose", "scratchPose", "headPose", "tailPose"], sheep: ["sheepStage", "woolColor", "bodyColor", "fleece", "headPose", "tailPose", "earPose", "eatPose", "grass", "eyePose", "tonguePose", "snot", "snotNostril"] } as const satisfies Record<AnimalSpecies, readonly string[]>;
 
 const own = (table: object, value: unknown): boolean => typeof value === "string" && Object.prototype.hasOwnProperty.call(table, value);
 
@@ -240,9 +255,14 @@ export function resolveAnimalConfig(config: AnimalConfig = {}): ResolvedAnimalCo
         horns: choices.includes("horns") ? pick("horns", Object.fromEntries(cowHorns.map((c) => [c, 1]))) : defaultAnimalConfig.horns,
         spots: choices.includes("spots") ? pick("spots", Object.fromEntries(cowSpots.map((c) => [c, 1]))) : defaultAnimalConfig.spots,
         spotSeed: choices.includes("spotSeed") && Number.isInteger(config.spotSeed) && (config.spotSeed as number) >= 0 && (config.spotSeed as number) < SPOT_SEEDS ? (config.spotSeed as number) : 0,
+        pattern: choices.includes("pattern") ? pick("pattern", Object.fromEntries(duckPatterns.map((c) => [c, 1]))) : defaultAnimalConfig.pattern,
+        patternColor: choices.includes("patternColor") ? (parseHex(config.patternColor) ?? "") : "",
+        collar: choices.includes("collar") ? pick("collar", Object.fromEntries(duckCollars.map((c) => [c, 1]))) : defaultAnimalConfig.collar,
+        collarColor: choices.includes("collarColor") ? (parseHex(config.collarColor) ?? "") : "",
         stage: choices.includes("stage") ? pick("stage", Object.fromEntries(animalStages.map((c) => [c, 1]))) : defaultAnimalConfig.stage,
         sheepStage: choices.includes("sheepStage") ? pick("sheepStage", Object.fromEntries(sheepStages.map((c) => [c, 1]))) : defaultAnimalConfig.sheepStage,
         scratchPose: choices.includes("scratchPose") ? pick("scratchPose", Object.fromEntries(animalScratchPoses.map((c) => [c, 1]))) : defaultAnimalConfig.scratchPose,
+        swimPose: choices.includes("swimPose") ? pick("swimPose", Object.fromEntries(animalSwimPoses.map((c) => [c, 1]))) : defaultAnimalConfig.swimPose,
         wingPose: choices.includes("wingPose") ? pick("wingPose", Object.fromEntries(animalWingPoses.map((c) => [c, 1]))) : defaultAnimalConfig.wingPose,
         fleece: choices.includes("fleece") ? pick("fleece", Object.fromEntries(animalFleeces.map((c) => [c, 1]))) : defaultAnimalConfig.fleece,
         // A custom colour is only taken from a validated hex colour, and only by the species that have it.
@@ -282,12 +302,19 @@ function flatSprite(mask: PixelMask): Sprite {
 }
 
 /** A part as a layer, moved by `dx` and `dy` (where its group is). */
-function layerOf(part: AnimalPart, dx: number, dy: number): Layer {
+function layerOf(part: AnimalPart, dx: number, dy: number, shiftY = dy): Layer {
+    const [x, y] = [part.x + dx, part.y + dy];
+    const cut = (sprite: Sprite): Sprite => {
+        if (part.clip === undefined) return sprite;
+        // What is under the water is not drawn: the rows of the sprite from the surface down are cut off, whatever the group has been moved by.
+        const rows = Math.max(0, Math.min(sprite.height, part.clip + shiftY - (y + sprite.originY)));
+        return rows === sprite.height ? sprite : { ...sprite, height: rows, px: sprite.px.slice(0, rows * sprite.width) };
+    };
     if (part.tone) {
         const colour = part.ramp[part.tone];
-        return { sprite: flatSprite(part.mask), slots: ["", colour, colour, colour, colour], x: part.x + dx, y: part.y + dy };
+        return { sprite: cut(flatSprite(part.mask)), slots: ["", colour, colour, colour, colour], x, y };
     }
-    return { sprite: shadedSprite(part.mask), slots: rampSlots(part.ramp), x: part.x + dx, y: part.y + dy };
+    return { sprite: cut(shadedSprite(part.mask)), slots: rampSlots(part.ramp), x, y };
 }
 
 function flipped(raster: Raster): Raster {
@@ -360,12 +387,12 @@ function canvasOf(species: AnimalSpecies): Canvas {
                         // A chicken shakes her tail as well as moving her wings and her head: her tail poses go with her wing poses, one for one, so each is on the canvas.
                         const tailPose = animalTailPoses[wi % animalTailPoses.length];
                         const scratchPose = animalScratchPoses[wi % animalScratchPoses.length];
-                        const traits: AnimalTraits = { coat, comb, wattle, combShade: "bright", combColor: "", tail, tailPlumage: "coat", tailColor: "", chestPlumage: "coat", chestColor: "", wingPlumage: "coat", wingColor: "", headPlumage: "coat", headColor: "", hacklePlumage: "coat", hackleColor: "", saddlePlumage: "coat", saddleColor: "", legShade: "yellow", legColor: "", crest: "none", muffs: "none", legFeathers: "none", fluff: "smooth", beakShade: "orange", beakColor: "", faceShade: "none", faceColor: "", earlobe: "none", earlobeColor: "", chickenStage, ears, horns, spots: "many", spotSeed: 0, tailPose, earPose: "level", eatPose, grass: "green", stage, fleece, sheepStage, wingPose, scratchPose, coatColor: "", woolColor: "", bodyColor: "", ...face };
+                        const traits: AnimalTraits = { coat, comb, wattle, combShade: "bright", combColor: "", tail, tailPlumage: "coat", tailColor: "", chestPlumage: "coat", chestColor: "", wingPlumage: "coat", wingColor: "", headPlumage: "coat", headColor: "", hacklePlumage: "coat", hackleColor: "", saddlePlumage: "coat", saddleColor: "", legShade: "yellow", legColor: "", crest: "none", muffs: "none", legFeathers: "none", fluff: "smooth", beakShade: "orange", beakColor: "", faceShade: "none", faceColor: "", earlobe: "none", earlobeColor: "", chickenStage, ears, horns, spots: "many", spotSeed: 0, pattern: "none", patternColor: "", collar: "none", collarColor: "", tailPose, earPose: "level", eatPose, grass: "green", stage, fleece, sheepStage, wingPose, scratchPose, swimPose: def.swimPoses ? animalSwimPoses[wi % animalSwimPoses.length] : "none", coatColor: "", woolColor: "", bodyColor: "", ...face };
                         for (const view of animalViews) {
                             for (const legPose of Object.keys(legPoses) as LegPose[]) {
                                 for (const headPose of headPoses) {
                                     // A chicken sleeps with her head level: the bubble at her beak is not drawn with her head down at the ground, and the canvas has no room for that.
-                                    if (species === "chicken" && face.snot !== "none" && headPose !== "level") continue;
+                                    if ((species === "chicken" || species === "duck") && face.snot !== "none" && headPose !== "level") continue;
                                     for (const group of def.groups(view, legPose, traits)) {
                                         const move = group.name === "head" ? headMove(def, view, headPose, eatPose, traits) : { x: 0, y: 0 };
                                         for (const part of group.parts) {
@@ -394,13 +421,13 @@ const builtGroups = new Map<string, { body: Raster; head: Raster }>();
 /** The layers of an animal group by group, in the order the species draws them (back to front), each placed on the species' canvas, the head moved by its pose. */
 function groupLayers(resolved: ResolvedAnimalConfig): { groups: { name: "body" | "head"; layers: Layer[] }[]; canvas: Canvas } {
     const def = speciesTable[resolved.species];
-    const traits: AnimalTraits = { coat: resolved.coat, comb: resolved.comb, wattle: resolved.wattle, combShade: resolved.combShade, combColor: resolved.combColor, tail: resolved.tail, tailPlumage: resolved.tailPlumage, tailColor: resolved.tailColor, chestPlumage: resolved.chestPlumage, chestColor: resolved.chestColor, wingPlumage: resolved.wingPlumage, wingColor: resolved.wingColor, headPlumage: resolved.headPlumage, headColor: resolved.headColor, hacklePlumage: resolved.hacklePlumage, hackleColor: resolved.hackleColor, saddlePlumage: resolved.saddlePlumage, saddleColor: resolved.saddleColor, legShade: resolved.legShade, legColor: resolved.legColor, crest: resolved.crest, muffs: resolved.muffs, legFeathers: resolved.legFeathers, fluff: resolved.fluff, beakShade: resolved.beakShade, beakColor: resolved.beakColor, faceShade: resolved.faceShade, faceColor: resolved.faceColor, earlobe: resolved.earlobe, earlobeColor: resolved.earlobeColor, chickenStage: resolved.chickenStage, ears: resolved.ears, horns: resolved.horns, spots: resolved.spots, spotSeed: resolved.spotSeed, tailPose: resolved.tailPose, earPose: resolved.earPose, eatPose: resolved.eatPose, grass: resolved.grass, eyePose: resolved.eyePose, tonguePose: resolved.tonguePose, snot: resolved.snot, snotNostril: resolved.snotNostril, stage: resolved.stage, fleece: resolved.fleece, sheepStage: resolved.sheepStage, wingPose: resolved.wingPose, scratchPose: resolved.scratchPose, coatColor: resolved.coatColor, woolColor: resolved.woolColor, bodyColor: resolved.bodyColor };
+    const traits: AnimalTraits = { coat: resolved.coat, comb: resolved.comb, wattle: resolved.wattle, combShade: resolved.combShade, combColor: resolved.combColor, tail: resolved.tail, tailPlumage: resolved.tailPlumage, tailColor: resolved.tailColor, chestPlumage: resolved.chestPlumage, chestColor: resolved.chestColor, wingPlumage: resolved.wingPlumage, wingColor: resolved.wingColor, headPlumage: resolved.headPlumage, headColor: resolved.headColor, hacklePlumage: resolved.hacklePlumage, hackleColor: resolved.hackleColor, saddlePlumage: resolved.saddlePlumage, saddleColor: resolved.saddleColor, legShade: resolved.legShade, legColor: resolved.legColor, crest: resolved.crest, muffs: resolved.muffs, legFeathers: resolved.legFeathers, fluff: resolved.fluff, beakShade: resolved.beakShade, beakColor: resolved.beakColor, faceShade: resolved.faceShade, faceColor: resolved.faceColor, earlobe: resolved.earlobe, earlobeColor: resolved.earlobeColor, chickenStage: resolved.chickenStage, ears: resolved.ears, horns: resolved.horns, spots: resolved.spots, spotSeed: resolved.spotSeed, pattern: resolved.pattern, patternColor: resolved.patternColor, collar: resolved.collar, collarColor: resolved.collarColor, tailPose: resolved.tailPose, earPose: resolved.earPose, eatPose: resolved.eatPose, grass: resolved.grass, eyePose: resolved.eyePose, tonguePose: resolved.tonguePose, snot: resolved.snot, snotNostril: resolved.snotNostril, stage: resolved.stage, fleece: resolved.fleece, sheepStage: resolved.sheepStage, wingPose: resolved.wingPose, scratchPose: resolved.scratchPose, swimPose: resolved.swimPose, coatColor: resolved.coatColor, woolColor: resolved.woolColor, bodyColor: resolved.bodyColor };
     const view = viewOf[resolved.headOrientation];
     const canvas = canvasOf(resolved.species);
     // Each group is placed on its own: the head is moved by the head pose, relative to the body, which stays where it is.
     const groups = def.groups(view, resolved.legPose, traits).map((group) => {
         const move = group.name === "head" ? headMove(def, view, resolved.headPose, resolved.eatPose, traits) : { x: 0, y: 0 };
-        return { name: group.name, layers: group.parts.map((part) => layerOf(part, canvas.shift.x + move.x, canvas.shift.y + move.y)) };
+        return { name: group.name, layers: group.parts.map((part) => layerOf(part, canvas.shift.x + move.x, canvas.shift.y + move.y, canvas.shift.y)) };
     });
     return { groups, canvas };
 }

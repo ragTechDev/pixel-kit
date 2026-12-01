@@ -10,6 +10,19 @@ To draft the next entry from the commit history, run `pnpm changelog pixel-sprit
 
 <!-- next-release -->
 
+### Changed
+
+- **The duck is drawn in the chicken's way**, with a rounder body, a lower head and a flat bill (wide from the front, long from the side), in a body and a head. Its picture is wider, as its bill and its head dipping forward need room (`animalSize("duck")`).
+
+### Added
+
+- **A duck moves like a chicken**: `wingPose`, `scratchPose`, `headPose` (a dip), `tailPose`, `eyePose`, `snot` and `snotNostril` now apply to a `duck` as well as a `chicken`, and are in `animalChoices.duck`. A duck has no comb, wattle, crest or sickle tail, and no growth stages yet.
+- **Duck colours**: a duck's head, chest, wings and tail can each be a colour of feathers (`headPlumage`, `chestPlumage`, `wingPlumage`, `tailPlumage`) or a custom hex colour (`headColor`, `chestColor`, `wingColor`, `tailColor`), and its bill and legs a shade or a hex colour (`beakShade`, `beakColor`, `legShade`, `legColor`), as for a chicken. The duck coats are now `white`, `yellow`, `brown`, `black`, `grey`, `cream` and `tan`.
+- **Duck markings and ring**: `pattern` (`duckPatterns`: `none`, `speckled`, `mottled`, `patched`) marks a duck's body, in the dark tone of its coat or a hex `patternColor`, and `spotSeed` says where, as for a cow. `collar` (`duckCollars`: `none`, `ring`) puts a white neck ring on it, or one of a hex `collarColor`.
+- **A duck eats grass**: `eatPose` (`eatCycle`) and `grass` now apply to a `duck` as well as a cow and a sheep. It lowers its head and has a tuft of grass in its bill, longer as it bites and shorter as it chews, with its head bobbing a pixel.
+- **A duck swims**: `swimPose` (`animalSwimPoses`: `none`, `float`, `paddle`, `tip`, `upend`), with `swimCycle` (float, paddle) and `dabbleCycle` (afloat, tip, upend, upend, tip, afloat) to play. Afloat, the legs and the lower body are under the surface and not drawn, and a pale foam shows where it meets them, so it reads on any water. A `tip`ping duck puts its head down into the water with its tail coming up, and an `upend`ed one has its head under and only its rump and tail showing. The picture is wider (`animalSize("duck")`) for the head going forward.
+- **`duckBreeds`**: ready-made ducks (`pekin`, `mallardDrake`, `mallardHen`, `muscovy`, `cayuga`, `khakiCampbell`) to spread into a config, as `chickenBreeds` does.
+
 ### Added
 
 - **A chicken can sleep with a snot bubble.** Chickens now take `eyePose` (`closed` makes her eyes short lines on the row of her beak), `snot` (`none`, `small`, `large`: a blue dot, then a ring) and `snotNostril` (`left` or `right`, the two sides of her beak from the front), as a cow does, at every stage. A new `chickenSleepCycle` plays it: her head level and eyes closed, a bubble that grows, is held and pops, once at each side. Her bubble is small: a single blue dot, then the smallest ring.

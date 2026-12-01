@@ -2,7 +2,7 @@ import type { AnimalConfig } from "./animal";
 import type { AnimalNostril, AnimalSnot } from "./species";
 
 /** A frame of a cycle: the choices it sets on a cow. Spread one into a config (`{ ...cow, ...frame }`) to draw it, and play a cycle's frames in a loop. */
-export type AnimalFrame = Pick<AnimalConfig, "headPose" | "eyePose" | "tonguePose" | "snot" | "snotNostril">;
+export type AnimalFrame = Pick<AnimalConfig, "headPose" | "swimPose" | "eyePose" | "tonguePose" | "snot" | "snotNostril">;
 
 /**
  * A blink: the eyes open, then closed. A blink is quick and far apart, so hold the first frame for a few seconds and the second for a tenth of a

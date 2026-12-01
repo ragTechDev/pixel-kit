@@ -74,6 +74,13 @@ export type DogEars = (typeof dogEars)[number];
 export const cowHorns = ["horns", "none"] as const;
 export type CowHorns = (typeof cowHorns)[number];
 /** How spotted a cow is: plain, a spot or two, or many spots with speckles. Where they fall comes from the cow's `spotSeed`. */
+/** How a duck's feathers are marked: plain, with `speckled` single flecks, `mottled` (blotches and flecks) or `patched` (a few big patches, as a pied duck has). Where they fall comes from `spotSeed`. */
+export const duckPatterns = ["none", "speckled", "mottled", "patched"] as const;
+export type DuckPattern = (typeof duckPatterns)[number];
+/** A duck's neck ring: `none`, or a white `ring` round the neck, as a drake mallard has. */
+export const duckCollars = ["none", "ring"] as const;
+export type DuckCollar = (typeof duckCollars)[number];
+
 export const cowSpots = ["none", "some", "many"] as const;
 export type CowSpots = (typeof cowSpots)[number];
 
@@ -112,6 +119,17 @@ export const animalScratchPoses = ["none", "lift", "rake"] as const;
 export type AnimalScratchPose = (typeof animalScratchPoses)[number];
 /** The poses of a scratch in order: the foot lifted, then raked back. Play them in a loop. */
 export const scratchCycle = ["lift", "rake"] as const satisfies readonly AnimalScratchPose[];
+
+/**
+ * What a duck is doing on the water: `none` (standing, or walking by its `legPose`), `float`ing with its legs and the lower part of its body under the surface, `paddle`ing (the same, with the ripples
+ * the other way round), or dabbling: `tip`ping, its head down into the water and its tail coming up, and then `upend`ed, its head under and only its rump and tail showing. Play `swimCycle` or `dabbleCycle`, about a third of a second a pose.
+ */
+export const animalSwimPoses = ["none", "float", "paddle", "tip", "upend"] as const;
+export type AnimalSwimPose = (typeof animalSwimPoses)[number];
+/** The poses of a swim in order: floating, then paddling. Play them in a loop. */
+export const swimCycle = ["float", "paddle"] as const satisfies readonly AnimalSwimPose[];
+/** The poses of a dabble in order: afloat, tipping, upended for a moment, tipping back, and afloat again. Play them in a loop. */
+export const dabbleCycle = ["float", "tip", "upend", "upend", "tip", "float"] as const satisfies readonly AnimalSwimPose[];
 
 /**
  * Where a cow holds its ears: level, or flicked up or down a pixel. Play `earCycle` a few times, quickly, and the ears wiggle.
@@ -221,11 +239,18 @@ export interface AnimalTraits {
     ears: DogEars;
     horns: CowHorns;
     spots: CowSpots;
+    pattern: DuckPattern;
+    /** A validated hex colour for a duck's markings, or "" for the dark outline tone of its coat. */
+    patternColor: string;
+    collar: DuckCollar;
+    /** A validated hex colour for a duck's neck ring, or "" for white. */
+    collarColor: string;
     tailPose: AnimalTailPose;
     stage: AnimalStage;
     fleece: AnimalFleece;
     wingPose: AnimalWingPose;
     scratchPose: AnimalScratchPose;
+    swimPose: AnimalSwimPose;
     sheepStage: SheepStage;
     /** A validated hex colour for the cow's coat, or "" for the coat's own fixed colour. */
     coatColor: string;
@@ -260,6 +285,8 @@ export interface AnimalPart {
     readonly mirrored?: true;
     /** For a small flat mark that is part of a shape and has to grow with it (a patch of another colour on a body, a leg): a growth stage scales it. Small marks that do not have it (an eye, a nostril) keep their size. */
     readonly grow?: true;
+    /** For a part that is partly under water: the row of the picture (before the group is moved) from which it is cut off, so that what is below the surface is not drawn and nothing is outlined along the cut. */
+    readonly clip?: number;
 }
 
 /**
@@ -287,6 +314,8 @@ export interface Species {
     readonly fleeces?: readonly AnimalFleece[];
     /** The positions of its wings, if it can move them. */
     readonly wingPoses?: readonly AnimalWingPose[];
+    /** The poses it can swim in, if it can swim. */
+    readonly swimPoses?: readonly AnimalSwimPose[];
     /** The heights of its comb and the lengths of its wattle, if it has them. */
     readonly combs?: readonly ChickenComb[];
     readonly wattles?: readonly ChickenWattle[];

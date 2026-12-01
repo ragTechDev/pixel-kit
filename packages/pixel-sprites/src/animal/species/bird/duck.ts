@@ -1,50 +1,207 @@
-import { animalCoats, type AnimalCoat } from "../../palette";
-import { duckBackTailMask } from "../../masks/bird/duck/backTail.mask";
+import { mirrorMask } from "../../../core/maskUtils";
+import { rampFromHex, type HexColor } from "../../../core/customColor";
+import { animalCoats, animalGrass, chickenBeakColours, chickenLegColours, type AnimalCoat } from "../../palette";
+import { birdFrontChestMask } from "../../masks/bird/frontChest.mask";
+import { birdSideChestMask } from "../../masks/bird/sideChest.mask";
+import { duckFrontCollarMask } from "../../masks/bird/duck/frontCollar.mask";
+import { ruminantGrassMidMask } from "../../masks/ruminant/grassMid.mask";
+import { ruminantGrassShortMask } from "../../masks/ruminant/grassShort.mask";
+import { duckSideTailUpMask } from "../../masks/bird/duck/sideTailUp.mask";
+import { duckSideUpendMask } from "../../masks/bird/duck/sideUpend.mask";
+import { duckSideUpendTailMask } from "../../masks/bird/duck/sideUpendTail.mask";
+import { duckSideCollarMask } from "../../masks/bird/duck/sideCollar.mask";
+import { patternOn } from "./pattern";
+import { birdBackTailMask } from "../../masks/bird/backTail.mask";
 import { duckFrontBillMask } from "../../masks/bird/duck/frontBill.mask";
 import { duckFrontBodyMask } from "../../masks/bird/duck/frontBody.mask";
 import { duckFrontHeadMask } from "../../masks/bird/duck/frontHead.mask";
-import { duckFrontLegMask } from "../../masks/bird/duck/frontLeg.mask";
+import { birdFrontWingMask } from "../../masks/bird/frontWing.mask";
+import { birdFrontLegMask } from "../../masks/bird/frontLeg.mask";
 import { duckSideBillMask } from "../../masks/bird/duck/sideBill.mask";
 import { duckSideBodyMask } from "../../masks/bird/duck/sideBody.mask";
 import { duckSideHeadMask } from "../../masks/bird/duck/sideHead.mask";
 import { duckSideLegMask } from "../../masks/bird/duck/sideLeg.mask";
 import { duckSideTailMask } from "../../masks/bird/duck/sideTail.mask";
 import { duckSideWingMask } from "../../masks/bird/duck/sideWing.mask";
-import { BEAK, EYE, LEGS, dot, flat, shaded, standOn } from "../helpers";
-import type { Simple } from "../types";
+import { birdWingDownMask } from "../../masks/bird/wingDown.mask";
+import { birdWingHangMask } from "../../masks/bird/wingHang.mask";
+import { birdWingOutMask } from "../../masks/bird/wingOut.mask";
+import { birdWingUpMask } from "../../masks/bird/wingUp.mask";
+import { bend, chestRamp, eyesOf, flat, flatColour, own, partRamp, shaded, standOn, tailRamp } from "../helpers";
+import type { Ramp } from "../../../core/sprite";
+import type { LegPose } from "../../../avatar/legPoses";
+import { animalSwimPoses, animalWingPoses, type AnimalEatPose, type AnimalGroup, type AnimalPart, type AnimalHeadPose, type AnimalTraits, type AnimalView, type Species } from "../types";
 
-// The heights things stand at, in the duck's own pixels (0 is the top of the picture). The legs start below the body in every view, and the feet
-// end on one line.
-const LEGS_Y = 9;
-const SIDE_BODY_Y = 4;
+// The heights things stand at, in the duck's own pixels (0 is the top of the picture). A duck sits lower than a chicken, with a shorter neck and shorter legs: the feet
+// end on one line (row 11) in every view, so each view's legs start where its body ends.
+const SIDE_LEGS_Y = 10;
+const FRONT_LEGS_Y = 10;
+const SIDE_BODY_Y = 5;
 const FRONT_BODY_Y = 5;
-const SIDE_HEAD_Y = 2;
-const FRONT_HEAD_Y = 1;
-const SIDE_EYE_Y = 3;
-const FRONT_EYES_Y = 2;
-/** The bill is at the same height in the side and the front view. */
-const BILL_Y = 3;
-const SIDE_TAIL_Y = 3;
-const BACK_TAIL_Y = 4;
-const SIDE_WING_Y = 5;
+/** The top of the head, in the front and the side view. */
+const HEAD_Y = 2;
+/** The eyes are one height in every view, and the flat bill is one row under them. */
+const EYES_Y = HEAD_Y + 1;
+const BILL_Y = EYES_Y + 1;
+const SIDE_TAIL_Y = 4;
+const BACK_TAIL_Y = 6;
+const SIDE_WING_Y = 6;
+const FRONT_WING_Y = 7;
+/** The chest is a patch on the front of the body: from the side the end of it nearest the head, from the front the middle. */
+const SIDE_CHEST_X = 6;
+const SIDE_CHEST_Y = SIDE_BODY_Y + 1;
+const FRONT_CHEST_X = 4;
+const FRONT_CHEST_Y = FRONT_BODY_Y + 2;
+/** The neck ring is on the lowest row of the head, where it joins the body. */
+const COLLAR_Y = HEAD_Y + 3;
+const SIDE_COLLAR_X = 6;
+/** Eating: a tuft of grass hangs from the bill, a mid one when it bites and a short one as it chews, which moves a pixel to one side and the other. It is at the tip of the bill from the side and in the middle of it from the front. */
+const GRASS_Y = BILL_Y + 1;
+const SIDE_GRASS_X = 11;
+const FRONT_GRASS_X = 4;
+/**
+ * Swimming: the surface of the water is a row of the picture, and everything from it down (the legs, the lower body) is under it and not drawn. Foam is drawn on the surface in two phases, one for floating and the other for paddling, and
+ * is a pale ring that shows on any water. A tipping duck puts its head down into the water, and its tail comes up; an upended one is head first under the water, and only its rump and tail show.
+ */
+const WATER_Y = 8;
+const foam = own("#E6F4F9");
+const FOAM = {
+    float: ["011101101110", "000010000100"],
+    paddle: ["110110111011", "001000010000"]
+} as const;
+const FRONT_COLLAR_X = 4;
 
-export const duck: Simple = {
-    coats: ["white", "yellow", "brown", "black"],
-    parts(view, pose, t) {
-        const coat = animalCoats[t.coat as AnimalCoat];
-        if (view === "side") {
-            return [
-                ...standOn(duckSideLegMask, [{ x: 4 }, { x: 6 }], LEGS_Y, LEGS, "base", view, pose, { left: [0], right: [1] }),
-                shaded(duckSideTailMask, 0, SIDE_TAIL_Y, coat),
-                shaded(duckSideBodyMask, 1, SIDE_BODY_Y, coat),
-                flat(duckSideWingMask, 3, SIDE_WING_Y, coat, "shadow"),
-                shaded(duckSideHeadMask, 7, SIDE_HEAD_Y, coat),
-                flat(duckSideBillMask, 10, BILL_Y, BEAK, "base"),
-                flat(dot, 8, SIDE_EYE_Y, EYE, "base")
-            ];
-        }
-        const common = [...standOn(duckFrontLegMask, [{ x: 3 }, { x: 7, mirror: true }], LEGS_Y, LEGS, "base", view, pose, { left: [0], right: [1] }), shaded(duckFrontBodyMask, 2, FRONT_BODY_Y, coat)];
-        if (view === "back") return [...common, shaded(duckBackTailMask, 4, BACK_TAIL_Y, coat), shaded(duckFrontHeadMask, 3, FRONT_HEAD_Y, coat)];
-        return [...common, shaded(duckFrontHeadMask, 3, FRONT_HEAD_Y, coat), flat(duckFrontBillMask, 4, BILL_Y, BEAK, "base"), flat(dot, 4, FRONT_EYES_Y, EYE, "base"), flat(dot, 7, FRONT_EYES_Y, EYE, "base")];
+/** The tail is shaken a pixel from behind; from the side it is bent about its root, as a chicken's is. */
+const SHAKE = 1;
+const SIDE_LEAN = 2;
+/** How far a scratching foot is lifted off the ground, from the side and from the front. */
+const SCRATCH_LIFT_SIDE = 2;
+const SCRATCH_LIFT_FRONT = 1;
+// A wing that is not folded is the chicken's, turned about the shoulder: the row where it joins the body, and the end of the mask nearest the body.
+const WING_ROOT_Y = 6;
+const wingAt = {
+    hang: { mask: birdWingHangMask, y: WING_ROOT_Y },
+    up: { mask: birdWingUpMask, y: WING_ROOT_Y - 3 },
+    out: { mask: birdWingOutMask, y: WING_ROOT_Y },
+    down: { mask: birdWingDownMask, y: WING_ROOT_Y }
+} as const;
+const FRONT_WING_ROOT_X = 1;
+const SIDE_WING_ROOT_X = 4;
+
+/** Its legs: standing, or walking by `pose`; or, scratching, standing on one leg while the other is lifted and then raked back along the ground, as a chicken's are. */
+function legsOf(view: AnimalView, pose: LegPose, LEGS: Ramp, t: AnimalTraits) {
+    const side = view === "side";
+    if (t.scratchPose === "none") {
+        return side
+            ? standOn(duckSideLegMask, [{ x: 4 }, { x: 6 }], SIDE_LEGS_Y, LEGS, "base", view, pose, { left: [0], right: [1] })
+            : standOn(birdFrontLegMask, [{ x: 3 }, { x: 7, mirror: true }], FRONT_LEGS_Y, LEGS, "base", view, pose, { left: [0], right: [1] });
     }
+    const lifted = t.scratchPose === "lift";
+    const still = { left: [], right: [] };
+    if (side) {
+        const standing = standOn(duckSideLegMask, [{ x: 4 }], SIDE_LEGS_Y, LEGS, "base", view, "neutral", still);
+        const scratching = lifted ? flat(duckSideLegMask, 7, SIDE_LEGS_Y - SCRATCH_LIFT_SIDE, LEGS, "base") : flat(mirrorMask(duckSideLegMask), 5, SIDE_LEGS_Y, LEGS, "base");
+        return [...standing, scratching];
+    }
+    const standing = standOn(birdFrontLegMask, [{ x: 7, mirror: true }], FRONT_LEGS_Y, LEGS, "base", view, "neutral", still);
+    const scratching = lifted ? flat(birdFrontLegMask, 2, FRONT_LEGS_Y - SCRATCH_LIFT_FRONT, LEGS, "base") : flat(birdFrontLegMask, 4, FRONT_LEGS_Y, LEGS, "base");
+    return [scratching, ...standing];
+}
+
+/**
+ * A duck is drawn in the chicken's way, in a body and a head that moves on its own, and does what a chicken does: it folds, opens and flaps its wings, shakes its tail, scratches, dips its head, and sleeps with its eyes closed and
+ * a bubble at its bill. It has no comb, wattle, crest or sickle tail, and a flat bill, wide from the front and long from the side, where a chicken has a small beak.
+ */
+function groupsOf(view: AnimalView, pose: LegPose, t: AnimalTraits): readonly AnimalGroup[] {
+    const groups = standing(view, pose, t);
+    if (t.swimPose === "none") return groups;
+    // Afloat, what is under the surface is cut off (the head too, when it tips) and the foam is drawn over the cut.
+    return groups.map((group) => ({
+        ...group,
+        parts: [...group.parts.map((part): AnimalPart => (group.name === "body" || t.swimPose === "tip" ? { ...part, clip: WATER_Y } : part)), ...(group.name === "body" ? [flat(FOAM[t.swimPose === "float" ? "float" : "paddle"], 0, WATER_Y, foam, "base")] : [])]
+    }));
+}
+
+function standing(view: AnimalView, pose: LegPose, t: AnimalTraits): readonly AnimalGroup[] {
+    const coat = animalCoats[t.coat as AnimalCoat];
+    // Each part is its coat's colour, a colour of feathers (a mallard's green head) or a custom hex colour; the chest is only drawn when it is another colour. The bill and the legs are one flat colour each.
+    const headColours = partRamp(t.headColor, t.headPlumage, coat);
+    const wingColours = partRamp(t.wingColor, t.wingPlumage, coat);
+    const tailColours = tailRamp(t, coat);
+    const chest = chestRamp(t);
+    const legColours = flatColour(t.legColor, chickenLegColours[t.legShade])!;
+    const BEAK = flatColour(t.beakColor, chickenBeakColours[t.beakShade])!;
+    const markColours = t.patternColor ? own(rampFromHex(t.patternColor as HexColor).base) : own(coat.outline);
+    const ringColours = t.collarColor ? own(rampFromHex(t.collarColor as HexColor).base) : own(animalCoats.white.base);
+    const marks = (shape: readonly string[], x: number, y: number, salt: number) => {
+        const mask = patternOn(shape, t.pattern, t.spotSeed, salt);
+        return mask ? [flat(mask, x, y, markColours, "base")] : [];
+    };
+    const chew = t.eatPose === "chew" ? 1 : t.eatPose === "chew2" ? -1 : 0;
+    const tuft = (x: number, wide: boolean): AnimalPart[] => (t.eatPose === "none" ? [] : [flat(t.eatPose === "reach" ? ruminantGrassMidMask : ruminantGrassShortMask, x + chew + (t.eatPose !== "reach" && wide ? 1 : 0), GRASS_Y, own(animalGrass[t.grass]), "base")]);
+    const shake = t.tailPose === "left" ? -SHAKE : t.tailPose === "right" ? SHAKE : 0;
+    const wing = wingAt[t.wingPose as keyof typeof wingAt];
+    const swimming = t.swimPose !== "none";
+    const dabbling = t.swimPose === "tip";
+    // Upended, its head is under the water and what shows is its rump with its tail straight up, seen from the side and from behind; from the front, only the tail over its back.
+    if (t.swimPose === "upend") {
+        if (view === "side") return [{ name: "body", parts: [shaded(duckSideUpendTailMask, 3, 1, tailColours), shaded(duckSideUpendMask, 2, 4, coat), ...marks(duckSideUpendMask, 2, 4, 4)] }, { name: "head", parts: [] }];
+        if (view === "back") return [{ name: "head", parts: [] }, { name: "body", parts: [shaded(duckFrontBodyMask, 2, FRONT_BODY_Y - 1, coat), ...marks(duckFrontBodyMask, 2, FRONT_BODY_Y - 1, 3), shaded(birdBackTailMask, 4, 1, tailColours)] }];
+        return [{ name: "body", parts: [shaded(birdBackTailMask, 4, 2, tailColours), shaded(duckFrontBodyMask, 2, FRONT_BODY_Y, coat), ...marks(duckFrontBodyMask, 2, FRONT_BODY_Y, 2)] }, { name: "head", parts: [] }];
+    }
+    if (view === "side") {
+        const swung = bend(duckSideTailMask, shake * SIDE_LEAN);
+        return [
+            {
+                name: "body",
+                parts: [
+                    ...(swimming ? [] : legsOf(view, pose, legColours, t)),
+                    dabbling ? shaded(duckSideTailUpMask, 0, SIDE_TAIL_Y - 2, tailColours) : shaded(swung.mask, swung.left, SIDE_TAIL_Y, tailColours),
+                    shaded(duckSideBodyMask, 1, SIDE_BODY_Y, coat),
+                    ...marks(duckSideBodyMask, 1, SIDE_BODY_Y, 1),
+                    ...(chest ? [flat(birdSideChestMask, SIDE_CHEST_X, SIDE_CHEST_Y, chest, "base")] : []),
+                    // Folded, the wing is a mark of a darker tone on the body; spread or raised it is a shape of its own over the body.
+                    t.wingPose === "folded" ? flat(duckSideWingMask, 2, SIDE_WING_Y, wingColours, "shadow") : shaded(wing.mask, SIDE_WING_ROOT_X + 1 - wing.mask[0].length, wing.y, wingColours)
+                ]
+            },
+            {
+                name: "head",
+                parts: [shaded(duckSideHeadMask, 6, HEAD_Y, headColours), ...(t.collar === "ring" ? [flat(duckSideCollarMask, SIDE_COLLAR_X, COLLAR_Y, ringColours, "base")] : []), flat(duckSideBillMask, 10, BILL_Y, BEAK, "base"), ...tuft(SIDE_GRASS_X, false), ...eyesOf(t, "side", { open: [[8, EYES_Y]], closed: [[7, EYES_Y]], beak: [12, BILL_Y] })]
+            }
+        ];
+    }
+    const legs = swimming ? [] : legsOf(view, pose, legColours, t);
+    // Spread or raised, a wing on each side is drawn behind the body, which covers where it joins; the right one is the left one turned round.
+    const wings = t.wingPose === "folded" ? [] : [shaded(wing.mask, FRONT_WING_ROOT_X + 1 - wing.mask[0].length, wing.y, wingColours), { ...shaded(mirrorMask(wing.mask), 2 + 8, wing.y, wingColours), mirrored: true as const }];
+    const body = shaded(duckFrontBodyMask, 2, FRONT_BODY_Y, coat);
+    const head = shaded(duckFrontHeadMask, 3, HEAD_Y, headColours);
+    const ring = t.collar === "ring" ? [flat(duckFrontCollarMask, FRONT_COLLAR_X, COLLAR_Y, ringColours, "base")] : [];
+    // From behind her head is further away than her body, which is over it, and so is her tail.
+    if (view === "back") {
+        const tail = { ...shaded(birdBackTailMask, 4 + shake, BACK_TAIL_Y - (dabbling ? 2 : 0), tailColours), ...(shake ? { motion: { x: shake, y: 0 } } : {}) };
+        return [{ name: "head", parts: [head] }, { name: "body", parts: [...legs, ...wings, body, tail, ...marks(duckFrontBodyMask, 2, FRONT_BODY_Y, 3), ...ring] }];
+    }
+    return [
+        { name: "body", parts: [...legs, ...wings, body, ...marks(duckFrontBodyMask, 2, FRONT_BODY_Y, 2), ...(chest ? [flat(birdFrontChestMask, FRONT_CHEST_X, FRONT_CHEST_Y, chest, "base")] : []), ...(t.wingPose === "folded" ? [flat(birdFrontWingMask, 2, FRONT_WING_Y, wingColours, "shadow"), flat(birdFrontWingMask, 9, FRONT_WING_Y, wingColours, "shadow")] : [])] },
+        { name: "head", parts: [head, ...ring, flat(duckFrontBillMask, 4, BILL_Y, BEAK, "base"), ...tuft(FRONT_GRASS_X, true), ...eyesOf(t, "front", { open: [[4, EYES_Y], [7, EYES_Y]], closed: [[3, EYES_Y], [7, EYES_Y]], beak: [5, BILL_Y] })] }
+    ];
+}
+
+export const duck: Species = {
+    coats: ["white", "yellow", "brown", "black", "grey", "cream", "tan"],
+    wingPoses: animalWingPoses,
+    swimPoses: animalSwimPoses,
+    // Chewing bobs the head: up a pixel on one chew and back on the next, as a cow's does.
+    eatOffset(_view: AnimalView, pose: AnimalEatPose) {
+        return { x: 0, y: pose === "chew" ? -1 : 0 };
+    },
+    // Its head moves on its own, on a body that stays put: raised, it goes back and up a pixel; lowered, it goes down and forward to the water, to dip.
+    headOffset(view: AnimalView, pose: AnimalHeadPose, t: AnimalTraits) {
+        // Dabbling, the head goes down into the water, forward from the side.
+        if (t.swimPose === "tip") return view === "side" ? { x: 3, y: 4 } : { x: 0, y: 4 };
+        if (pose === "level") return { x: 0, y: 0 };
+        if (view === "side") return pose === "raised" ? { x: -1, y: -1 } : { x: 3, y: 3 };
+        return { x: 0, y: pose === "raised" ? -1 : 3 };
+    },
+    groups: groupsOf
 };

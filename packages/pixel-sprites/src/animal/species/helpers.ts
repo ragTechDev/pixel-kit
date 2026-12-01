@@ -1,7 +1,10 @@
 import type { LegPose } from "../../avatar/legPoses";
 import { mirrorMask, type PixelMask } from "../../core/maskUtils";
 import type { Ramp } from "../../core/sprite";
-import { animalInk } from "../palette";
+import { rampFromHex, type HexColor } from "../../core/customColor";
+import { animalInk, chickenPlumage } from "../palette";
+import { ruminantBubbleSmallMask } from "../masks/ruminant/bubbleSmall.mask";
+import { ruminantClosedEyeMask } from "../masks/ruminant/closedEye.mask";
 import type { AnimalPart, AnimalTraits, AnimalView, Simple, Species } from "./types";
 
 /** A species with no head pose, as a species: all of it is one group. */
@@ -71,3 +74,58 @@ export function swish(mask: PixelMask, lean: number, reach: number): PixelMask {
     byKey.set(key, bent);
     return bent;
 }
+
+/**
+ * A bird's eyes and what comes from its beak (a chicken's and a duck's). Open, an eye is a dot; asleep (`eyePose: "closed"`) it is a short line a row lower, on the row of her beak, and she has a snot bubble at her beak, as a cow has at her nostril: from the side it
+ * is in front of her beak; from the front it hangs from the left or the right of the two pixels of her beak (`snotNostril`). It is small (a single blue dot) and then large (the smallest ring), in the colour of a cow's bubble, for a chicken's
+ * is a small thing.
+ */
+export function eyesOf(t: AnimalTraits, view: AnimalView, at: { open: readonly (readonly [number, number])[]; closed: readonly (readonly [number, number])[]; beak: readonly [number, number] }): AnimalPart[] {
+    const parts: AnimalPart[] = t.eyePose === "closed" ? at.closed.map(([x, y]) => flat(ruminantClosedEyeMask, x, y, EYE, "base")) : at.open.map(([x, y]) => flat(dot, x, y, EYE, "base"));
+    if (t.snot === "none") return parts;
+    const [beakX, beakY] = at.beak;
+    const ring = own(animalInk.bubble);
+    if (view === "side") {
+        parts.push(t.snot === "small" ? flat(dot, beakX + 1, beakY, ring, "base") : flat(ruminantBubbleSmallMask, beakX + 1, beakY - 1, ring, "base"));
+    } else {
+        const nx = beakX + (t.snotNostril === "left" ? 0 : 1);
+        parts.push(t.snot === "small" ? flat(dot, nx, beakY + 1, ring, "base") : flat(ruminantBubbleSmallMask, nx - 1, beakY + 1, ring, "base"));
+    }
+    return parts;
+}
+
+const bent = new WeakMap<PixelMask, Map<number, { mask: PixelMask; left: number }>>();
+
+/**
+ * A tail that stands up from its root, bent sideways: the bottom row, where it joins her, stays, and each row above it is moved a share of `lean` columns, the top row the most. The
+ * result has its empty columns trimmed off, and `left` is how far its left edge is from the mask\'s, so it is drawn at `x + left`.
+ */
+export function bend(mask: PixelMask, lean: number): { mask: PixelMask; left: number } {
+    let byLean = bent.get(mask);
+    if (!byLean) bent.set(mask, (byLean = new Map()));
+    const hit = byLean.get(lean);
+    if (hit) return hit;
+    const height = mask.length;
+    const pad = Math.abs(lean);
+    const width = mask[0].length + 2 * pad;
+    const rows = mask.map((row, i) => {
+        // The bottom row is the root and does not move; the top row moves all of `lean`.
+        const shift = height > 1 ? Math.round((lean * (height - 1 - i)) / (height - 1)) : 0;
+        return "0".repeat(pad + shift) + row + "0".repeat(width - row.length - pad - shift);
+    });
+    const used = [...Array(width).keys()].filter((x) => rows.some((r) => r[x] === "1"));
+    const [first, last] = [used[0], used[used.length - 1]];
+    const made = { mask: rows.map((r) => r.slice(first, last + 1)), left: first - pad };
+    byLean.set(lean, made);
+    return made;
+}
+
+
+/** The ramp a bird's tail is drawn in: a custom hex colour, or one of the colours of feathers, or the colour of the rest of her. */
+export const tailRamp = (t: AnimalTraits, coat: Ramp) =>
+    t.tailColor ? rampFromHex(t.tailColor as HexColor) : t.tailPlumage !== "coat" ? chickenPlumage[t.tailPlumage] : coat;
+/** A flat colour of a bird's, for one of her fixed colours or a custom hex colour. */
+export const flatColour = (hex: string, fixed: string | undefined) => (hex ? own(rampFromHex(hex as HexColor).base) : fixed ? own(fixed) : undefined);
+export const chestRamp = (t: AnimalTraits) => (t.chestColor ? rampFromHex(t.chestColor as HexColor) : t.chestPlumage !== "coat" ? chickenPlumage[t.chestPlumage] : undefined);
+/** The ramp a part of her (her wings, her head) is drawn in: a custom hex colour, or one of the colours of feathers, or the colour of the rest of her. */
+export const partRamp = (color: string, plumage: "coat" | keyof typeof chickenPlumage, coat: Ramp) => (color ? rampFromHex(color as HexColor) : plumage !== "coat" ? chickenPlumage[plumage] : coat);

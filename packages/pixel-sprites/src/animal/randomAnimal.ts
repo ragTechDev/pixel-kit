@@ -1,6 +1,6 @@
 import { generator } from "./random";
 import { resolveAnimalConfig, type AnimalConfig, type ResolvedAnimalConfig } from "./animal";
-import { chickenCombs, chickenWattles, chickenTails, chickenTailPlumages, chickenChestPlumages, chickenWingPlumages, chickenHeadPlumages, chickenHacklePlumages, chickenSaddlePlumages, chickenLegShades, chickenStages, chickenCombShades, cowHorns, cowSpots, dogEars, animalSpecies, speciesTable, type AnimalSpecies } from "./species";
+import { chickenCombs, chickenWattles, chickenTails, chickenTailPlumages, chickenChestPlumages, chickenWingPlumages, chickenHeadPlumages, chickenHacklePlumages, chickenSaddlePlumages, chickenLegShades, chickenStages, chickenCombShades, duckPatterns, duckCollars, cowHorns, cowSpots, dogEars, animalSpecies, speciesTable, type AnimalSpecies } from "./species";
 import { chickenBreeds } from "./breeds";
 import { SPOT_SEEDS } from "./species/ruminant/spots";
 
@@ -17,6 +17,7 @@ export function randomAnimal(species?: AnimalSpecies, seed: number = Math.floor(
     const kind = species ?? pick(animalSpecies);
     // Every choice is drawn from its whole table (`coat` and `yellow` among them, so a part may keep her coat's colour). The feather and leg choices are drawn last, so a seed gives the same coat, comb, wattle, tail, ears, horns and spots as before.
     const base: AnimalConfig = { species: kind, coat: pick(speciesTable[kind].coats), comb: pick(chickenCombs), wattle: pick(chickenWattles), combShade: pick(chickenCombShades), tail: pick(chickenTails), tailPlumage: pick(chickenTailPlumages), ears: pick(dogEars), horns: pick(cowHorns), spots: pick(cowSpots), spotSeed: Math.floor(next() * SPOT_SEEDS) };
+    const marks: AnimalConfig = { pattern: pick(duckPatterns), collar: pick(duckCollars) };
     const feathers: AnimalConfig = {
         chestPlumage: pick(chickenChestPlumages),
         wingPlumage: pick(chickenWingPlumages),
@@ -33,5 +34,5 @@ export function randomAnimal(species?: AnimalSpecies, seed: number = Math.floor(
     // A chick is one colour (yellow, white, brown or black, from her coat), so a random one has none of the grown bird's coloured feathers, and her legs are not green.
     const chick: AnimalConfig = { tailPlumage: "coat", chestPlumage: "coat", wingPlumage: "coat", headPlumage: "coat", hacklePlumage: "coat", saddlePlumage: "coat" };
     const legs: AnimalConfig = parts.legShade === "green" ? { legShade: "yellow" } : {};
-    return resolveAnimalConfig({ ...base, ...feathers, ...parts, ...(chickenStage === "chick" ? { ...chick, ...legs } : {}), chickenStage });
+    return resolveAnimalConfig({ ...base, ...marks, ...feathers, ...parts, ...(chickenStage === "chick" ? { ...chick, ...legs } : {}), chickenStage });
 }

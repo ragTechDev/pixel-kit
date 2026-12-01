@@ -1,8 +1,8 @@
 import type { PixelMask } from "../../../../core/maskUtils";
 
-export const chickenWingHangMask: PixelMask = [
+export const duckSideTailUpMask: PixelMask = [
     "01",
     "01",
-    "10",
-    "10"
+    "11",
+    "11"
 ];
