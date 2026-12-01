@@ -10,7 +10,7 @@ To draft the next entry from the commit history, run `pnpm changelog pixel-engin
 
 <!-- next-release -->
 
-## Unreleased
+## [0.3.0] - 2026-12-01
 
 ### Added
 - **`createPopups`: a picture that appears on top of another for a moment.** `show(item, anchor, size, key)` puts an item, `size` pixels big, centred above a rectangle (or above a function, so it follows something that moves), and `active` gives where to draw each one now: it floats up a few pixels and fades out (`alpha`). `update(dt)` removes the ones that are done, and showing again with the same `key` restarts a popup instead of stacking another. It draws nothing and takes any item, so an icon, an object or an avatar can appear over another. Core grows from about 2.6 KB to 2.8 KB gzipped, and the budgets are raised to match.
