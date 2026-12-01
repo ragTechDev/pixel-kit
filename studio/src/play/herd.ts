@@ -36,6 +36,8 @@ const FLAP_STEP = 0.1;
 const FLAP_FOR = { min: 1, spread: 1 };
 /** A hen: the chicken, which has a head to peck with and a tail to shake. */
 const hen = (c: { config: AnimalConfig }) => c.config.species === "chicken";
+/** A chick or a juvenile is too small for the ramp of the hen house: only a grown chicken goes in. */
+const grown = (c: { config: AnimalConfig }) => (c.config.chickenStage ?? "adult") === "adult";
 
 /** A calf or a lamb: the small stage of the cow and the sheep. */
 const young = (c: { config: AnimalConfig }) => c.config.stage === "calf" || c.config.sheepStage === "lamb";
@@ -300,7 +302,7 @@ export function createHerd(pen: Pen, random: () => number = Math.random): Herd {
             return;
         }
         // Now and then a hen goes up the ramp and in to the hen house, one at a time.
-        if (hen(c) && pen.coop && random() < COOP_CHANCE && !critters.some((o) => o.inside || (o.goal && o.goal.then !== "rest"))) {
+        if (hen(c) && grown(c) && pen.coop && random() < COOP_CHANCE && !critters.some((o) => o.inside || (o.goal && o.goal.then !== "rest"))) {
             c.heading = undefined;
             c.motion = "none";
             c.headPose = "level";

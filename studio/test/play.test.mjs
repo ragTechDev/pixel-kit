@@ -806,7 +806,7 @@ test("the animals keep to their own areas: hens in the fenced run, a cow and a s
     const p = play();
     const pens = maps.places.town.pens;
     const animals = p.critters();
-    assert.deepEqual(animals.map((a) => a.config.species), ["chicken", "chicken", "chicken", "cow", "sheep", "cow", "sheep"]);
+    assert.deepEqual(animals.map((a) => a.config.species), ["chicken", "chicken", "chicken", "chicken", "chicken", "chicken", "chicken", "cow", "sheep", "cow", "sheep"]);
     // Which pen each animal belongs to, in order.
     const areaOf = [];
     pens.forEach((pen) => pen.animals.forEach(() => areaOf.push({ x: pen.area.x * 16, y: pen.area.y * 16, width: pen.area.width * 16, height: pen.area.height * 16 })));
@@ -847,13 +847,18 @@ test("the animals keep to their own areas: hens in the fenced run, a cow and a s
 test("a hen goes up the ramp and in to the hen house now and then, is out of sight and out of the way while she is in, and comes out again to her run", () => {
     const p = play();
     const pen = maps.places.town.pens[0];
-    const hens = p.critters().filter((a) => a.config.species === "chicken");
+    // Only the grown hens use the hen house: the chicks and the juveniles are too small for its ramp.
+    const hens = p.critters().filter((a) => a.config.species === "chicken" && (a.config.chickenStage ?? "adult") === "adult");
+    assert.equal(hens.length, 3, "three hens");
+    const young = p.critters().filter((a) => a.config.species === "chicken" && (a.config.chickenStage ?? "adult") !== "adult");
+    assert.equal(young.length, 4, "and two juveniles and two chicks");
     const coop = p.map().objects.find((o) => o.id === "chicken_coop");
     assert.ok(coop && coop.x === 17 && coop.y === 1, "the hen house stands with its base on the top fence line");
     assert.ok(!p.map().objects.some((o) => o.id === "fence" && o.y === 2 && o.x >= 17 && o.x <= 18), "with no fence in front of its back");
     const went = hens.map(() => ({ in: 0, out: 0, was: false }));
     for (let i = 0; i < 60 * 400; i += 1) {
         p.game.advance(frame);
+        for (const chick of young) assert.ok(!chick.inside && !(chick.goal && chick.goal.then !== "rest"), "the young ones stay in the run");
         hens.forEach((hen, k) => {
             if (hen.inside && !went[k].was) went[k].in += 1;
             if (!hen.inside && went[k].was) {
@@ -1137,7 +1142,7 @@ test("in the play demo each hen goes through her motions in turn: pecking at the
     const p = play();
     p.hero.teleport(2 * 16, 12 * 16, "down");
     const hens = p.critters().filter((a) => a.config.species === "chicken");
-    assert.equal(hens.length, 3, "three hens");
+    assert.equal(hens.length, 7, "three hens, two juveniles and two chicks");
     const order = ["peck", "shake", "flap", "scratch"];
     const seen = hens.map(() => []);
     const lengths = hens.map(() => ({ peck: [], shake: [], flap: [], scratch: [] }));
