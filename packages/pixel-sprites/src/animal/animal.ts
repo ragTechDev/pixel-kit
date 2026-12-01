@@ -380,14 +380,18 @@ function canvasOf(species: AnimalSpecies): Canvas {
     const combList = def.combs ?? (["medium"] as const);
     const wattleList = def.wattles ?? (["medium"] as const);
     const tailList = def.tails ?? (["normal"] as const);
+    // Only a dog has ears to choose and only a cow horns, so the others need not be drawn with each.
+    const earList = species === "dog" ? dogEars : dogEars.slice(0, 1);
+    const hornList = species === "cow" ? cowHorns : cowHorns.slice(0, 1);
     const eatPoses = def.eatOffset ? animalEatPoses : (["none"] as const);
-    for (const coat of def.coats) {
+    // A coat changes colours and never where anything is, so one is enough to find the extents.
+    for (const coat of def.coats.slice(0, 1)) {
         // Her combs and wattles go together, one for one (the tallest comb with the longest wattle): the canvas needs the extremes of each, and they do not depend on one another.
         for (const [ci, comb] of combList.entries()) {
             const wattle = wattleList[Math.min(ci, wattleList.length - 1)];
             const tail = tailList[Math.min(ci, tailList.length - 1)];
-            for (const ears of dogEars) {
-                for (const horns of cowHorns) {
+            for (const ears of earList) {
+                for (const horns of hornList) {
                     for (const eatPose of eatPoses) for (const face of faces) for (const stage of stages) for (const fleece of fleeces) for (const sheepStage of sheepStageList) for (const chickenStage of chickenStageList) for (const duckStage of duckStageList) for (const [wi, wingPose] of wingPoseList.entries()) {
                         // A chicken shakes her tail as well as moving her wings and her head: her tail poses go with her wing poses, one for one, so each is on the canvas.
                         const tailPose = animalTailPoses[wi % animalTailPoses.length];
