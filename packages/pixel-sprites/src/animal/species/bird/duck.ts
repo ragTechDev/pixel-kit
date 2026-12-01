@@ -17,6 +17,7 @@ import { duckFrontBodyMask } from "../../masks/bird/duck/frontBody.mask";
 import { duckFrontHeadMask } from "../../masks/bird/duck/frontHead.mask";
 import { birdFrontWingMask } from "../../masks/bird/frontWing.mask";
 import { birdFrontLegMask } from "../../masks/bird/frontLeg.mask";
+import { duckSideBillDownMask } from "../../masks/bird/duck/sideBillDown.mask";
 import { duckSideBillMask } from "../../masks/bird/duck/sideBill.mask";
 import { duckSideBodyMask } from "../../masks/bird/duck/sideBody.mask";
 import { duckSideHeadMask } from "../../masks/bird/duck/sideHead.mask";
@@ -176,7 +177,7 @@ function standing(view: AnimalView, pose: LegPose, t: AnimalTraits): readonly An
             },
             {
                 name: "head",
-                parts: [shaded(duckSideHeadMask, 6, HEAD_Y, headColours), ...(t.collar === "ring" ? [flat(duckSideCollarMask, SIDE_COLLAR_X, COLLAR_Y, ringColours, "base")] : []), flat(duckSideBillMask, 10, BILL_Y + lowered, BEAK, "base"), ...tuft(true), ...eyesOf(t, "side", { open: [[8, EYES_Y]], closed: [[7, EYES_Y]], beak: [12, BILL_Y] })]
+                parts: [shaded(duckSideHeadMask, 6, HEAD_Y, headColours), ...(t.collar === "ring" ? [flat(duckSideCollarMask, SIDE_COLLAR_X, COLLAR_Y, ringColours, "base")] : []), (lowered ? flat(duckSideBillDownMask, 10, BILL_Y, BEAK, "base") : flat(duckSideBillMask, 10, BILL_Y, BEAK, "base")), ...tuft(true), ...eyesOf(t, "side", { open: [[8, EYES_Y]], closed: [[7, EYES_Y]], beak: [12, BILL_Y] })]
             }
         ];
     }

@@ -297,8 +297,8 @@ function groupsOf(view: AnimalView, pose: LegPose, t: AnimalTraits): readonly An
                     // From the side the comb sweeps back along the head: its base is on the top of the head, and each row above it is a column further back.
                     ...(comb ? [flat(comb.side, SIDE_COMB_BASE_X + 2 - comb.side[0].length, combY(comb.side), red, "base")] : []),
                     ...(crest ? [shaded(crest.side, crest.sideX, crestY(crest.side), headColours)] : []),
-                    // Pecking, her head is tilted down and her beak is on the lowest row of it, so it reaches the ground.
-                    flat(dot, 10, BEAK_Y + (t.headPose === "lowered" ? 2 : 0), beakColours, "base"),
+                    // Pecking, her head is tilted down and her beak points down from the front of it, two pixels long, so that its tip reaches the ground.
+                    (t.headPose === "lowered" ? flat(["1", "1"], 10, BEAK_Y + 1, beakColours, "base") : flat(dot, 10, BEAK_Y, beakColours, "base")),
                     ...(t.muffs === "muffs" ? [shaded(chickenSideMuffsMask, SIDE_MUFFS_X, SIDE_MUFFS_Y, headColours)] : []),
                     ...lobes(SIDE_LOBES),
                     ...(wattle ? [flat(wattle.side, 9, WATTLE_Y, red, "base")] : []),
@@ -381,7 +381,7 @@ function chickGroups(view: AnimalView, pose: LegPose, t: AnimalTraits): readonly
                 parts: [
                     shaded(chickSideHeadMask, 6, 4, headColours),
                     ...(faceColours ? [flat(chickChestMask, 9, 5, faceColours, "base")] : []),
-                    flat(dot, 11, 6 + (t.headPose === "lowered" ? 2 : 0), beakColours, "base"),
+                    (t.headPose === "lowered" ? flat(["1", "1"], 11, 7, beakColours, "base") : flat(dot, 11, 6, beakColours, "base")),
                     ...eyesOf(t, "side", { open: [[9, 5]], closed: [[8, 6]], beak: [11, 6] })
                 ]
             }
