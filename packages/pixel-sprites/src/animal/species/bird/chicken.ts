@@ -230,7 +230,7 @@ export const chicken: Species = {
         // A smaller chicken's head reaches the ground sooner, and does not go as far forward: a chick's starts lower down, and a juvenile's body is smaller, so her head stays on it.
         // From the side her head goes all the way down to the ground, with her beak on it (see the beak's tilt); from the front it stops short of her feet, which it would cover.
         const down = t.chickenStage === "chick" ? 3 : t.chickenStage === "juvenile" ? 3 : 4;
-        const sideDown = t.chickenStage === "chick" ? 1 : 3;
+        const sideDown = t.chickenStage === "chick" ? 1 : t.chickenStage === "juvenile" ? 2 : 3;
         const forward = t.chickenStage === "juvenile" ? 2 : 3;
         if (view === "side") return pose === "raised" ? { x: -1, y: -1 } : { x: forward, y: sideDown };
         return { x: 0, y: pose === "raised" ? -1 : down };
@@ -278,6 +278,8 @@ function groupsOf(view: AnimalView, pose: LegPose, t: AnimalTraits): readonly An
     // A chicken always has a comb and a wattle, of the height and length she has.
     const comb = combs[stage === "juvenile" ? "short" : t.comb];
     const wattle = wattles[stage === "juvenile" ? "short" : t.wattle];
+    // Scaled down, a juvenile's eye, beak and wattle would land a column and a row off the head they are on (the beak inside its front edge, the eye on its top row, the wattle beside the beak and not under it), so they are drawn a pixel further forward and down to start with.
+    const J = stage === "juvenile" ? 1 : 0;
     if (view === "side") {
         // From the side her tail swings back and forth, bent about where it joins her.
         const swung = bend(sickle ? chickenSideTailSickleMask : fluffy ? chickenSideTailFluffyMask : chickenSideTailMask, shake * SIDE_LEAN);
@@ -305,11 +307,11 @@ function groupsOf(view: AnimalView, pose: LegPose, t: AnimalTraits): readonly An
                     // From the side the comb sweeps back along the head: its base is on the top of the head, and each row above it is a column further back.
                     ...(comb ? [flat(comb.side, SIDE_COMB_BASE_X + 2 - comb.side[0].length, combY(comb.side), red, "base")] : []),
                     ...(crest ? [shaded(crest.side, crest.sideX, crestY(crest.side), headColours)] : []),
-                    flat(dot, 10, BEAK_Y, beakColours, "base"),
+                    flat(dot, 10 + J, BEAK_Y + J, beakColours, "base"),
                     ...(t.muffs === "muffs" ? [shaded(chickenSideMuffsMask, SIDE_MUFFS_X, SIDE_MUFFS_Y, headColours)] : []),
                     ...lobes(SIDE_LOBES),
-                    ...(wattle ? [flat(wattle.side, 9, WATTLE_Y, red, "base")] : []),
-                    ...eyesOf(t, "side", { open: [[8, EYES_Y]], closed: [[8, BEAK_Y]], beak: [10, BEAK_Y] })
+                    ...(wattle ? [flat(wattle.side, 9 + J, WATTLE_Y + J, red, "base")] : []),
+                    ...eyesOf(t, "side", { open: [[8, EYES_Y + J]], closed: [[8, BEAK_Y + J]], beak: [10 + J, BEAK_Y + J] })
                 ])
             }
         ];

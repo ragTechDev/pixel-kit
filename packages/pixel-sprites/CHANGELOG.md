@@ -12,6 +12,7 @@ To draft the next entry from the commit history, run `pnpm changelog pixel-sprit
 
 ### Changed
 
+- **A juvenile chicken's wattle hangs under its beak from the side.** Scaled down, her beak ended up inside the front of her head and her wattle beside it and her eye on the top row of her head; they are now where they are on an adult, in front of her head and below her eye.
 - **A duck is the size of a chicken at each stage of growth.** An adult duck is a row taller (its head is a row higher, so it is as tall as a chicken with her comb), a duckling is bigger and a juvenile is the same size as a juvenile chicken, so a duckling is about the size of a chick. The picture of a duck is a row taller (`animalSize("duck")` is 23×13).
 - **A shore tile blocks from its first row of water.** The water part of a shore tile (`solidFrom`) starts at pixel row 8, not 9, so a walker can no longer stand on the pale first row of the water.
 - **A chicken and a duck peck at the ground.** Seen from the side, a lowered head is turned down towards the ground, with the beak, comb, wattle and eye turned with it so that the beak keeps its place on the head and its tip is on the ground, where it was held up in the air in front of the bird. A duck eating grass has the tuft standing up in front of its bill. Chickens keep their size, and a duck is 23×12.

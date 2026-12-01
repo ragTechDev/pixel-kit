@@ -1899,3 +1899,16 @@ test("a young duck's bill is on a lower row than its eyes, from the front and fr
         }
     }
 });
+
+test("a juvenile chicken's wattle hangs under its beak from the side, as an adult's does", () => {
+    const find = (r, colour) => { const found = []; for (let y = 0; y < r.height; y++) for (let x = 0; x < r.width; x++) { const p = r.px[y * r.width + x]; if (p && r.colors[p].toLowerCase() === colour.toLowerCase()) found.push([x, y]); } return found; };
+    for (const chickenStage of ["juvenile", "adult"]) {
+        const r = buildAnimal({ species: "chicken", coat: "brown", chickenStage, headOrientation: "right" });
+        // The beak is at the front of the head, and the lowest of the red is the wattle, one row under the beak and no further forward than it.
+        const beak = find(r, animalInk.beak).filter(([, y]) => y < r.height - 4)[0];
+        const red = find(r, animalInk.comb.base).sort((a, b) => b[1] - a[1])[0];
+        assert.ok(beak && red, `${chickenStage}: a beak and a wattle`);
+        assert.ok(red[1] > beak[1] && red[1] <= beak[1] + 2, `${chickenStage}: the wattle (row ${red[1]}) is under the beak (row ${beak[1]})`);
+        assert.ok(red[0] <= beak[0] && red[0] >= beak[0] - 1, `${chickenStage}: and no further forward than it, at most a pixel back`);
+    }
+});
