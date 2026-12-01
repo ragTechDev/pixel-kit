@@ -151,8 +151,31 @@ test("a hero behind a building is covered by it, and one in front covers it", ()
     assert.ok(hero > built, "the hero is drawn after the building");
 });
 
+// The animals choose what to do at random, so a test that waits for them to do something runs the same way every time with a seeded source in place of Math.random while it runs.
+const seeded = (seed, run) => {
+    const original = Math.random;
+    let a = seed >>> 0;
+    Math.random = () => {
+        a = (a + 0x6d2b79f5) >>> 0;
+        let t = Math.imul(a ^ (a >>> 15), 1 | a);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+    try {
+        return run();
+    } finally {
+        Math.random = original;
+    }
+};
+
+// The ducks wander along the shore and could be in the hero's way: a test of the shore and the water takes them out of it, as a hen in the hen house is.
+const withoutDucks = (p) => {
+    for (const duck of p.critters().filter((a) => a.config.species === "duck")) duck.inside = true;
+    return p;
+};
+
 test("the hero cannot walk onto the water part of the shore, only the grass and sand above it", () => {
-    const p = play();
+    const p = withoutDucks(play());
     // The shore row at y = 14 is grass, then sand, then water from its pixel row 8.
     put(p, 9, 12, "down"); // grass beside the grocer
     hold(p, "down", 2);
@@ -162,7 +185,7 @@ test("the hero cannot walk onto the water part of the shore, only the grass and 
 });
 
 test("water blocks the hero but turns them to face it", () => {
-    const p = play();
+    const p = withoutDucks(play());
     put(p, 7, 16, "down");
     hold(p, "right", 0.5);
     assert.deepEqual(at(p), [7, 16], "(8,16) is water");
@@ -844,7 +867,7 @@ test("the animals keep to their own areas: hens in the fenced run, a cow and a s
     }
 });
 
-test("a hen goes up the ramp and in to the hen house now and then, is out of sight and out of the way while she is in, and comes out again to her run", () => {
+test("a hen goes up the ramp and in to the hen house now and then, is out of sight and out of the way while she is in, and comes out again to her run", () => seeded(1, () => {
     const p = play();
     const pen = maps.places.town.pens[0];
     // Only the grown hens use the hen house: the chicks and the juveniles are too small for its ramp.
@@ -877,7 +900,7 @@ test("a hen goes up the ramp and in to the hen house now and then, is out of sig
         assert.ok(hen.x >= 0 && hen.y >= 0, "and is somewhere sensible");
     });
     assert.ok(pen.coop, "the pen knows its hen house");
-});
+}));
 
 test("the hero can go in at the gate: animals block them and turn to be petted", () => {
     const p = play();
@@ -1284,7 +1307,7 @@ test("the cow's legs change pose every two pixels she walks, so her steps keep u
     assert.equal(poses.size, 4, "all four poses of the step");
 });
 
-test("the ducks swim on the water and walk on the land, and go through their motions in both: floating, dabbling, shaking their tails, flapping their wings and dozing afloat, eating and scratching ashore", () => {
+test("the ducks swim on the water and walk on the land, and go through their motions in both: floating, dabbling, shaking their tails, flapping their wings and dozing afloat, eating and scratching ashore", () => seeded(7, () => {
     const p = play();
     const pen = maps.places.town.pens.find((q) => q.animals.some((a) => a.species === "duck"));
     assert.ok(pen && pen.water, "a pen of ducks with water");
@@ -1310,4 +1333,4 @@ test("the ducks swim on the water and walk on the land, and go through their mot
     for (const motion of ["float", "shake", "dabble", "flap", "sleep"]) assert.ok(water.has(motion), `afloat they ${motion}`);
     for (const motion of ["eat", "shake", "flap", "scratch", "sleep"]) assert.ok(land.has(motion), `ashore they ${motion}`);
     assert.ok(flappingAfloat > 20, "and flap their wings on the water");
-});
+}));
