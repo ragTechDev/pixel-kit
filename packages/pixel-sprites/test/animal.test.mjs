@@ -1818,3 +1818,10 @@ test("a chicken and a duck peck at the ground: from the side the lowered head is
         assert.ok(lowestOf(lowered, bill) > lowestOf(level, bill) + 3, `${species} ${JSON.stringify(extra)}: and was higher when level`);
     }
 });
+
+test("a swimming duck's head bobs: a pixel further forward when paddling than when floating", () => {
+    const heads = (swimPose) => buildAnimalParts({ species: "duck", headOrientation: "right", swimPose });
+    const [floating, paddling] = [heads("float"), heads("paddle")];
+    const left = (r) => { let l = r.width; for (let y = 0; y < r.height; y++) for (let x = 0; x < r.width; x++) if (r.px[y * r.width + x]) l = Math.min(l, x); return l; };
+    assert.equal(left(paddling.head), left(floating.head) + 1, "the head is a pixel further forward");
+});

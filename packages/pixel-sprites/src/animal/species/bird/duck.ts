@@ -217,8 +217,8 @@ export const duck: Species = {
     headOffset(view: AnimalView, pose: AnimalHeadPose, t: AnimalTraits) {
         // Dabbling, the head goes down into the water, forward from the side.
         if (t.swimPose === "tip") return view === "side" ? { x: 3, y: 4 } : { x: 0, y: 4 };
-        // Afloat, the head stays up: it does not peck at the water.
-        if (t.swimPose !== "none") return { x: 0, y: 0 };
+        // Afloat, the head stays up (it does not peck at the water) and bobs forward and back as it swims: back when floating, a pixel forward when paddling, as seen from the side.
+        if (t.swimPose !== "none") return { x: t.swimPose === "paddle" && view === "side" ? 1 : 0, y: 0 };
         if (pose === "level") return { x: 0, y: 0 };
         if (view === "side") return pose === "raised" ? { x: -1, y: -1 } : { x: 3, y: 3 };
         return { x: 0, y: pose === "raised" ? -1 : 5 };
