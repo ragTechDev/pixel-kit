@@ -16,7 +16,7 @@ import { torsoSideMask } from "./masks/torsoSide.mask";
 import { accessoryParts, hairAccessories, headscarfMasks, headscarfOffset, headscarfStyles, headscarfSwingRows, type HairAccessory, type HeadscarfStyle } from "./styles/hairAccessories";
 import { hairTextures, textureMask, texturePad, type HairTexture } from "./styles/hairTextures";
 import { headOrientations, maskForView, type HeadOrientation } from "./orientation";
-import { closedEyes, eyePoses, faceLayers, headPoses, loweredBy, mouthPoses, nostrils, snotBubbles, tonguePoses, type EyePose, type HeadPose, type MouthPose, type Nostril, type SnotBubble, type TonguePose } from "./face";
+import { closedEyes, EYE_SIDE_LEFT_X, EYE_SIDE_X, EYES_FRONT_X, EYES_Y, eyePoses, faceLayers, headPoses, loweredBy, mouthPoses, nostrils, snotBubbles, tonguePoses, type EyePose, type HeadPose, type MouthPose, type Nostril, type SnotBubble, type TonguePose } from "./face";
 import {
     bottomStyles,
     shoeStyles,
@@ -312,8 +312,6 @@ const ANCHOR = {
     arms: { x: 0, y: 6 },
     head: { x: 1, y: -5 }
 } as const;
-/** The eyes are one height on the head in every view. */
-const EYES_Y = 1;
 const eyesLegend = { "1": SLOT.base, H: SLOT.highlight };
 const eyesSprites = { front: defineSprite(eyesFrontMask, eyesLegend), side: defineSprite(eyesSideMask, eyesLegend) };
 
@@ -445,10 +443,10 @@ export function buildAvatar(config: AvatarConfig = {}): Raster {
         c.eyePose === "closed"
             ? closedEyes(o, skin[SLOT.outline])
             : o === "front"
-              ? [{ sprite: eyesSprites.front, slots: eyes, x: 3, y: EYES_Y }]
+              ? [{ sprite: eyesSprites.front, slots: eyes, x: EYES_FRONT_X, y: EYES_Y }]
               : o === "back"
                 ? []
-                : [{ sprite: eyesSprites.side, slots: eyes, x: o === "right" ? 8 : 4, y: EYES_Y }];
+                : [{ sprite: eyesSprites.side, slots: eyes, x: o === "right" ? EYE_SIDE_X : EYE_SIDE_LEFT_X, y: EYES_Y }];
     // An open mouth, a tongue and a snot bubble go over the face, and a lowered head (all the parts of it, hair included) is moved down and, in profile,
     // forward, while the body stays where it is.
     const faced = faceLayers(c, o);

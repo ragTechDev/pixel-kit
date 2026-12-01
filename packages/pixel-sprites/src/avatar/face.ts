@@ -61,8 +61,22 @@ const part = (mask: PixelMask, colour: string, x: number, y: number): Layer => (
 
 /** The centre column of the head, which the front-view parts are set about. */
 const MIDDLE = 6;
-/** The eyes' rows in the head: closed, they are a line on the lower of the two. */
-const EYES_Y = 1;
+/** The eyes' row in the head, the same in every view: closed, they are a line on the row below it in profile. */
+export const EYES_Y = 1;
+/** The left column of the open and closed eyes seen from the front. */
+export const EYES_FRONT_X = 3;
+/** The left column of the eye in a right-facing profile, open or closed: the eye sits near the face side of the head. */
+export const EYE_SIDE_X = 8;
+/** The left column of the open eye in a left-facing profile (the open and closed masks differ in width, so this is not `across(EYE_SIDE_X, 2)`). */
+export const EYE_SIDE_LEFT_X = 4;
+/** The left column of the mouth in a right-facing profile. */
+const MOUTH_SIDE_X = 8;
+/** The column of the tongue inside the mouth in a right-facing profile. */
+const TONGUE_INSIDE_SIDE_X = 9;
+/** The left column of the tongue out of the mouth in a right-facing profile. */
+const TONGUE_OUT_SIDE_X = 10;
+/** The column of the tip of the nose in a right-facing profile, where a snot bubble sits. */
+const NOSE_TIP_X = 10;
 /** Face parts are mirrored across the middle for an avatar facing left: a part at columns a..b goes to 2 * MIDDLE - b..a. */
 const across = (x: number, width: number) => 2 * MIDDLE - x - width + 1;
 
@@ -72,9 +86,9 @@ const across = (x: number, width: number) => 2 * MIDDLE - x - width + 1;
  * there is no face).
  */
 export function closedEyes(orientation: HeadOrientation, colour: string): Layer[] {
-    if (orientation === "front") return [part(eyesFrontClosedMask, colour, 3, EYES_Y)];
+    if (orientation === "front") return [part(eyesFrontClosedMask, colour, EYES_FRONT_X, EYES_Y)];
     if (orientation === "back") return [];
-    return [part(eyesSideClosedMask, colour, orientation === "right" ? 8 : across(8, 2), EYES_Y + 1)];
+    return [part(eyesSideClosedMask, colour, orientation === "right" ? EYE_SIDE_X : across(EYE_SIDE_X, 2), EYES_Y + 1)];
 }
 
 /** The open mouth, the tongue out of it and the snot bubble, as layers over the face, for the poses given. Nothing is drawn from behind. */
@@ -86,11 +100,11 @@ export function faceLayers(poses: Pick<FacePoses, "mouthPose" | "tonguePose" | "
     // The mouth is open when asked, and a tongue only comes out of an open mouth.
     const open = poses.mouthPose === "open" || poses.tonguePose === "out";
     if (open) {
-        out.push(front ? part(mouthFrontMask, faceInk.mouth, MIDDLE - 1, 4) : part(mouthSideMask, faceInk.mouth, right ? 8 : across(8, 2), 3));
+        out.push(front ? part(mouthFrontMask, faceInk.mouth, MIDDLE - 1, 4) : part(mouthSideMask, faceInk.mouth, right ? MOUTH_SIDE_X : across(MOUTH_SIDE_X, 2), 3));
         // The tongue is in the mouth, red, a pixel at the bottom of it; with it out, it goes on from there.
-        out.push(front ? part(tongueInsideMask, faceInk.tongue, MIDDLE, 5) : part(tongueInsideMask, faceInk.tongue, right ? 9 : across(9, 1), 4));
+        out.push(front ? part(tongueInsideMask, faceInk.tongue, MIDDLE, 5) : part(tongueInsideMask, faceInk.tongue, right ? TONGUE_INSIDE_SIDE_X : across(TONGUE_INSIDE_SIDE_X, 1), 4));
     }
-    if (poses.tonguePose === "out") out.push(front ? part(tongueFrontMask, faceInk.tongue, MIDDLE, 5) : part(tongueSideMask, faceInk.tongue, right ? 10 : across(10, 1), 4));
+    if (poses.tonguePose === "out") out.push(front ? part(tongueFrontMask, faceInk.tongue, MIDDLE, 5) : part(tongueSideMask, faceInk.tongue, right ? TONGUE_OUT_SIDE_X : across(TONGUE_OUT_SIDE_X, 1), 4));
     if (poses.snot !== "none") {
         const small = poses.snot === "small";
         const mask = small ? bubbleSmallMask : bubbleLargeMask;
@@ -101,7 +115,7 @@ export function faceLayers(poses: Pick<FacePoses, "mouthPose" | "tonguePose" | "
             out.push(part(mask, faceInk.bubble, nostril - Math.floor(width / 2), 3));
         } else {
             // At the tip of the nose, in front of the face.
-            const x = 10;
+            const x = NOSE_TIP_X;
             out.push(part(mask, faceInk.bubble, right ? x : across(x, width), small ? 2 : 1));
         }
     }
