@@ -806,7 +806,7 @@ test("the animals keep to their own areas: hens in the fenced run, a cow and a s
     const p = play();
     const pens = maps.places.town.pens;
     const animals = p.critters();
-    assert.deepEqual(animals.map((a) => a.config.species), ["chicken", "chicken", "chicken", "chicken", "chicken", "chicken", "chicken", "cow", "sheep", "cow", "sheep", "duck", "duck", "duck", "duck"]);
+    assert.deepEqual(animals.map((a) => a.config.species), ["chicken", "chicken", "chicken", "chicken", "chicken", "chicken", "chicken", "cow", "sheep", "cow", "sheep", "duck", "duck", "duck", "duck", "duck", "duck", "duck"]);
     // Which pen each animal belongs to, in order.
     const areaOf = [];
     pens.forEach((pen) => pen.animals.forEach(() => areaOf.push({ x: pen.area.x * 16, y: pen.area.y * 16, width: pen.area.width * 16, height: pen.area.height * 16 })));
@@ -1289,7 +1289,7 @@ test("the ducks swim on the water and walk on the land, and go through their mot
     const pen = maps.places.town.pens.find((q) => q.animals.some((a) => a.species === "duck"));
     assert.ok(pen && pen.water, "a pen of ducks with water");
     const ducks = p.critters().filter((a) => a.config.species === "duck");
-    assert.equal(ducks.length, 4, "four ducks");
+    assert.equal(ducks.length, 7, "four ducks, two ducklings and a juvenile");
     const area = { x: pen.area.x * 16, y: pen.area.y * 16, right: (pen.area.x + pen.area.width) * 16, bottom: (pen.area.y + pen.area.height) * 16 };
     const water = new Set();
     const land = new Set();

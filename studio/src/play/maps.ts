@@ -148,7 +148,7 @@ export const places: Record<PlaceId, Place> = {
                 over: 208
             }, animals: [{ species: "cow", coat: "brown", spots: "some", spotSeed: 3 }, { species: "sheep", coat: "white" }, { species: "cow", coat: "brown", spots: "some", spotSeed: 9, stage: "calf" }, { species: "sheep", coat: "white", sheepStage: "lamb" }] },
             // The ducks: along the bottom of the town, where the grass, the path and the sand run down to the water (tiles x 0 to 19, y 14 to 17). They walk on the land and swim on the water.
-            { area: { x: 0, y: 14, width: 20, height: 4 }, water: (x, y) => waterAt(townMap, x, y), animals: [{ ...duckBreeds.pekin, spotSeed: 0 }, duckBreeds.mallardDrake, duckBreeds.mallardHen, duckBreeds.muscovy] }
+            { area: { x: 0, y: 14, width: 20, height: 4 }, water: (x, y) => waterAt(townMap, x, y), animals: [{ ...duckBreeds.pekin, spotSeed: 0 }, duckBreeds.mallardDrake, duckBreeds.mallardHen, duckBreeds.muscovy, { ...duckBreeds.pekin, duckStage: "duckling" }, { ...duckBreeds.mallardHen, duckStage: "duckling" }, { ...duckBreeds.mallardDrake, duckStage: "juvenile" }] }
         ],
         arrive: { x: 7, y: 6, facing: "down" },
         exits: [{ x: 7, y: 5, to: "restaurant" }, { x: 12, y: 12, to: "grocer" }]
