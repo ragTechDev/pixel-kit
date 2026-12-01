@@ -46,6 +46,9 @@ import {
     chickenFaceColours,
     chickenEarlobeColours,
     chickenBreeds,
+    duckBreeds,
+    duckPatterns,
+    duckCollars,
     chickenStages,
     chickenPlumage,
     cowSpots,
@@ -60,6 +63,9 @@ import {
     earCycle,
     peckCycle,
     scratchCycle,
+    swimCycle,
+    dabbleCycle,
+    animalSwimPoses,
     animalWingPoses,
     eatCycle,
     tailCycle,
@@ -91,6 +97,8 @@ const WIGGLE_STEP = 0.12;
 const PECK_STEP = 0.18;
 const SHAKE_STEP = 0.07;
 const SCRATCH_STEP = 0.2;
+/** Seconds each pose of a duck swimming, or dabbling, lasts. */
+const SWIM_STEP = 0.35;
 /** Seconds each pose of a wing flap lasts. */
 const FLAP_STEP = 0.1;
 const WIGGLE_STEPS = 8;
@@ -118,7 +126,10 @@ const CHOICES = {
     wattle: { title: "Wattle", hint: "How long the wattle hanging under her beak is: short, medium or long. A chicken always has one.", options: chickenWattles },
     ears: { title: "Ears", hint: "Hanging or pricked up.", options: dogEars },
     horns: { title: "Horns", hint: "A cow with or without horns.", options: cowHorns },
+    pattern: { title: "Markings", hint: "Plain, speckled (single flecks), mottled (blotches and flecks) or patched (a few big patches, as a pied duck has), in a darker tone of its coat or a colour you pick.", options: duckPatterns },
+    collar: { title: "Neck ring", hint: "None, or a white ring round the neck, as a drake mallard has.", options: duckCollars },
     spots: { title: "Spots", hint: "None, a spot or two, or many spots with speckles: a light colour on a dark coat and a dark one on a light coat.", options: cowSpots },
+    swimPose: { title: "Swimming", hint: "On the water: floating, paddling, or dabbling: tipping its head into the water, then upended with only its rump and tail showing. The legs and the lower body are under the surface.", options: animalSwimPoses },
     wingPose: { title: "Wings", hint: "Folded at her sides, or one wing turned about the shoulder: hanging loose, lowered, out or raised, as in a flap.", options: animalWingPoses },
     sheepStage: { title: "Growth", hint: "A lamb, a growing lamb, an adult, or a pregnant sheep, with the line of a bulging belly.", options: sheepStages },
     fleece: { title: "Wool", hint: "Full and fluffy, grown back short after shearing, only just growing back in patches, or sheared: slim, in the colour of her skin, with her legs showing.", options: animalFleeces },
@@ -143,12 +154,23 @@ const COLOURS = {
     headColor: { title: "Head", hint: "Her head and neck, in place of the colour they have from her coat or her head colour.", fixed: (look: ResolvedAnimalConfig) => (look.headPlumage === "coat" ? animalCoats[look.coat as AnimalCoat].base : chickenPlumage[look.headPlumage].base) },
     hackleColor: { title: "Neck", hint: "The feathers of her neck, in place of the colour they have from her coat or her neck colour.", fixed: (look: ResolvedAnimalConfig) => (look.hacklePlumage === "coat" ? animalCoats[look.coat as AnimalCoat].base : chickenPlumage[look.hacklePlumage].base) },
     saddleColor: { title: "Back", hint: "Her back, in place of the colour it has from her coat or her back colour.", fixed: (look: ResolvedAnimalConfig) => (look.saddlePlumage === "coat" ? animalCoats[look.coat as AnimalCoat].base : chickenPlumage[look.saddlePlumage].base) },
+    patternColor: { title: "Markings", hint: "The flecks, blotches or patches, in place of the dark tone of its coat.", fixed: (look: ResolvedAnimalConfig) => animalCoats[look.coat as AnimalCoat].outline },
+    collarColor: { title: "Neck ring", hint: "The ring, in place of white.", fixed: () => animalCoats.white.base },
     legColor: { title: "Legs", hint: "Her legs, in place of the colour they have from her leg colour.", fixed: (look: ResolvedAnimalConfig) => chickenLegColours[look.legShade] },
     beakColor: { title: "Beak", hint: "Her beak, in place of the colour it has from her beak colour.", fixed: (look: ResolvedAnimalConfig) => chickenBeakColours[look.beakShade] },
     faceColor: { title: "Face", hint: "The bare skin of her face, in place of the colour it has from her face skin.", fixed: (look: ResolvedAnimalConfig) => chickenFaceColours[look.faceShade === "none" ? "dark" : look.faceShade] },
     earlobeColor: { title: "Earlobes", hint: "Her earlobes, in place of the colour they have from her earlobes choice.", fixed: (look: ResolvedAnimalConfig) => chickenEarlobeColours[look.earlobe === "none" ? "turquoise" : look.earlobe] }
 } as const;
 type ColourField = keyof typeof COLOURS;
+
+/** The ready-made duck a look is, if it is exactly one (every choice the breed sets is the same), and nothing once anything has been changed. */
+function breedOf(look: ResolvedAnimalConfig): string | undefined {
+    const same = (breed: AnimalConfig) => {
+        const resolved = resolveAnimalConfig(breed);
+        return (Object.keys(resolved) as (keyof ResolvedAnimalConfig)[]).every((k) => k === "headOrientation" || k === "legPose" || resolved[k] === look[k]);
+    };
+    return Object.keys(duckBreeds).find((name) => same(duckBreeds[name as keyof typeof duckBreeds]));
+}
 
 function loadLook(): AnimalConfig {
     try {
@@ -214,6 +236,8 @@ export function AnimalsPage({ route }: { route: Route }) {
     const [shaking, setShaking] = useState(false);
     const [shakeStep, setShakeStep] = useState(0);
     const [scratching, setScratching] = useState(false);
+    const [swimming, setSwimming] = useState<"swim" | "dabble" | null>(null);
+    const [swimStep, setSwimStep] = useState(0);
     const [scratchStep, setScratchStep] = useState(0);
     // Eating plays the bite and the chews round and round; the cow lowers her head to it.
     const [eating, setEating] = useState(false);
@@ -299,7 +323,15 @@ export function AnimalsPage({ route }: { route: Route }) {
     const earPose = wiggling || earTick < WIGGLE_STEPS ? earCycle[earTick % earCycle.length] : "level";
     const wingPose = wingPoseOf(wings);
     // A chicken pecking raises and lowers her head, and shaking her tail she wags it; a standing chicken holds her tail still (the other species swish theirs slowly).
-    const chickenMoves = look.species === "chicken" ? { ...(pecking ? { headPose: peckCycle[peckStep] } : {}), ...(shaking ? { tailPose: tailCycle[shakeStep] } : {}), ...(scratching ? { scratchPose: scratchCycle[scratchStep] } : {}) } : {};
+    const isBird = look.species === "chicken" || look.species === "duck";
+    useEffect(() => {
+        if (!swimming) return;
+        const cycle = swimming === "swim" ? swimCycle : dabbleCycle;
+        const id = setInterval(() => setSwimStep((s) => (s + 1) % cycle.length), SWIM_STEP * 1000);
+        return () => clearInterval(id);
+    }, [swimming]);
+
+    const chickenMoves = isBird ? { ...(pecking ? { headPose: peckCycle[peckStep] } : {}), ...(shaking ? { tailPose: tailCycle[shakeStep] } : {}), ...(scratching ? { scratchPose: scratchCycle[scratchStep] } : {}), ...(swimming && look.species === "duck" ? { swimPose: (swimming === "swim" ? swimCycle : dabbleCycle)[swimStep % (swimming === "swim" ? swimCycle : dabbleCycle).length] } : {}) } : {};
     const eatPose = eating && !walking ? eatCycle[eatStep] : "none";
     // A cow blinks every couple of seconds, and is not eating, sleeping or drinking when she does.
     const blinking = earTick % 25 === 10;
@@ -307,13 +339,13 @@ export function AnimalsPage({ route }: { route: Route }) {
         ? { ...look, legPose: walkCycle[step], earPose, ...(wingPose ? { wingPose } : {}), ...chickenMoves, ...(blinking ? { eyePose: "closed" as const } : {}) }
         : {
               ...look,
-              tailPose: look.species === "chicken" || sleeping ? "level" : tailCycle[idleStep],
+              tailPose: isBird || sleeping ? "level" : tailCycle[idleStep],
               earPose: sleeping ? "level" : earPose,
               eatPose,
               ...(wingPose ? { wingPose } : {}),
               ...(sleeping ? {} : chickenMoves),
               ...(blinking ? { eyePose: "closed" as const } : {}),
-              ...(sleeping ? (look.species === "chicken" ? chickenSleepCycle : sleepCycle)[sleepStep] : drinking ? drinkCycle[drinkStep] : {})
+              ...(sleeping ? (isBird ? chickenSleepCycle : sleepCycle)[sleepStep] : drinking ? drinkCycle[drinkStep] : {})
           };
     const variant = variantOf(route);
     const raster = toVariant(buildAnimal(shownLook), variant);
@@ -396,13 +428,15 @@ export function AnimalsPage({ route }: { route: Route }) {
                         <button className="btn primary" onClick={() => { setCfg((prev) => ({ ...randomAnimal(look.species), headOrientation: resolveAnimalConfig(prev).headOrientation })); }}>Random</button>
                         {look.species === "chicken" && <button className="btn" onClick={() => setCfg((prev) => ({ ...chickenBreeds.silkie, headOrientation: resolveAnimalConfig(prev).headOrientation }))}>Silkie</button>}
                         <button className="btn" aria-pressed={walking} onClick={() => { setStep(0); setWalking((w) => !w); setSleeping(false); setDrinking(false); }}>{walking ? "Stop walking" : "Walk"}</button>
-                        {grazer && <button className="btn" aria-pressed={eating} onClick={() => { setEatStep(0); setEating((e) => !e); setSleeping(false); setDrinking(false); }}>{eating ? "Stop eating" : "Eat grass"}</button>}
-                        {(grazer || look.species === "chicken") && <button className="btn" aria-pressed={sleeping} onClick={() => { setSleepStep(0); setSleeping((s) => !s); setDrinking(false); setEating(false); setWalking(false); }}>{sleeping ? "Wake up" : "Sleep"}</button>}
+                        {(grazer || look.species === "duck") && <button className="btn" aria-pressed={eating} onClick={() => { setEatStep(0); setEating((e) => !e); setSleeping(false); setDrinking(false); }}>{eating ? "Stop eating" : "Eat grass"}</button>}
+                        {(grazer || isBird) && <button className="btn" aria-pressed={sleeping} onClick={() => { setSleepStep(0); setSleeping((s) => !s); setDrinking(false); setEating(false); setWalking(false); }}>{sleeping ? "Wake up" : "Sleep"}</button>}
                         {grazer && <button className="btn" aria-pressed={drinking} onClick={() => { setDrinkStep(0); setDrinking((d) => !d); setSleeping(false); setEating(false); setWalking(false); }}>{drinking ? "Stop drinking" : "Drink water"}</button>}
-                        {look.species === "chicken" && <button className="btn" aria-pressed={wings.phase === "opening" || wings.phase === "flapping" || wings.phase === "finishing"} onClick={() => setWings(pressed)}>{wings.phase === "opening" || wings.phase === "flapping" || wings.phase === "finishing" ? "Stop flapping" : "Flap wings"}</button>}
-                        {look.species === "chicken" && <button className="btn" aria-pressed={pecking} onClick={() => { setPeckStep(0); setPecking((p) => !p); }}>{pecking ? "Stop pecking" : "Peck"}</button>}
-                        {look.species === "chicken" && <button className="btn" aria-pressed={shaking} onClick={() => { setShakeStep(0); setShaking((p) => !p); }}>{shaking ? "Stop shaking" : "Shake tail"}</button>}
-                        {look.species === "chicken" && <button className="btn" aria-pressed={scratching} onClick={() => { setScratchStep(0); setScratching((p) => !p); }}>{scratching ? "Stop scratching" : "Scratch"}</button>}
+                        {isBird && <button className="btn" aria-pressed={wings.phase === "opening" || wings.phase === "flapping" || wings.phase === "finishing"} onClick={() => setWings(pressed)}>{wings.phase === "opening" || wings.phase === "flapping" || wings.phase === "finishing" ? "Stop flapping" : "Flap wings"}</button>}
+                        {isBird && <button className="btn" aria-pressed={pecking} onClick={() => { setPeckStep(0); setPecking((p) => !p); }}>{pecking ? "Stop pecking" : "Peck"}</button>}
+                        {isBird && <button className="btn" aria-pressed={shaking} onClick={() => { setShakeStep(0); setShaking((p) => !p); }}>{shaking ? "Stop shaking" : "Shake tail"}</button>}
+                        {isBird && <button className="btn" aria-pressed={scratching} onClick={() => { setScratchStep(0); setScratching((p) => !p); }}>{scratching ? "Stop scratching" : "Scratch"}</button>}
+                        {look.species === "duck" && <button className="btn" aria-pressed={swimming === "swim"} onClick={() => { setSwimStep(0); setSwimming((p) => (p === "swim" ? null : "swim")); }}>{swimming === "swim" ? "Stop swimming" : "Swim"}</button>}
+                        {look.species === "duck" && <button className="btn" aria-pressed={swimming === "dabble"} onClick={() => { setSwimStep(0); setSwimming((p) => (p === "dabble" ? null : "dabble")); }}>{swimming === "dabble" ? "Stop dabbling" : "Dabble"}</button>}
                         {grazer && <button className="btn" aria-pressed={wiggling} onClick={() => setWiggling((w) => !w)}>{wiggling ? "Stop wiggling" : "Wiggle ears"}</button>}
                         <button className="btn" onClick={() => setCfg({})}>Reset</button>
                         <SaveMenu onPng={() => downloadPng(look.species, raster, 4)} onSvg={() => downloadSvg(look.species, raster, 4)} />
@@ -412,6 +446,11 @@ export function AnimalsPage({ route }: { route: Route }) {
                 <section className="panel dressing" aria-label="Customise">
                     <Options title="Species" options={animalSpecies} value={look.species} make={(species) => buildAnimal({ species })} onPick={pickSpecies} />
                     <Options title="Coat" hint="Each species has its own colours." options={animalCoatsFor(look.species)} value={look.coat} make={(coat) => buildAnimal({ ...look, coat, coatColor: "", woolColor: "", bodyColor: "", tailColor: "", chestColor: "", wingColor: "", headColor: "", hackleColor: "", saddleColor: "", legColor: "", beakColor: "", faceColor: "", earlobeColor: "", combColor: "", headOrientation: "right" })} extra={pickers("coat")} onPick={(coat) => setCfg((prev) => ({ ...resolveAnimalConfig(prev), coat, coatColor: "", woolColor: "", bodyColor: "", tailColor: "", chestColor: "", wingColor: "", headColor: "", hackleColor: "", saddleColor: "", legColor: "", beakColor: "", faceColor: "", earlobeColor: "" }))} />
+                    {look.species === "duck" && (
+                        <Options<string> title="Breed" hint="A ready-made look: pick one, then change anything you like below." options={Object.keys(duckBreeds)} value={breedOf(look) ?? ""}
+                            make={(breed) => buildAnimal({ ...duckBreeds[breed as keyof typeof duckBreeds], headOrientation: "right" })}
+                            onPick={(breed) => setCfg((prev) => ({ ...duckBreeds[breed as keyof typeof duckBreeds], headOrientation: resolveAnimalConfig(prev).headOrientation }))} />
+                    )}
                     {loose.length > 0 && (
                         <div className="opt-section">
                             <div className="h opt-title">Custom colour</div>
@@ -424,8 +463,8 @@ export function AnimalsPage({ route }: { route: Route }) {
                             <Options title={CHOICES[field].title} hint={CHOICES[field].hint} options={CHOICES[field].options as readonly string[]} value={look[field]}
                                 extra={pickers(field)} make={(option) => buildAnimal({ ...look, [field]: option, ...(field === "grass" ? { eatPose: "reach" as const } : {}), headOrientation: "right" })} onPick={(option) => choose(field, option as never)} />
                             {/* Where the spots fall comes from a seed: a new one is a new pattern, so every cow can be told apart. */}
-                            {field === "spots" && look.spots !== "none" && (
-                                <button className="btn" style={{ marginTop: 8 }} onClick={() => choose("spotSeed", Math.floor(Math.random() * SPOT_SEEDS))}>New spots (pattern {look.spotSeed})</button>
+                            {(field === "spots" ? look.spots !== "none" : field === "pattern" && look.pattern !== "none") && (
+                                <button className="btn" style={{ marginTop: 8 }} onClick={() => choose("spotSeed", Math.floor(Math.random() * SPOT_SEEDS))}>{field === "pattern" ? "New markings" : "New spots"} (pattern {look.spotSeed})</button>
                             )}
                         </div>
                     ))}
