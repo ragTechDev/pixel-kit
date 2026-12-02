@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { dogStages, dogMarkings, dogTails, dogEars, earPerkCycle, duckStages, animalSwimPoses, swimCycle, dabbleCycle, duckPatterns, duckCollars, duckBreeds, scratchCycle, animalScratchPoses, peckCycle, animalTailPoses, chickenCombShades, chickenCombColours, chickenCombs, chickenWattles, chickenTails, chickenTailPlumages, chickenChestPlumages, chickenWingPlumages, chickenHeadPlumages, chickenHacklePlumages, chickenSaddlePlumages, chickenLegShades, chickenLegColours, chickenCrests, chickenMuffs, chickenLegFeathers, chickenFluffs, chickenBeakShades, chickenFaceShades, chickenEarlobes, chickenBeakColours, chickenFaceColours, chickenEarlobeColours, chickenBreeds, chickenStages, chickenSleepCycle, chickenChickCoats, chickenDown, chickenPlumage, sheepStages, animalChoices, animalWingPoses, flapCycle, spreadCycle, foldCycle, animalFleeces, animalStages, SPOT_SEEDS, blinkCycle, drinkCycle, sleepCycle, animalCoats, animalGrass, earCycle, eatCycle, tailCycle, animalCoatsFor, animalInk, sheepFaces, sheepSkins, animalKey, animalSize, animalSpecies, buildAnimal, buildAnimalParts, defaultAnimalConfig, randomAnimal, resolveAnimalConfig, walkCycle } from "../dist/index.js";
+import { dogStages, dogMarkings, dogTails, dogEars, dogFurs, earPerkCycle, duckStages, animalSwimPoses, swimCycle, dabbleCycle, duckPatterns, duckCollars, duckBreeds, scratchCycle, animalScratchPoses, peckCycle, animalTailPoses, chickenCombShades, chickenCombColours, chickenCombs, chickenWattles, chickenTails, chickenTailPlumages, chickenChestPlumages, chickenWingPlumages, chickenHeadPlumages, chickenHacklePlumages, chickenSaddlePlumages, chickenLegShades, chickenLegColours, chickenCrests, chickenMuffs, chickenLegFeathers, chickenFluffs, chickenBeakShades, chickenFaceShades, chickenEarlobes, chickenBeakColours, chickenFaceColours, chickenEarlobeColours, chickenBreeds, chickenStages, chickenSleepCycle, chickenChickCoats, chickenDown, chickenPlumage, sheepStages, animalChoices, animalWingPoses, flapCycle, spreadCycle, foldCycle, animalFleeces, animalStages, SPOT_SEEDS, blinkCycle, drinkCycle, sleepCycle, animalCoats, animalGrass, earCycle, eatCycle, tailCycle, animalCoatsFor, animalInk, sheepFaces, sheepSkins, animalKey, animalSize, animalSpecies, buildAnimal, buildAnimalParts, defaultAnimalConfig, randomAnimal, resolveAnimalConfig, walkCycle } from "../dist/index.js";
 
 const allowed = new Set([...Object.values(animalCoats).flatMap((r) => Object.values(r)), ...Object.values(animalInk.comb), ...Object.values(animalInk.muzzle), ...Object.values(animalInk.patch), animalInk.beak, animalInk.legs, animalInk.horn, animalInk.eye, animalInk.nose]);
 const shape = (r) => [...r.px].map((p) => (p ? 1 : 0)).join("");
@@ -115,7 +115,7 @@ test("a species' canvas is the smallest that holds every view, pose and choice: 
                                 const sheepStage = sheepStages[at];
                                 pictures.push(buildAnimal({ species, headOrientation, legPose, headPose, tailPose, comb, wattle, tail, ears, horns, stage, sheepStage, chickenStage: chickenStages[at % chickenStages.length], wingPose }));
                                 // And with the most on the face and at the mouth, which the canvas has room for as well.
-                                for (const extra of [{ eatPose: "reach" }, { tonguePose: "out", eyePose: "closed" }, { snot: "large", snotNostril: "left" }, { snot: "large", snotNostril: "right" }, { earPose: "up" }, ...dogTails.map((dogTail) => ({ dogTail }))]) pictures.push(buildAnimal({ species, headOrientation, legPose, headPose, tailPose, comb, wattle, tail, ears, horns, stage, sheepStage, chickenStage: chickenStages[at % chickenStages.length], wingPose, ...extra }));
+                                for (const extra of [{ eatPose: "reach" }, { tonguePose: "out", eyePose: "closed" }, { snot: "large", snotNostril: "left" }, { snot: "large", snotNostril: "right" }, { earPose: "up" }, ...dogTails.map((dogTail) => ({ dogTail })), ...dogFurs.map((dogFur) => ({ dogFur }))]) pictures.push(buildAnimal({ species, headOrientation, legPose, headPose, tailPose, comb, wattle, tail, ears, horns, stage, sheepStage, chickenStage: chickenStages[at % chickenStages.length], wingPose, ...extra }));
                             }
                         }
                     }
@@ -2101,4 +2101,26 @@ test("a dog has four ears (floppy, pointed, folded, rose) and four tails (straig
         // A rose ear is so small that closing it against the head (down) is how it rests, from the front and from behind.
         for (const e of dogEars) assert.equal(new Set(["level", "up", "down"].map((earPose) => dogLook(buildAnimal({ species: "dog", ears: e, headOrientation, earPose })))).size, e === "rose" && headOrientation !== "right" ? 2 : 3, `${headOrientation} ${e}: the ear poses`);
     }
+});
+
+test("a dog's coat is short, long, curly or fluffy, each a different picture on one canvas, with the marking and the stages still on it", () => {
+    assert.deepEqual([...dogFurs], ["short", "long", "curly", "fluffy"]);
+    assert.equal(defaultAnimalConfig.dogFur, "short");
+    assert.ok(animalChoices.dog.includes("dogFur"));
+    for (const other of ["chicken", "cow", "duck", "sheep"]) assert.ok(!animalChoices[other].includes("dogFur"), other);
+    assert.equal(resolveAnimalConfig({ species: "dog", dogFur: "woolly" }).dogFur, "short");
+    assert.equal(resolveAnimalConfig({ species: "sheep", dogFur: "curly" }).dogFur, "short");
+    const { width, height } = animalSize("dog");
+    for (const headOrientation of ["right", "front", "back"]) for (const ears of ["floppy", "pointed"]) {
+        const coats = dogFurs.map((dogFur) => buildAnimal({ species: "dog", dogFur, ears, headOrientation }));
+        assert.equal(new Set(coats.map(dogLook)).size, 4, `${headOrientation} ${ears}: four coats`);
+        for (const r of coats) assert.deepEqual([r.width, r.height], [width, height], "one canvas");
+        for (const dogFur of dogFurs) for (const dogStage of dogStages) {
+            const r = buildAnimal({ species: "dog", dogFur, dogStage, dogMarking: "tuxedo", coat: "black", ears, headOrientation, headPose: "raised", earPose: "up" });
+            assert.deepEqual([r.width, r.height], [width, height], `${dogFur} ${dogStage}: raised and perked, still on the canvas`);
+        }
+    }
+    // A fluffy dog is bigger than a short one, and a curly one is bumpier but about as big.
+    const filled = (r) => [...r.px].filter(Boolean).length;
+    assert.ok(filled(buildAnimal({ species: "dog", dogFur: "fluffy", headOrientation: "right" })) > filled(buildAnimal({ species: "dog", headOrientation: "right" })));
 });

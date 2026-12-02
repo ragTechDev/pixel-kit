@@ -85,6 +85,9 @@ export type DogMarking = (typeof dogMarkings)[number];
 /** A dog's tail: `straight` (as it is drawn), `curled` (over its back, as a husky's, a pug's or a shiba's), `bobbed` (a short stub) or `plumed` (long, with feathers, as a setter's or a collie's). */
 export const dogTails = ["straight", "curled", "bobbed", "plumed"] as const;
 export type DogTail = (typeof dogTails)[number];
+/** A dog's coat: `short` (as it is drawn), `long` (hair fringing its body and its hanging ears, as a setter's does), `curly` (a bumpy outline, as a poodle's) or `fluffy` (a thick coat, a pixel bigger all round with flecks of light, as a husky's). */
+export const dogFurs = ["short", "long", "curly", "fluffy"] as const;
+export type DogFur = (typeof dogFurs)[number];
 /** How grown a dog is: a `puppy` (small, with a big head for its body), a `juvenile` (a young dog, between the two) or an `adult`, which is the dog as it is drawn. */
 export const dogStages = ["puppy", "juvenile", "adult"] as const;
 export type DogStage = (typeof dogStages)[number];
@@ -262,6 +265,7 @@ export interface AnimalTraits {
     dogStage: DogStage;
     dogMarking: DogMarking;
     dogTail: DogTail;
+    dogFur: DogFur;
     /** A validated hex colour for a dog's markings, or "" for the colour the marking has. */
     dogMarkingColor: string;
     ears: DogEars;
