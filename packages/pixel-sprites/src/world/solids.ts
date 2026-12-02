@@ -139,9 +139,8 @@ function compute(map: TileMap): Boxes {
             if (doorTop > top) solid.push({ x: doorLeft, y: top, width: TILE_SIZE, height: doorTop - top });
         }
     }
-    // A tent is solid where it is drawn, from its second row down: the slanting sides count, so something can walk right up to the outline and
-    // not stop at the corner of an invisible rectangle. Its top row, the peak, is open like a building's roof, so something can stand behind
-    // the tent and be covered by it. The foot of the doorway is open.
+    // A tent has depth: only its front blocks, the lowest OBJECT_FOOT rows of what is drawn, as wide as the drawing is there on each side of the
+    // doorway. Everything above is open, so something can walk behind the tent, right up to its back, and be covered by it (see `mapDrawables`).
     for (const placed of map.tents) {
         const box = tentBox(placed.config);
         const footprint = tentFootprint(placed.config);
@@ -152,37 +151,32 @@ function compute(map: TileMap): Boxes {
         const doorLeft = (placed.x + door) * TILE_SIZE;
         doors.push({ x: doorLeft, y: bottom - TILE_SIZE, width: TILE_SIZE, height: TILE_SIZE });
         const raster = buildTent(placed.config);
-        // The drawn extent of a pixel row, within columns from..to (relative to the tent), or undefined when nothing is drawn there.
-        const extent = (row: number, from: number, to: number): [number, number] | undefined => {
-            let x0 = Infinity;
-            let x1 = -Infinity;
-            for (let x = from; x < to; x += 1) {
-                if (raster.px[row * raster.width + x] === 0) continue;
-                x0 = Math.min(x0, x);
-                x1 = Math.max(x1, x + 1);
-            }
-            return x0 === Infinity ? undefined : [x0, x1];
-        };
         const doorFrom = door * TILE_SIZE;
         const doorTo = doorFrom + TILE_SIZE;
-        // Rows with the same extent are one box. Down to the foot row the whole width counts; in the foot row, each side of the doorway.
-        let run: { x0: number; x1: number; y: number; rows: number } | undefined;
-        const flush = () => {
-            if (run) solid.push({ x: left + run.x0, y: top + run.y, width: run.x1 - run.x0, height: run.rows });
-            run = undefined;
-        };
-        const add = (row: number, range: [number, number] | undefined) => {
-            if (!range) return flush();
-            if (run && run.x0 === range[0] && run.x1 === range[1] && run.y + run.rows === row) run.rows += 1;
-            else {
-                flush();
-                run = { x0: range[0], x1: range[1], y: row, rows: 1 };
-            }
-        };
-        for (let row = TILE_SIZE; row < raster.height - TILE_SIZE; row += 1) add(row, extent(row, 0, raster.width));
-        flush();
+        // Rows with the same extent are one box.
         for (const [from, to] of [[0, doorFrom], [doorTo, raster.width]] as const) {
-            for (let row = raster.height - TILE_SIZE; row < raster.height; row += 1) add(row, extent(row, from, to));
+            let run: { x0: number; x1: number; y: number; rows: number } | undefined;
+            const flush = () => {
+                if (run) solid.push({ x: left + run.x0, y: top + run.y, width: run.x1 - run.x0, height: run.rows });
+                run = undefined;
+            };
+            for (let row = raster.height - OBJECT_FOOT; row < raster.height; row += 1) {
+                let x0 = Infinity;
+                let x1 = -Infinity;
+                for (let x = from; x < to; x += 1) {
+                    if (raster.px[row * raster.width + x] === 0) continue;
+                    x0 = Math.min(x0, x);
+                    x1 = Math.max(x1, x + 1);
+                }
+                if (x0 === Infinity) {
+                    flush();
+                } else if (run && run.x0 === x0 && run.x1 === x1) {
+                    run.rows += 1;
+                } else {
+                    flush();
+                    run = { x0, x1, y: row, rows: 1 };
+                }
+            }
             flush();
         }
     }
@@ -200,7 +194,7 @@ function boxes(map: TileMap): Boxes {
 
 /**
  * Where something cannot go, in world pixels, for movement that is not tied to tiles. Solid terrain and water are
- * whole tiles; a standing object is the part of it drawn on its blocking cells (a tree is its trunk); a building is its drawn wall and a tent its drawn outline below the peak, so a walker can come right up to its outline on
+ * whole tiles; a standing object is the part of it drawn on its blocking cells (a tree is its trunk); a building is its drawn wall and a tent only its front, so a walker can come right up to its outline on
  * the sides and the front. The roof rows above the wall are open: walk up behind a building and it covers you
  * (see `mapDrawables`). The foot of a door is open (see `doorBoxes`).
  */

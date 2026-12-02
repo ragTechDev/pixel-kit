@@ -77,6 +77,9 @@ import type { ObjectInfo } from "./objects";
 /** Things for a workshop, a rebuilding street or an off-grid yard: solar panels, a battery, a rain barrel, a solar still, bricks, a bench, a market stall and the small things that sit on them. */
 export const workshopIds = ["solar_panel", "solar_panel_hub", "battery", "rain_barrel", "solar_still", "brick_stack", "market_table", "kettle", "wall_shelf", "workbench", "box", "olive_stump", "book", "keyboard", "laptop", "laptop_off", "desk_laptop"] as const satisfies readonly WorkshopId[];
 
+/** A kettle or a laptop is low: only the front 4 pixels block, so a walker can stand just behind it and be covered by it. */
+const SMALL_FOOT = 4;
+
 export const workshopInfo: Record<WorkshopId, ObjectInfo> = {
     solar_panel: { width: 1, height: 1, layer: "standing", footprint: ["#"] },
     solar_panel_hub: { width: 2, height: 1, layer: "standing", footprint: ["##"] },
@@ -85,15 +88,15 @@ export const workshopInfo: Record<WorkshopId, ObjectInfo> = {
     solar_still: { width: 2, height: 1, layer: "standing", footprint: ["##"] },
     brick_stack: { width: 1, height: 1, layer: "standing", footprint: ["#"] },
     market_table: { width: 2, height: 1, layer: "standing", footprint: ["##"] },
-    kettle: { width: 1, height: 1, layer: "ground", footprint: ["."] },
+    kettle: { width: 1, height: 1, layer: "standing", footprint: ["#"], foot: SMALL_FOOT },
     wall_shelf: { width: 1, height: 1, layer: "standing", footprint: ["#"] },
     workbench: { width: 2, height: 1, layer: "standing", footprint: ["##"] },
     box: { width: 1, height: 1, layer: "standing", footprint: ["#"] },
     olive_stump: { width: 1, height: 1, layer: "standing", footprint: ["#"] },
     book: { width: 1, height: 1, layer: "ground", footprint: ["."] },
     keyboard: { width: 1, height: 1, layer: "ground", footprint: ["."] },
-    laptop: { width: 1, height: 1, layer: "ground", footprint: ["."] },
-    laptop_off: { width: 1, height: 1, layer: "ground", footprint: ["."] },
+    laptop: { width: 1, height: 1, layer: "standing", footprint: ["#"], foot: SMALL_FOOT },
+    laptop_off: { width: 1, height: 1, layer: "standing", footprint: ["#"], foot: SMALL_FOOT },
     desk_laptop: { width: 2, height: 1, layer: "standing", footprint: ["##"] }
 };
 

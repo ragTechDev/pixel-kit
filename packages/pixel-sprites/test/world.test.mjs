@@ -565,3 +565,16 @@ test("editMap checks every change as defineMap does", () => {
     const swapped = editMap(map, { remove: [{ id: "box", x: 0, y: 0 }], add: [{ id: "book", x: 0, y: 0 }] });
     assert.equal(queryCell(swapped, 0, 0).object, "book");
 });
+
+test("a kettle and a laptop are low standing objects: only their front 4 pixels block, so a mover can stand just behind them", async () => {
+    const { defineMap, townTileset, solidBoxes, queryCell, objectInfo } = await import("../dist/index.js");
+    for (const id of ["kettle", "laptop", "laptop_off"]) {
+        assert.equal(objectInfo[id].layer, "standing", id);
+        const map = defineMap(townTileset, ["gggg", "gggg"], [{ id, x: 1, y: 1 }]);
+        const boxes = solidBoxes(map);
+        assert.equal(boxes.length, 1, id);
+        assert.equal(boxes[0].height, 4, id);
+        assert.equal(boxes[0].y + boxes[0].height <= 32 && boxes[0].y >= 16, true, `${id} is inside its tile`);
+        assert.equal(queryCell(map, 1, 1).solid, true, `${id}: a walker on tiles cannot step onto it`);
+    }
+});

@@ -411,7 +411,7 @@ hero.feet;        // the colliding box; its bottom edge is the line it stands on
             </p>
             <h2>Behind a building</h2>
             <p>
-                The roof rows of a building (and the top row of a tent, its peak) are open, so a mover can walk up behind it. To have the building cover it, draw with <code>mapDrawables</code> instead of <code>buildMap</code>: the ground first, then each standing object and building, and the movers, sorted by the pixel row they stand on.
+                The roof rows of a building (and everything behind the front of a tent, and behind a kettle or a laptop) are open, so a mover can walk up behind it. To have the building cover it, draw with <code>mapDrawables</code> instead of <code>buildMap</code>: the ground first, then each standing object and building, and the movers, sorted by the pixel row they stand on.
             </p>
             <CodeBlock code={`import { mapDrawables } from "@ragtechdev/pixel-sprites";
 

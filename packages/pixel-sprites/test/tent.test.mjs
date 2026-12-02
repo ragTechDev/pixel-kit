@@ -54,11 +54,10 @@ test("a placed tent blocks walking, has a doorway, covers what is behind it and 
     assert.equal(door.solid, false);
     assert.deepEqual(doorBoxes(map), [{ x: 3 * TILE_SIZE, y: 3 * TILE_SIZE, width: TILE_SIZE, height: TILE_SIZE }]);
     const covers = (x, y) => solidBoxes(map).some((b) => x >= b.x && x < b.x + b.width && y >= b.y && y < b.y + b.height);
-    assert.ok(covers(1 * TILE_SIZE + 10, 2 * TILE_SIZE), "the drawn body blocks");
-    assert.ok(!covers(1 * TILE_SIZE + 2, 2 * TILE_SIZE), "the corner of the tent's box that is not drawn is open: a walker can come right up to the outline");
+    assert.ok(!covers(2 * TILE_SIZE, 2 * TILE_SIZE), "a tent has depth: its body above the front is open, so something can walk behind it");
     assert.ok(!covers(2 * TILE_SIZE, 1 * TILE_SIZE + 2), "the peak is open: something can stand behind the tent");
     assert.equal(queryCell(map, 2, 1).solid, true, "for a walker on tiles the whole tent is still solid");
-    assert.ok(covers(2 * TILE_SIZE, 3 * TILE_SIZE + 4));
+    assert.ok(covers(2 * TILE_SIZE, 3 * TILE_SIZE + 10), "the front blocks");
     assert.ok(!covers(3 * TILE_SIZE + 2, 3 * TILE_SIZE + 4));
     assert.equal(mapDrawables(map).standing.length, 1);
     assert.equal(buildMap(map).width, 8 * TILE_SIZE);
@@ -66,21 +65,25 @@ test("a placed tent blocks walking, has a doorway, covers what is behind it and 
     assert.throws(() => defineMap(townTileset, rows, [], [], [{ x: 0, y: 0 }, { x: 2, y: 1 }]), /overlaps/);
 });
 
-test("every blocking box of a tent is drawn: a pixel just outside the outline is open and the outline itself blocks", async () => {
-    const { defineMap, townTileset, solidBoxes, buildTent } = await import("../dist/index.js");
+test("only the front of a tent blocks: its lowest rows, as wide as they are drawn, with the doorway open", async () => {
+    const { defineMap, townTileset, solidBoxes, buildTent, OBJECT_FOOT } = await import("../dist/index.js");
     for (const style of tentStyles) {
         const config = { size: 4, style };
         const map = defineMap(townTileset, ["gggggg", "gggggg", "gggggg", "gggggg"], [], [], [{ config, x: 1, y: 0 }]);
         const r = buildTent(config);
         const boxes = solidBoxes(map);
         const blocked = (x, y) => boxes.some((b) => x >= b.x && x < b.x + b.width && y >= b.y && y < b.y + b.height);
-        for (let y = TILE_SIZE; y < r.height - TILE_SIZE; y += 1) {
-            const drawn = [...Array(r.width).keys()].filter((x) => r.px[y * r.width + x] !== 0);
-            if (!drawn.length) continue;
-            const left = TILE_SIZE + drawn[0];
-            const right = TILE_SIZE + drawn[drawn.length - 1];
-            assert.ok(blocked(left, y) && blocked(right, y), `${style} row ${y}: the outline blocks`);
-            assert.ok(!blocked(left - 1, y) && !blocked(right + 1, y), `${style} row ${y}: just outside is open`);
+        for (let y = 0; y < r.height - OBJECT_FOOT; y += 1) {
+            for (let x = 0; x < r.width; x += 1) assert.ok(!blocked(TILE_SIZE + x, y), `${style}: (${x}, ${y}) is behind the front and open`);
+        }
+        const doorFrom = 2 * TILE_SIZE;
+        assert.ok(!blocked(TILE_SIZE - 1, r.height - 1) && !blocked(TILE_SIZE + r.width, r.height - 1), `${style}: nothing blocks beside the tent`);
+        for (let y = r.height - OBJECT_FOOT; y < r.height; y += 1) {
+            for (let x = 0; x < r.width; x += 1) {
+                const inDoor = x >= doorFrom && x < doorFrom + TILE_SIZE;
+                if (inDoor) assert.ok(!blocked(TILE_SIZE + x, y), `${style}: the doorway is open`);
+                else if (r.px[y * r.width + x] !== 0) assert.ok(blocked(TILE_SIZE + x, y), `${style}: the drawn front blocks at (${x}, ${y})`);
+            }
         }
     }
 });
