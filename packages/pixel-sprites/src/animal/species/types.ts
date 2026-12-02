@@ -72,7 +72,8 @@ export type ChickenCombShade = (typeof chickenCombShades)[number];
 /** How long a chicken's wattle is, hanging under her beak: `short` (one row), `medium` (two, as she was drawn) or `long` (three). */
 export const chickenWattles = ["short", "medium", "long"] as const;
 export type ChickenWattle = (typeof chickenWattles)[number];
-export const dogEars = ["floppy", "pointed"] as const;
+/** A dog's ears: `floppy` (hanging), `pointed` (pricked up), `folded` (they stand and the tip folds over, as a collie's do) or `rose` (small and folded back, as a bulldog's or a whippet's). */
+export const dogEars = ["floppy", "pointed", "folded", "rose"] as const;
 export type DogEars = (typeof dogEars)[number];
 /**
  * How a dog is marked, over its coat: `none`, `tuxedo` (white on the muzzle, the chest and the feet, as a collie or a boxer has), `points` (tan on the muzzle, over the eyes and on the feet, as a rottweiler or
@@ -81,6 +82,9 @@ export type DogEars = (typeof dogEars)[number];
  */
 export const dogMarkings = ["none", "tuxedo", "points", "saddle", "brindle", "merle", "spotted"] as const;
 export type DogMarking = (typeof dogMarkings)[number];
+/** A dog's tail: `straight` (as it is drawn), `curled` (over its back, as a husky's, a pug's or a shiba's), `bobbed` (a short stub) or `plumed` (long, with feathers, as a setter's or a collie's). */
+export const dogTails = ["straight", "curled", "bobbed", "plumed"] as const;
+export type DogTail = (typeof dogTails)[number];
 /** How grown a dog is: a `puppy` (small, with a big head for its body), a `juvenile` (a young dog, between the two) or an `adult`, which is the dog as it is drawn. */
 export const dogStages = ["puppy", "juvenile", "adult"] as const;
 export type DogStage = (typeof dogStages)[number];
@@ -257,6 +261,7 @@ export interface AnimalTraits {
     duckStage: DuckStage;
     dogStage: DogStage;
     dogMarking: DogMarking;
+    dogTail: DogTail;
     /** A validated hex colour for a dog's markings, or "" for the colour the marking has. */
     dogMarkingColor: string;
     ears: DogEars;

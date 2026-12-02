@@ -10,6 +10,16 @@ import { dogFrontSnoutMask } from "../masks/dog/frontSnout.mask";
 import { dogSideBodyMask } from "../masks/dog/sideBody.mask";
 import { dogSideEarFloppyMask } from "../masks/dog/sideEarFloppy.mask";
 import { dogSideEarPointedMask } from "../masks/dog/sideEarPointed.mask";
+import { dogFrontEarFoldedMask } from "../masks/dog/frontEarFolded.mask";
+import { dogFrontEarRoseMask } from "../masks/dog/frontEarRose.mask";
+import { dogSideEarFoldedMask } from "../masks/dog/sideEarFolded.mask";
+import { dogSideEarRoseMask } from "../masks/dog/sideEarRose.mask";
+import { dogBackTailBobbedMask } from "../masks/dog/backTailBobbed.mask";
+import { dogBackTailCurledMask } from "../masks/dog/backTailCurled.mask";
+import { dogBackTailPlumedMask } from "../masks/dog/backTailPlumed.mask";
+import { dogSideTailBobbedMask } from "../masks/dog/sideTailBobbed.mask";
+import { dogSideTailCurledMask } from "../masks/dog/sideTailCurled.mask";
+import { dogSideTailPlumedMask } from "../masks/dog/sideTailPlumed.mask";
 import { dogSideHeadMask } from "../masks/dog/sideHead.mask";
 import { dogSideLegMask } from "../masks/dog/sideLeg.mask";
 import { dogSideSnoutMask } from "../masks/dog/sideSnout.mask";
@@ -22,6 +32,7 @@ import { animalClosedEyeMask } from "../masks/animal/closedEye.mask";
 import { EYE, NOSE, dot, eye, flat, own, shaded, standOn, swish, type LegSpot } from "./helpers";
 import { markOn, type MarkedPart } from "./dogMarkings";
 import { atDogStage } from "./ruminant/stages";
+import { mirrorMask } from "../../core/maskUtils";
 import { dogStages, type AnimalGroup, type AnimalPart, type AnimalView, type AnimalTraits, type Species } from "./types";
 import type { LegPose } from "../../avatar/legPoses";
 import type { Ramp } from "../../core/sprite";
@@ -46,8 +57,14 @@ const FRONT_BODY_X = 5;
 const SIDE_BODY_X = 2;
 /** Under the body's narrower bottom row (its columns 7 to 10), so each leg touches it. */
 const FRONT_LEG_XS = [{ x: 5 }, { x: 11 }];
-const FRONT_FLOPPY_EAR_XS = [4, 13];
-const FRONT_POINTED_EAR_XS = [5, 12];
+/** Where each kind of ear stands from the front and from behind: the hanging ones (floppy, rose) at the edges of the head, and the standing ones (pointed, folded) on top of it. */
+const FRONT_EAR_XS = { floppy: [4, 13], rose: [4, 13], pointed: [5, 12], folded: [5, 12] } as const;
+/** The ears of each kind, from the front and from the side: the left one as drawn and the right one its mirror, and whether it stands (and so perks and closes) or hangs (and so opens and closes). */
+const EAR_MASKS = {
+    front: { floppy: dogFrontEarFloppyMask, pointed: dogFrontEarPointedMask, folded: dogFrontEarFoldedMask, rose: dogFrontEarRoseMask },
+    side: { floppy: dogSideEarFloppyMask, pointed: dogSideEarPointedMask, folded: dogSideEarFoldedMask, rose: dogSideEarRoseMask }
+} as const;
+const EAR_Y = { floppy: FLOPPY_EAR_Y, rose: FLOPPY_EAR_Y, pointed: POINTED_EAR_Y, folded: POINTED_EAR_Y } as const;
 const BACK_TAIL_X = 8;
 /** Only the front shows the face: the snout, the nose (two dots) and the eyes. */
 const FRONT_SNOUT_X = 6;
@@ -60,7 +77,7 @@ const FRONT_BLUSH_Y = SNOUT_Y;
 const SIDE_HEAD_X = 11;
 /** The ear nearer the body is drawn over the head; the far one is drawn behind it, so a floppy one stands a pixel out for the head's outline to fall on it. */
 const SIDE_NEAR_EAR_X = SIDE_HEAD_X;
-const SIDE_FAR_EAR_X = { floppy: SIDE_HEAD_X + 9, pointed: SIDE_HEAD_X + 7 };
+const SIDE_FAR_EAR_X = { floppy: SIDE_HEAD_X + 9, rose: SIDE_HEAD_X + 9, pointed: SIDE_HEAD_X + 7, folded: SIDE_HEAD_X + 7 } as const;
 const SIDE_SNOUT_X = 13;
 const SIDE_NOSE_X = SIDE_SNOUT_X + 3;
 /** The eyes are two pixels high here, like the cow's and the sheep's, so they stand a row higher to clear the snout's outline. */
@@ -71,6 +88,19 @@ const SIDE_BLUSH_FAR_X = SIDE_SNOUT_X + 6;
 /** The tail is one height in the side and back views. */
 const TAIL_Y = 4;
 const SIDE_TAIL_X = 1;
+/** Each kind of tail, from the side and from behind, and where it stands from the straight tail's place: a curl is a row higher, a bob lower and a plume wider. */
+const SIDE_TAILS = {
+    straight: { mask: dogSideTailMask, dx: 0, dy: 0 },
+    curled: { mask: dogSideTailCurledMask, dx: 0, dy: -2 },
+    bobbed: { mask: dogSideTailBobbedMask, dx: 0, dy: 0 },
+    plumed: { mask: dogSideTailPlumedMask, dx: -1, dy: -1 }
+} as const;
+const BACK_TAILS = {
+    straight: { mask: dogBackTailMask, dx: 0, dy: 0 },
+    curled: { mask: dogBackTailCurledMask, dx: -1, dy: -1 },
+    bobbed: { mask: dogBackTailBobbedMask, dx: 0, dy: 1 },
+    plumed: { mask: dogBackTailPlumedMask, dx: -1, dy: 0 }
+} as const;
 /** How far a wag moves the tail, a pixel to one side: a step does it by itself, a dog standing still does it with its tail pose. */
 const WAG = 1;
 /** A dog does not wiggle its ears. A pointed pair can be perked up, a row taller, and closed, the tips each leaning a pixel in towards the other; floppy ears open a little at the bottom when it is alert and close against its head when it is relaxed. */
@@ -110,7 +140,6 @@ export const dog: Species = {
 function adultGroups(view: AnimalView, pose: LegPose, t: AnimalTraits): readonly AnimalGroup[] {
     // A custom hex colour replaces the coat, shaded the way a cow's is.
     const coat = t.coatColor ? rampFromHex(t.coatColor as HexColor) : animalCoats[t.coat as AnimalCoat];
-    const floppy = t.ears === "floppy";
     // A step wags the tail by itself, and a dog standing still wags it with its tail pose. The shift is a motion, so a puppy's tail moves a pixel too.
     // A puppy's snout stands inside its head, a pixel in from each side.
     // A cheek is two pixels across, and a puppy's, one.
@@ -121,24 +150,31 @@ function adultGroups(view: AnimalView, pose: LegPose, t: AnimalTraits): readonly
     const snout = (mask: readonly string[], x: number, head: readonly string[], headX: number): AnimalPart =>
         t.dogStage === "puppy" ? shaded(puppySnout(head[0].length - 2 * PUPPY_SNOUT_INSET), headX + PUPPY_SNOUT_INSET, SNOUT_Y, coat) : shaded(mask, x, SNOUT_Y, coat);
     const lean = t.tailPose === "left" ? -WAG : t.tailPose === "right" ? WAG : pose === "contactLeft" ? -WAG : pose === "contactRight" ? WAG : 0;
-    const tail = (mask: readonly string[], x: number): AnimalPart => ({ ...shaded(mask, x + lean, TAIL_Y, coat), ...(lean ? { motion: { x: lean, y: 0 } } : {}) });
+    const tail = (mask: readonly string[], x: number, y: number): AnimalPart => ({ ...shaded(mask, x + lean, y, coat), ...(lean ? { motion: { x: lean, y: 0 } } : {}) });
     // A part of the dog and the marking over it, if it has one: a shape (and where it stands) painted again, in the colour of the marking, straight after it.
     let salt = 0;
     const marked = (part: AnimalPart, kind: MarkedPart): AnimalPart[] => [part, ...markOn(t, coat, part, kind, view, (salt += 1))];
     // The legs grow with a puppy, which they would not as small flat marks.
     const legs = (mask: readonly string[], spots: readonly LegSpot[]): AnimalPart[] => standOn(mask, spots, LEGS_Y, coat, "base", view, pose, { left: [0], right: [1] }).flatMap((part) => marked({ ...part, grow: true as const }, "leg"));
-    // A pointed ear perked up (`up`) is a row taller, standing from the same base; closed (`down`), its tip leans in a pixel. A floppy ear stays hung from the top of it, and its lower rows open
-    // outward a pixel (`up`) or close in against the head (`down`). `outward` is which way is out for this ear, -1 for the left one.
-    const ear = (mask: readonly string[], x: number, y: number, outward: -1 | 1): AnimalPart => {
+    // An ear that stands (a pointed or a folded one) perked up (`up`) is a row taller, standing from the same base, and closed (`down`) its tip leans in a pixel. An ear that hangs (a floppy or a rose one) stays hung from
+    // the top of it, and its lower rows open outward a pixel (`up`) or close in against the head (`down`). `outward` is which way is out for this ear, -1 for the left one; a right ear is the left one's mirror.
+    const stands = t.ears === "pointed" || t.ears === "folded";
+    const ear = (side: "front" | "side", x: number, outward: -1 | 1): AnimalPart => {
+        const drawn = EAR_MASKS[side][t.ears];
+        const wide = drawn[0].length > 1;
+        const mask = outward === 1 && wide ? mirrorMask(drawn) : drawn;
+        // The base of a two-pixel ear is its inner column, which stands where a one-pixel ear does.
+        const at = wide && outward === -1 ? x - 1 : x;
+        const y = EAR_Y[t.ears];
         // One ear at a time: `upLeft` and `upRight` perk the ear on that side, the dog's left being the viewer's left except from behind.
         const left = outward === (view === "back" ? 1 : -1);
         const pose = t.earPose === "upLeft" ? (left ? "up" : "level") : t.earPose === "upRight" ? (left ? "level" : "up") : t.earPose;
-        if (pose === "level") return shaded(mask, x, y, coat);
-        if (!floppy && pose === "up") return shaded([mask[0], ...mask], x, y - EAR_PERK, coat);
-        const reach = floppy ? EAR_OPEN : EAR_CLOSE;
+        if (pose === "level") return shaded(mask, at, y, coat);
+        if (stands && pose === "up") return shaded([mask[0], ...mask], at, y - EAR_PERK, coat);
+        const reach = stands ? EAR_CLOSE : EAR_OPEN;
         const lean = (pose === "up" ? outward : -outward) * reach;
-        const from = floppy ? "top" : "bottom";
-        return { ...shaded(swish(mask, lean, reach, from), x - reach, y, coat), sway: { base: mask, lean, reach, ...(from === "bottom" ? { from } : {}) } };
+        const from = stands ? "bottom" : "top";
+        return { ...shaded(swish(mask, lean, reach, from), at - reach, y, coat), sway: { base: mask, lean, reach, ...(from === "bottom" ? { from } : {}) } };
     };
     // Closed eyes are a line a pixel lower than the open ones, reaching outward; a tongue hangs under the snout; and a snot bubble is a ring round one of the two nostrils.
     const eyeAt = (x: number, closedX: number): AnimalPart => (t.eyePose === "closed" ? flat(animalClosedEyeMask, closedX, EYES_Y + 1, EYE, "base") : flat(eye, x, EYES_Y, EYE, "base"));
@@ -154,25 +190,22 @@ function adultGroups(view: AnimalView, pose: LegPose, t: AnimalTraits): readonly
         return t.snot === "small" ? [flat(animalBubbleSmallMask, nx - 1, noseY - 1, own(animalInk.bubble), "base")] : [flat(animalBubbleLargeMask, nx - 2, noseY - 2, own(animalInk.bubble), "base")];
     };
     if (view === "side") {
-        const kind = floppy ? "floppy" : "pointed";
-        const sideEar = floppy ? dogSideEarFloppyMask : dogSideEarPointedMask;
-        const earY = floppy ? FLOPPY_EAR_Y : POINTED_EAR_Y;
         const nostrils = [SIDE_NOSE_X, SIDE_NOSE_X + 1] as const;
         return [
             {
                 name: "body",
                 parts: [
                     ...legs(dogSideLegMask, [{ x: 3 }, { x: 12 }]),
-                    tail(dogSideTailMask, SIDE_TAIL_X),
+                    tail(SIDE_TAILS[t.dogTail].mask, SIDE_TAIL_X + SIDE_TAILS[t.dogTail].dx, TAIL_Y + SIDE_TAILS[t.dogTail].dy),
                     ...marked(shaded(dogSideBodyMask, SIDE_BODY_X, BODY_Y, coat), "body")
                 ]
             },
             {
                 name: "head",
                 parts: [
-                    ear(sideEar, SIDE_FAR_EAR_X[kind], earY, 1),
+                    ear("side", SIDE_FAR_EAR_X[t.ears], 1),
                     ...marked(shaded(dogSideHeadMask, SIDE_HEAD_X, HEAD_Y, coat), "head"),
-                    ear(sideEar, SIDE_NEAR_EAR_X, earY, -1),
+                    ear("side", SIDE_NEAR_EAR_X, -1),
                     ...marked(snout(dogSideSnoutMask, SIDE_SNOUT_X, dogSideHeadMask, SIDE_HEAD_X), "snout"),
                     cheek(SIDE_BLUSH_X, NOSE_Y),
                     flat(dot, SIDE_BLUSH_FAR_X, NOSE_Y, animalInk.muzzle, "shadow"),
@@ -187,16 +220,13 @@ function adultGroups(view: AnimalView, pose: LegPose, t: AnimalTraits): readonly
             }
         ];
     }
-    const ears = (): AnimalPart[] =>
-        floppy
-            ? FRONT_FLOPPY_EAR_XS.map((x, i) => ear(dogFrontEarFloppyMask, x, FLOPPY_EAR_Y, i ? 1 : -1))
-            : FRONT_POINTED_EAR_XS.map((x, i) => ear(dogFrontEarPointedMask, x, POINTED_EAR_Y, i ? 1 : -1));
+    const ears = (): AnimalPart[] => FRONT_EAR_XS[t.ears].map((x, i) => ear("front", x, i ? 1 : -1));
     const standing: AnimalGroup = {
         name: "body",
         parts: [
             ...legs(dogFrontLegMask, FRONT_LEG_XS),
             ...marked(shaded(dogFrontBodyMask, FRONT_BODY_X, BODY_Y, coat), "body"),
-            ...(view === "back" ? [tail(dogBackTailMask, BACK_TAIL_X)] : [])
+            ...(view === "back" ? [tail(BACK_TAILS[t.dogTail].mask, BACK_TAIL_X + BACK_TAILS[t.dogTail].dx, TAIL_Y + BACK_TAILS[t.dogTail].dy)] : [])
         ]
     };
     // From behind the head is behind the body and the tail, which are drawn over its chin.
