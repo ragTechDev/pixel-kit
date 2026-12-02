@@ -1,5 +1,5 @@
 import { useEffect, type CSSProperties } from "react";
-import { useHandheld, useHeight } from "./hooks";
+import { useFullscreen, useHandheld, useHeight } from "./hooks";
 import { href, useRoute } from "./router";
 import { AnimalsPage } from "./pages/Animals";
 import { AvatarsPage } from "./pages/Avatars";
@@ -34,7 +34,9 @@ export default function App() {
     const inPlay = section === "play";
     // On a phone, Play is a handheld console that fills the screen, so the site header and footer step aside.
     const handheld = useHandheld();
-    const handheldPlay = inPlay && handheld;
+    // In full screen, on any device, the game fills the screen too.
+    const fullscreen = useFullscreen();
+    const handheldPlay = inPlay && (handheld || fullscreen);
     // Each Docs topic is its own page; /docs on its own is the first one.
     const docId = route.path[1] ?? docSections[0][0];
     const title = inDocs

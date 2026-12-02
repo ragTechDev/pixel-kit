@@ -825,11 +825,11 @@ test("at the restaurant's till the cashier takes an order from a menu, hands ove
     assert.equal(p.carrying(), "plate_burger");
 });
 
-test("the animals keep to their own areas: hens in the fenced run, a cow and a sheep, with a calf and a lamb, in the pen round the barn, and ducks at the water", () => {
+test("the animals keep to their own areas: hens in the fenced run, a cow and a sheep, with a calf and a lamb, in the pen round the barn, a dog and a puppy on the open ground in front, and ducks at the water", () => {
     const p = play();
     const pens = maps.places.town.pens;
     const animals = p.critters();
-    assert.deepEqual(animals.map((a) => a.config.species), ["chicken", "chicken", "chicken", "chicken", "chicken", "chicken", "chicken", "cow", "sheep", "cow", "sheep", "duck", "duck", "duck", "duck", "duck", "duck", "duck"]);
+    assert.deepEqual(animals.map((a) => a.config.species), ["chicken", "chicken", "chicken", "chicken", "chicken", "chicken", "chicken", "cow", "sheep", "cow", "sheep", "dog", "dog", "duck", "duck", "duck", "duck", "duck", "duck", "duck"]);
     // Which pen each animal belongs to, in order.
     const areaOf = [];
     pens.forEach((pen) => pen.animals.forEach(() => areaOf.push({ x: pen.area.x * 16, y: pen.area.y * 16, width: pen.area.width * 16, height: pen.area.height * 16 })));
@@ -1333,4 +1333,33 @@ test("the ducks swim on the water and walk on the land, and go through their mot
     for (const motion of ["float", "shake", "dabble", "flap", "sleep"]) assert.ok(water.has(motion), `afloat they ${motion}`);
     for (const motion of ["eat", "shake", "flap", "scratch", "sleep"]) assert.ok(land.has(motion), `ashore they ${motion}`);
     assert.ok(flappingAfloat > 20, "and flap their wings on the water");
+}));
+
+test("a dog and its puppy roam the open ground in front of the house and the pens: they trot about, doze, wag and perk their ears, and the puppy is the smaller", () => seeded(3, () => {
+    const p = play();
+    const dogs = p.critters().filter((a) => a.config.species === "dog");
+    assert.equal(dogs.length, 2);
+    const [dog, puppy] = dogs;
+    assert.equal(dog.config.dogStage ?? "adult", "adult");
+    assert.equal(puppy.config.dogStage, "puppy");
+    assert.ok(puppy.height <= dog.height && puppy.width <= dog.width);
+    const pen = maps.places.town.pens.find((pen) => pen.animals.some((a) => a.species === "dog"));
+    // Open ground, with no fence, in front of the house and the hens' run: above the field and the shop, and short of the cows' pen.
+    assert.ok(pen.area.y >= 6 && pen.area.x + pen.area.width <= 20, "in front of the house and the pens");
+    const area = { x: pen.area.x * 16, y: pen.area.y * 16, width: pen.area.width * 16, height: pen.area.height * 16 };
+    const moved = [false, false];
+    const seen = { slept: false, perked: false, wagged: false };
+    const start = dogs.map((a) => [a.x, a.y]);
+    for (let i = 0; i < 60 * 120; i += 1) {
+        p.game.advance(frame);
+        dogs.forEach((a, k) => {
+            assert.ok(a.x >= area.x && a.x + a.width <= area.x + area.width && a.y >= area.y && a.y + a.height <= area.y + area.height, `${k ? "the puppy" : "the dog"} stays on its ground`);
+            if (a.x !== start[k][0] || a.y !== start[k][1]) moved[k] = true;
+            if (a.sleeping) seen.slept = true;
+            if (a.wiggle > 0) seen.perked = true;
+            if (!a.heading && !a.sleeping && a.idle > 0.2) seen.wagged = true;
+        });
+    }
+    assert.ok(moved.every(Boolean), "both walk around");
+    assert.ok(seen.slept && seen.perked && seen.wagged, `the dogs doze, perk their ears and wag: ${JSON.stringify(seen)}`);
 }));

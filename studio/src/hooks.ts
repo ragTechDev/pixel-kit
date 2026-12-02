@@ -67,6 +67,24 @@ export function useHandheld(): boolean {
     return useMediaQuery(HANDHELD_QUERY);
 }
 
+type FullscreenDocument = Document & { webkitFullscreenElement?: Element | null };
+
+/** Whether the page is in full screen, on any device, kept current as it goes in and out (Safari's older prefixed events count too). */
+export function useFullscreen(): boolean {
+    return useSyncExternalStore(
+        (onChange) => {
+            document.addEventListener("fullscreenchange", onChange);
+            document.addEventListener("webkitfullscreenchange", onChange);
+            return () => {
+                document.removeEventListener("fullscreenchange", onChange);
+                document.removeEventListener("webkitfullscreenchange", onChange);
+            };
+        },
+        () => !!((document as FullscreenDocument).fullscreenElement ?? (document as FullscreenDocument).webkitFullscreenElement),
+        () => false
+    );
+}
+
 /** The visible size of the window in CSS pixels, kept current on resize and rotation. */
 export function useViewport() {
     // clientWidth leaves out a scrollbar, so an element sized to it never overflows the page.

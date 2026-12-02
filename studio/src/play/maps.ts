@@ -1,4 +1,4 @@
-import { defineMap, duckBreeds, houseTileset, queryCell, townTileset, randomAvatar, TILE_SIZE, type AnimalConfig, type AvatarConfig, type ObjectId, type PlacedObject, type TileMap } from "@ragtechdev/pixel-sprites";
+import { defineMap, dogBreeds, duckBreeds, houseTileset, queryCell, townTileset, randomAvatar, TILE_SIZE, type AnimalConfig, type AvatarConfig, type ObjectId, type PlacedObject, type TileMap } from "@ragtechdev/pixel-sprites";
 import type { Direction } from "@ragtechdev/pixel-engine";
 import { townMap } from "../worlds";
 
@@ -147,6 +147,8 @@ export const places: Record<PlaceId, Place> = {
                 left: 400,
                 over: 208
             }, animals: [{ species: "cow", coat: "brown", spots: "some", spotSeed: 3 }, { species: "sheep", coat: "white" }, { species: "cow", coat: "brown", spots: "some", spotSeed: 9, stage: "calf" }, { species: "sheep", coat: "white", sheepStage: "lamb" }] },
+            // A dog and its puppy, let loose with no fence: they roam the open ground in front of the house and the pens (tiles x 0 to 19, y 6 to 7), where the grass and the path meet.
+            { area: { x: 0, y: 6, width: 20, height: 2 }, animals: [dogBreeds.goldenRetriever, { ...dogBreeds.goldenRetriever, dogStage: "puppy" }] },
             // The ducks: along the bottom of the town, where the grass, the path and the sand run down to the water (tiles x 0 to 19, y 14 to 17). They walk on the land and swim on the water.
             { area: { x: 0, y: 14, width: 20, height: 4 }, water: (x, y) => waterAt(townMap, x, y), animals: [{ ...duckBreeds.pekin, spotSeed: 0 }, duckBreeds.mallardDrake, duckBreeds.mallardHen, duckBreeds.muscovy, { ...duckBreeds.pekin, duckStage: "duckling" }, { ...duckBreeds.mallardHen, duckStage: "duckling" }, { ...duckBreeds.mallardDrake, duckStage: "juvenile" }] }
         ],

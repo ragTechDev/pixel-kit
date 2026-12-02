@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import type { Action, Direction, Input } from "@ragtechdev/pixel-engine";
-import { useMediaQuery, useViewport } from "../hooks";
+import { useFullscreen, useMediaQuery, useViewport } from "../hooks";
 import type { Play } from "./game";
 import { capture, PlayCanvas } from "./PlayCanvas";
 
@@ -16,16 +16,7 @@ const fullscreenElement = () => (document as FullscreenDocument).fullscreenEleme
 
 /** Takes the whole screen, or gives it back. Safari's older prefixed calls count too. Left out where the browser has neither (an iPhone's). */
 export function FullscreenButton({ className = "gb-exit" }: { className?: string }) {
-    const [full, setFull] = useState(() => !!fullscreenElement());
-    useEffect(() => {
-        const change = () => setFull(!!fullscreenElement());
-        document.addEventListener("fullscreenchange", change);
-        document.addEventListener("webkitfullscreenchange", change);
-        return () => {
-            document.removeEventListener("fullscreenchange", change);
-            document.removeEventListener("webkitfullscreenchange", change);
-        };
-    }, []);
+    const full = useFullscreen();
     const root = document.documentElement as FullscreenElement;
     if (!root.requestFullscreen && !root.webkitRequestFullscreen) return null;
     const toggle = () => {
@@ -174,9 +165,10 @@ export function ConsoleDeck({ input }: { input: Input }) {
  * The world as a handheld console, for a phone: the screen in a bezel, a cross pad under the left thumb, A and B under
  * the right, and START in the middle. Held upright the screen is on top; on its side the pad and buttons move to the
  * sides. The picture stays at a whole-number zoom, so every game pixel is the same size. With `overlay` (held on its side,
- * with `span` as the zoom) the screen fills the whole window and the controls are drawn transparent on top of it.
+ * with `span` as the zoom) the screen fills the whole window and the controls are drawn transparent on top of it. In full screen, on any device, that is the layout: with no `exitHref` the
+ * only way out is the full screen button, and with `controls` off (a keyboard and no touch screen) the pad and buttons are left out and the game takes the keys at once.
  */
-export function Handheld({ play, exitHref, span, overlay }: { play: Play; exitHref: string; span?: number; overlay?: boolean }) {
+export function Handheld({ play, exitHref, span, overlay, controls = true }: { play: Play; exitHref?: string; span?: number; overlay?: boolean; controls?: boolean }) {
     const { width, height } = useViewport();
     const landscape = useMediaQuery("(orientation: landscape)");
     const { view } = play;
@@ -192,23 +184,25 @@ export function Handheld({ play, exitHref, span, overlay }: { play: Play; exitHr
         return (
             <div className="gb gb-over">
                 <div className="gb-over-screen">
-                    <PlayCanvas play={play} scale={scale} pad={false} fill />
+                    <PlayCanvas play={play} scale={scale} pad={false} fill autoFocus={!controls} />
                 </div>
                 <div className="gb-top">
-                    <a className="gb-exit" href={exitHref}>◂ Exit</a>
+                    {exitHref && <a className="gb-exit" href={exitHref}>◂ Exit</a>}
                     <FullscreenButton />
                 </div>
-                <div className="gb-over-controls">
-                    <Controls input={input} />
-                </div>
+                {controls && (
+                    <div className="gb-over-controls">
+                        <Controls input={input} />
+                    </div>
+                )}
             </div>
         );
     }
     return (
         <div className="gb">
             <div className="gb-top">
-                <a className="gb-exit" href={exitHref}>◂ Exit</a>
-                    <FullscreenButton />
+                {exitHref && <a className="gb-exit" href={exitHref}>◂ Exit</a>}
+                <FullscreenButton />
             </div>
             <div className={`gb-bezel${span ? " gb-span" : ""}`}>
                 <span className="gb-led" aria-hidden />

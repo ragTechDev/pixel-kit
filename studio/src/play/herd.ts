@@ -1,4 +1,4 @@
-import { TILE_SIZE, animalSize, buildAnimal, animalInk, buildAnimalParts, drinkCycle, peckCycle, scratchCycle, swimCycle, dabbleCycle, earCycle, eatCycle, sleepCycle, chickenSleepCycle, tailCycle, walkCycle, type AnimalConfig, type AnimalGrass, type HeadOrientation, type Raster } from "@ragtechdev/pixel-sprites";
+import { TILE_SIZE, animalSize, buildAnimal, animalInk, buildAnimalParts, drinkCycle, peckCycle, scratchCycle, swimCycle, dabbleCycle, earCycle, eatCycle, sleepCycle, chickenSleepCycle, tailCycle, earPerkCycle, walkCycle, type AnimalConfig, type AnimalGrass, type HeadOrientation, type Raster } from "@ragtechdev/pixel-sprites";
 import type { Box } from "@ragtechdev/pixel-sprites";
 import type { Direction } from "@ragtechdev/pixel-engine";
 import type { Pen } from "./maps";
@@ -18,6 +18,9 @@ const gait: Record<string, { speed: number; stride: number; idle: number; rest: 
 };
 /** The animals that graze, doze, blink, wiggle their ears and drink at the trough: the cow and the sheep. */
 const grazer = (c: { config: AnimalConfig }) => c.config.species === "cow" || c.config.species === "sheep";
+/** The animals that doze, blink and move their ears when they stand: the cow, the sheep and the dog (which does not graze, and has no trough in its part of the town). */
+const dog = (c: { config: AnimalConfig }) => c.config.species === "dog";
+const mammal = (c: { config: AnimalConfig }) => grazer(c) || dog(c);
 /**
  * What a hen does whenever she stops, one after another and round again: pecks at the ground, shakes her tail, opens her wings, flaps them and folds them, then scratches the ground with a foot. Each hen begins at a
  * different one, so they are not all doing the same thing at once. A hen the hero speaks to flaps her wings as well.
@@ -61,8 +64,8 @@ const bird = (c: { config: AnimalConfig }) => hen(c) || duck(c);
 /** A chick or a juvenile is too small for the ramp of the hen house: only a grown chicken goes in. */
 const grown = (c: { config: AnimalConfig }) => (c.config.chickenStage ?? "adult") === "adult";
 
-/** A calf or a lamb: the small stage of the cow and the sheep. */
-const young = (c: { config: AnimalConfig }) => c.config.stage === "calf" || c.config.sheepStage === "lamb";
+/** A calf, a lamb or a puppy: the small stage of the cow, the sheep and the dog. */
+const young = (c: { config: AnimalConfig }) => c.config.stage === "calf" || c.config.sheepStage === "lamb" || c.config.dogStage === "puppy";
 /**
  * How the animal gets about. A calf or a lamb is a little slower on legs that swing a pixel a pose (the cow\'s and the sheep\'s swing of two is scaled down with her), so a step of hers
  * is half as far and her feet stay where they are on the ground.
@@ -73,8 +76,9 @@ const walk = (c: { config: AnimalConfig }) => {
 };
 /** Seconds each pose of eating grass lasts: a bite, then the chews. */
 const EAT_STEP = 0.3;
-/** Seconds each pose of an idle tail swish lasts. */
+/** Seconds each pose of an idle tail swish lasts, and of a dog's wag, which is quick. */
 const SWISH_STEP = 0.5;
+const WAG_STEP = 0.16;
 /** A cow wiggles her ears now and then: a burst this many seconds long, a pose every `WIGGLE_STEP`, and a rest of a few seconds between. */
 const WIGGLE_TIME = 0.9;
 const WIGGLE_STEP = 0.12;
@@ -358,7 +362,7 @@ export function createHerd(pen: Pen, random: () => number = Math.random): Herd {
             c.timer = 1e6;
             return;
         }
-        if (grazer(c)) {
+        if (mammal(c)) {
             const roll = random();
             // Now and then she goes to the water to drink, or dozes off where she stands.
             // The trough has room for two, each at its own place; one that finds both places taken does something else.
@@ -431,8 +435,9 @@ export function createHerd(pen: Pen, random: () => number = Math.random): Herd {
             ...(c.swimming
                 ? { swimPose: c.motion === "dabble" ? dabbleCycle[Math.floor(c.motionClock / DABBLE_STEP) % dabbleCycle.length] : swimCycle[Math.floor((c.heading ? c.travelled / STROKE : c.idle / BOB_STEP)) % swimCycle.length] }
                 : {}),
-            tailPose: bird(c) ? (c.motion === "shake" ? tailCycle[Math.floor(c.motionClock / SHAKE_STEP) % tailCycle.length] : "level") : c.heading || c.sleeping ? "level" : tailCycle[Math.floor(c.idle / SWISH_STEP) % tailCycle.length],
-            earPose: c.wiggle > 0 && !c.sleeping ? earCycle[Math.floor(c.wiggle / WIGGLE_STEP) % earCycle.length] : "level",
+            tailPose: bird(c) ? (c.motion === "shake" ? tailCycle[Math.floor(c.motionClock / SHAKE_STEP) % tailCycle.length] : "level") : c.heading || c.sleeping ? "level" : dog(c) ? tailCycle[Math.floor(c.idle / WAG_STEP) % tailCycle.length] : tailCycle[Math.floor(c.idle / SWISH_STEP) % tailCycle.length],
+            // A cow wiggles her ears; a dog perks one, then the other.
+            earPose: c.wiggle > 0 && !c.sleeping ? (dog(c) ? earPerkCycle : earCycle)[Math.floor(c.wiggle / WIGGLE_STEP) % (dog(c) ? earPerkCycle : earCycle).length] : "level",
             eatPose: duck(c) ? (!c.swimming && c.motion === "eat" ? eatCycle[Math.floor(c.motionClock / EAT_STEP) % eatCycle.length] : "none") : c.grazing && !c.heading ? eatCycle[Math.floor(c.idle / EAT_STEP) % eatCycle.length] : "none",
             ...(grass ? { grass } : {}),
             ...mood(c)
@@ -484,7 +489,7 @@ export function createHerd(pen: Pen, random: () => number = Math.random): Herd {
             c.sleeping = false;
             c.drinking = false;
             c.goal = undefined;
-            if (grazer(c)) c.wiggle = Math.max(c.wiggle, 1e-3);
+            if (mammal(c)) c.wiggle = Math.max(c.wiggle, 1e-3);
             // A hen that is spoken to flaps her wings at the hero, while she stands facing them.
             if (bird(c)) startFlap(c);
         },
@@ -516,7 +521,7 @@ export function createHerd(pen: Pen, random: () => number = Math.random): Herd {
                         c.timer = 0.3 + random() * 0.5;
                     }
                 }
-                if (grazer(c)) {
+                if (mammal(c)) {
                     // Every few seconds, for a moment, she flicks her ears up and down.
                     if (c.wiggle > 0) c.wiggle = c.wiggle + dt >= WIGGLE_TIME ? 0 : c.wiggle + dt;
                     else {
@@ -527,7 +532,7 @@ export function createHerd(pen: Pen, random: () => number = Math.random): Herd {
                         }
                     }
                 }
-                if (grazer(c) || c.goal) {
+                if (mammal(c) || c.goal) {
                     // Her eyes shut for a moment every few seconds.
                     if (c.blink > 0) c.blink = c.blink + dt >= BLINK_TIME ? 0 : c.blink + dt;
                     else {
