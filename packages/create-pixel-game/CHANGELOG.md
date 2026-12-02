@@ -10,6 +10,11 @@ To draft the next entry from the commit history, run `pnpm changelog create-pixe
 
 <!-- next-release -->
 
+## [0.1.6] - 2026-12-02
+
+### Changed
+- **The starter depends on `@ragtechdev/pixel-sprites` `^0.18.1`.** A tent has depth for a mover: only its front blocks, so a character can walk behind it and be covered by it, and the doorway is a shallow recess, so nothing walks through the tent either way. A kettle and a laptop are standing objects that block their front only. A new project installs, type-checks and builds with it (`pnpm verify`).
+
 ## [0.1.5] - 2026-12-02
 
 ### Changed
