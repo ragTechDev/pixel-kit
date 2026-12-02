@@ -10,6 +10,7 @@ import { rubbleRock4Mask } from "../masks/objects/rubble/rock4.mask";
 import { rubblePlankMask } from "../masks/objects/rubble/plank.mask";
 import { rubbleSlantMask } from "../masks/objects/rubble/slant.mask";
 import { rubbleRebarMask } from "../masks/objects/rubble/rebar.mask";
+import { rubbleSpikeMask } from "../masks/objects/rubble/spike.mask";
 
 /**
  * Rubble: single stones and sticks, and piles built from them. A `rock_pile` (2×2 tiles) and a `rock_heap` (1×1) show the first `count` of
@@ -58,8 +59,11 @@ const heapPieces: readonly ObjectPart[] = [
     stone(rubbleRock4Mask, 6, 6),
     timber(rubbleSlantMask, 5, 4),
     concrete(rubbleRock4Mask, 1, 12),
-    iron(rubbleRebarMask, 3, 8)
+    iron(rubbleSpikeMask, 1, 4)
 ];
+
+/** Pieces that sit behind the others, though they come later: an iron bar sticking out from among the stones, not lying across them. */
+const behind: Readonly<Record<RubbleId, ReadonlySet<number>>> = { rock: new Set(), stick: new Set(), rock_pile: new Set(), rock_heap: new Set([5]) };
 
 export const rubbleParts: Record<RubbleId, readonly ObjectPart[]> = {
     rock: [stone(rubbleRock3Mask, 2, 7)],
@@ -77,5 +81,7 @@ export function pileCount(id: "rock_pile" | "rock_heap", options?: FruitTreeOpti
 
 /** The parts of a pile or heap with its first `count` pieces. */
 export function pileParts(id: "rock_pile" | "rock_heap", count: number = pileLimits[id]): readonly ObjectPart[] {
-    return rubbleParts[id].slice(0, count);
+    const shown = rubbleParts[id].slice(0, count);
+    // The pieces behind are drawn first, so the ones in front cover their ends; which pieces show still follows the count.
+    return [...shown.filter((_, i) => behind[id].has(i)), ...shown.filter((_, i) => !behind[id].has(i))];
 }
