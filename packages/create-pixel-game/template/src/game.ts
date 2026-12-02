@@ -1,6 +1,6 @@
 import { buildAvatar, buildMap, mapTileSize, TILE_SIZE, type Raster, type TileMap } from "@ragtechdev/pixel-sprites";
 import { drawRaster } from "@ragtechdev/pixel-sprites/canvas";
-import { createCamera, createGame, createWalker, isWalkable, type Direction, type Game, type Scene } from "@ragtechdev/pixel-engine";
+import { createCamera, createGame, createWalker, isWalkable, legPoseOf, type Direction, type Game, type Scene } from "@ragtechdev/pixel-engine";
 import { house, town } from "./maps";
 
 /** The picture is 10 by 9 tiles, the resolution of a classic handheld's screen. */
@@ -22,13 +22,16 @@ const places: Record<PlaceName, Place> = {
     house: { map: house, arrive: { x: 7, y: 10, facing: "up" }, doors: { "6,11": "town", "7,11": "town" } }
 };
 
-// One avatar per way of facing. Change the options to change how the hero looks (see the Avatars page in the docs).
+// One avatar per way of facing and frame of the walk, built the first time it is needed. Change `look` to change how the hero looks
+// (see the Avatars page in the docs).
 const orientation = { up: "back", down: "front", left: "left", right: "right" } as const;
-const hero: Record<Direction, Raster> = {
-    up: buildAvatar({ headOrientation: orientation.up }),
-    down: buildAvatar({ headOrientation: orientation.down }),
-    left: buildAvatar({ headOrientation: orientation.left }),
-    right: buildAvatar({ headOrientation: orientation.right })
+const look = {};
+const frames = new Map<string, Raster>();
+const heroFrame = (facing: Direction, legPose: ReturnType<typeof legPoseOf>): Raster => {
+    const key = `${facing}:${legPose}`;
+    let raster = frames.get(key);
+    if (!raster) frames.set(key, (raster = buildAvatar({ ...look, headOrientation: orientation[facing], legPose })));
+    return raster;
 };
 
 const pixels = (map: TileMap) => {
@@ -71,8 +74,8 @@ export function createWorld(): Game<Ctx> {
                 ctx.fillStyle = "#1e1e2e";
                 ctx.fillRect(0, 0, VIEW.width, VIEW.height);
                 drawRaster(ctx, ground, -camera.x, -camera.y);
-                // The avatar is a tile and a half tall, so it stands 8 px above its tile, and is centred on it.
-                const sprite = hero[walker.facing];
+                // The avatar is a tile and a half tall, so it stands 8 px above its tile, and is centred on it. Its legs swing as it walks.
+                const sprite = heroFrame(walker.facing, legPoseOf(walker));
                 const centre = Math.floor((TILE_SIZE - sprite.width) / 2);
                 drawRaster(ctx, sprite, walker.x - camera.x + centre, walker.y - camera.y - 8);
             }
