@@ -8,7 +8,8 @@ import { gzipSync } from "node:zlib";
 // Raised by about 600 B each for `createMover` (free pixel movement), which is 1562 -> 2159 B for the core entry.
 // Raised by about 450 B each for `createCarry` (an avatar picking an object up and holding it): the core entry is 2159 -> 2600 B.
 // Raised by about 200 B each for `createPopups` (a picture that appears over something else for a moment): the core entry is 2600 -> 2813 B.
-const BUDGETS = { "index.js": 2900, "dom.js": 3450, "react.js": 3750 };
+// Raised by about 600 B each for `createDialogue` (lines typed out, with choices) and `createClock` (a day number and an hour): the core entry is 2813 -> 3421 B.
+const BUDGETS = { "index.js": 3500, "dom.js": 4010, "react.js": 4280 };
 
 function collect(file, seen = new Set()) {
   if (seen.has(file)) return seen;

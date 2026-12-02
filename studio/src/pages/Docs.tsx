@@ -466,6 +466,32 @@ for (const popup of popups.active) {
 }
 
 popups.clear();   // removes them all`} />
+            <h2>Talking, and telling the time</h2>
+            <p>
+                <code>createDialogue</code> holds a conversation: lines that appear letter by letter, and choices. It draws nothing. You draw the box from <code>line</code>, <code>shown</code> and <code>choice</code>, and the value of each choice is whatever you want to hear back. <code>createClock</code> keeps a day number and an hour, and <code>update</code> says how many days ended, so you do the day's work (things grow, the weather changes) when it is not 0.
+            </p>
+            <CodeBlock code={`import { createClock, createDialogue } from "@ragtechdev/pixel-engine";
+
+const talk = createDialogue();
+talk.start([
+    { speaker: "Salma", text: "I have a keyboard. Do you want it?", choices: [
+        { label: "Yes. And thank you.", value: "warm" },
+        { label: "Only if you will learn how it works.", value: "teach" }
+    ] },
+    { speaker: "Salma", text: "Deal." }
+]);
+
+// Each update: type the text out; up and down move the highlight; the a action advances.
+talk.update(dt);
+if (game.input.wasPressed("down")) talk.move(1);
+if (game.input.wasPressed("a") && talk.advance() === "done") console.log(talk.picks);   // ["teach"]
+
+const clock = createClock({ dayLength: 240, hour: 6 });
+if (clock.update(dt) > 0) {
+    // a day ended: grow the saplings, change the weather
+}
+clock.between(6, 18);   // true in daylight
+clock.nextDay();        // sleep: the next day starts at 6`} />
             <h2>What blocks the way</h2>
             <p>
                 <code>isWalkable</code> reads the sprites package's map data, so collision always agrees with what you drew. It is false off the map, on solid terrain, on water, and on the blocking cells of an object.

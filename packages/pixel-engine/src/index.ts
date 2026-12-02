@@ -6,5 +6,7 @@ export { createWalker, isWalkable, neighbor, type Walker, type WalkerOptions, ty
 export { createMover, isOpen, overlaps, type Mover, type MoverOptions } from "./mover";
 export { createCarry, type Carry, type CarryOptions, type CarryPhase, type CarryPose } from "./carry";
 export { createPopups, type Anchor, type Popup, type PopupOptions, type Popups, type Rect } from "./popups";
+export { createDialogue, type AdvanceResult, type Choice, type Dialogue, type DialogueOptions, type Line } from "./dialogue";
+export { createClock, type Clock, type ClockOptions } from "./clock";
 export { createScenes, type Scene, type SceneStack } from "./scenes";
 export { createGame, type Game, type GameOptions } from "./game";
