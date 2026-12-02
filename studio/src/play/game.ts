@@ -1,6 +1,6 @@
-import { avatarEatCycle, avatarSleepCycle, defineMap, mapDrawables, mapTileSize, objectInfo, produceLimits, randomAvatar, tileSeasons, walkCycle, TILE_SIZE, type AnimalGrass, type AvatarConfig, type AvatarFrame, type Box, type ObjectId, type PlacedObject, type Raster, type TileMap } from "@ragtechdev/pixel-sprites";
+import { avatarEatCycle, avatarSleepCycle, defineMap, mapDrawables, mapTileSize, objectInfo, produceLimits, randomAvatar, tileSeasons, TILE_SIZE, type AnimalGrass, type AvatarConfig, type AvatarFrame, type Box, type ObjectId, type PlacedObject, type Raster, type TileMap } from "@ragtechdev/pixel-sprites";
 import { drawRaster } from "@ragtechdev/pixel-sprites/canvas";
-import { createCamera, createCarry, createGame, createPopups, createMover, isOpen, overlaps, type Camera, type Direction, type Game, type Mover, type Scene } from "@ragtechdev/pixel-engine";
+import { createCamera, createCarry, createGame, createPopups, createMover, isOpen, legPoseOf, overlaps, type Camera, type Direction, type Game, type Mover, type Scene } from "@ragtechdev/pixel-engine";
 import { createHerd, type Critter, type Herd } from "./herd";
 import { heroLook, places, start, type Npc, type Place, type PlaceId, type Spawn } from "./maps";
 import { avatarFrame, bittenObject, trimmedIcon, trimmedObject, type Trimmed } from "./sprites";
@@ -344,10 +344,8 @@ export function createPlay(options: PlayOptions = { theme: "summer" }, view: Vie
                 drawRaster(ctx, drawables.ground, -camera.x, -camera.y);
 
                 // Everything that stands is drawn back to front by the line it stands on, so a building covers a character
-                // behind it and a character in front covers the building. A frame every half tile, so two tiles are one
-                // full stride. Walking left or up the position counts down, so the cycle runs backwards.
-                const travelled = hero.facing === "left" || hero.facing === "up" ? -(hero.x + hero.y) : hero.x + hero.y;
-                const legPose = hero.moving ? walkCycle[Math.floor((((travelled % (2 * TILE_SIZE)) + 2 * TILE_SIZE) % (2 * TILE_SIZE)) / ((2 * TILE_SIZE) / walkCycle.length))] : "neutral";
+                // behind it and a character in front covers the building. The legs come from how far the hero has walked (`legPoseOf`).
+                const legPose = legPoseOf(hero);
                 // Rasters are cropped to their content (hair and a side view change the width), so centre each avatar on its tile.
                 const centred = (raster: { width: number }) => Math.floor((TILE_SIZE - raster.width) / 2);
                 const stand = (raster: Raster, x: number, y: number) => (ctx: CanvasRenderingContext2D) => drawRaster(ctx, raster, x - camera.x, y - camera.y);

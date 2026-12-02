@@ -4,6 +4,7 @@ export { actions, createInput, directions, isAction, type Action, type Direction
 export { cameraOrigin, createCamera, type Camera, type Size } from "./camera";
 export { createWalker, isWalkable, neighbor, type Walker, type WalkerOptions, type WalkOptions, type WalkResult } from "./walker";
 export { createMover, isOpen, overlaps, type Mover, type MoverOptions } from "./mover";
+export { legPoseOf, type LegPoseName, type Strider } from "./stride";
 export { createCarry, type Carry, type CarryOptions, type CarryPhase, type CarryPose } from "./carry";
 export { createPopups, type Anchor, type Popup, type PopupOptions, type Popups, type Rect } from "./popups";
 export { createDialogue, type AdvanceResult, type Choice, type Dialogue, type DialogueOptions, type Line } from "./dialogue";

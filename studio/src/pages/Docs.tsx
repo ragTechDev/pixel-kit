@@ -466,6 +466,15 @@ for (const popup of popups.active) {
 }
 
 popups.clear();   // removes them all`} />
+            <h2>Legs that walk</h2>
+            <p>
+                A walker or a mover only says where a character is. To make the legs swing, ask <code>legPoseOf</code> for this frame's <code>legPose</code> and build the avatar with it. The frame comes from how far the character has travelled, so the feet match the ground, and it is <code>"neutral"</code> when standing still. It takes anything with <code>x</code>, <code>y</code>, <code>facing</code> and <code>moving</code>, so it fits both.
+            </p>
+            <CodeBlock code={`import { buildAvatar } from "@ragtechdev/pixel-sprites";
+import { legPoseOf } from "@ragtechdev/pixel-engine";
+
+// Each render. Cache by orientation and pose: there are only a few of each.
+const frame = buildAvatar({ headOrientation: "front", legPose: legPoseOf(hero) });`} />
             <h2>Talking, and telling the time</h2>
             <p>
                 <code>createDialogue</code> holds a conversation: lines that appear letter by letter, and choices. It draws nothing. You draw the box from <code>line</code>, <code>shown</code> and <code>choice</code>, and the value of each choice is whatever you want to hear back. <code>createClock</code> keeps a day number and an hour, and <code>update</code> says how many days ended, so you do the day's work (things grow, the weather changes) when it is not 0.
