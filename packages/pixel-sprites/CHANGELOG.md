@@ -10,6 +10,28 @@ To draft the next entry from the commit history, run `pnpm changelog pixel-sprit
 
 <!-- next-release -->
 
+## [0.16.0] - 2026-12-02
+
+### Breaking changes
+
+- **One middle growth stage, `juvenile`, for every animal.** The cow's `stage: "young"` is now `"juvenile"` (`animalStages`: `calf`, `juvenile`, `adult`, `mother`) and the sheep's `sheepStage: "growing"` is now `"juvenile"` (`sheepStages`: `lamb`, `juvenile`, `adult`, `pregnant`), so a chicken, a duck, a cow, a sheep and a dog all go baby, `juvenile`, adult. A saved config with the old value resolves to `adult`, as any unknown value does; the pictures at each stage are unchanged. The sheep's `fleece: "growing"` is a different option and is the same.
+
+### Added
+
+- **A dog moves like a cow.** Its head is its own group (`buildAnimalParts` gives it a head and a body), so `headPose` raises and lowers it. `tailPose` wags its tail, and a walk wags it by itself (`tailCycle`). `earPose` perks a pointed pair up and closes their tips, and opens a floppy pair a little at the bottom or closes it against the head (`earCycle`); `upLeft` and `upRight` perk one ear at a time (`earPerkCycle`, which only a dog has). `eyePose`, `tonguePose`, `snot` and `snotNostril` close its eyes, put its tongue out and blow a bubble at its nose, so `blinkCycle`, `sleepCycle` and `drinkCycle` work on it.
+- **A dog grows.** `dogStage` (`dogStages`: `puppy`, `juvenile`, `adult`, the default): the same dog scaled down, a puppy with a big head, a short broad snout and a one-pixel cheek, and its feet on the same ground. Its legs swing forward and back from the side as it walks (`DOG_LEG_SWING`).
+- **Dog coats and markings.** Four new coats (`chocolate`, `cream`, `fawn`, `blue`, ten in all), a hex `coatColor` as a cow has, and `dogMarking` (`dogMarkings`: `none`, `tuxedo`, `points`, `saddle`, `brindle`, `merle`, `spotted`) with an optional hex `dogMarkingColor`. Where the spots and patches fall comes from `spotSeed`.
+- **Dog ears, tails, coats and builds.** `ears` also take `folded` and `rose`. `dogTail` (`dogTails`: `straight`, `curled`, `bobbed`, `plumed`), `dogFur` (`dogFurs`: `short`, `long`, `curly`, `fluffy`), `dogLegs` (`dogLegLengths`: `normal`, `short`, with the feet on the same ground) and `dogMuzzle` (`dogMuzzles`: `medium`, `short`, `long`).
+- **`dogBreeds`**: seventeen ready-made dogs (`labrador`, `goldenRetriever`, `germanShepherd`, `husky`, `corgi`, `dachshund`, `poodle`, `pug`, `bulldog`, `dalmatian`, `borderCollie`, `beagle`, `shibaInu`, `rottweiler`, `doberman`, `greyhound`, `australianShepherd`) to spread into a config, as `duckBreeds` does. They are looks drawn to the kit's art, not exact copies.
+- **`editMap`** changes a map while it is played. A map never changes in place: it returns a new map with terrain blocks replaced and objects added or removed, with its own collision and picture, and checks every change as `defineMap` does.
+- **A rebuilding street.** Seventeen objects (solar panel and array, battery, rain barrel, solar still, brick stack, market table, kettle, wall shelf, workbench, box, olive stump, book, keyboard, laptop, laptop off, desk with laptop), each with a war-damage recipe, and ten icons (rubble, brick, water drop, sapling, sun, rain, almanac, quest marker, battery, part slot) in two new categories, `nature` and `devices`.
+
+### Changed
+
+- **A dog is redrawn**: a rounder body, a head with the face turned a little from the side as the cow's and the sheep's are, a snout, a tongue, cheeks, and two-pixel eyes. Its picture is 28 by 18 (it was 19 by 15) to hold every pose and choice.
+- **Shared parts**: the blush, closed-eye and snot-bubble masks are shared by every animal, and a dog's and a bird's positions are named constants shared by their front and back views, so the views cannot drift apart. The face of an avatar uses one set of eye, mouth and nose positions.
+- **An animal's size is worked out faster**: a tenth of the time it took.
+
 ## [0.15.0] - 2026-12-01
 
 ### Added
