@@ -55,6 +55,8 @@ test("a placed tent blocks walking, has a doorway, covers what is behind it and 
     assert.deepEqual(doorBoxes(map), [{ x: 3 * TILE_SIZE, y: 3 * TILE_SIZE, width: TILE_SIZE, height: TILE_SIZE }]);
     const covers = (x, y) => solidBoxes(map).some((b) => x >= b.x && x < b.x + b.width && y >= b.y && y < b.y + b.height);
     assert.ok(covers(1 * TILE_SIZE + 2, 2 * TILE_SIZE));
+    assert.ok(!covers(2 * TILE_SIZE, 1 * TILE_SIZE + 2), "the peak is open: something can stand behind the tent");
+    assert.equal(queryCell(map, 2, 1).solid, true, "for a walker on tiles the whole tent is still solid");
     assert.ok(covers(2 * TILE_SIZE, 3 * TILE_SIZE + 4));
     assert.ok(!covers(3 * TILE_SIZE + 2, 3 * TILE_SIZE + 4));
     assert.equal(mapDrawables(map).standing.length, 1);

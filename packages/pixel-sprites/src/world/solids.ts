@@ -139,7 +139,8 @@ function compute(map: TileMap): Boxes {
             if (doorTop > top) solid.push({ x: doorLeft, y: top, width: TILE_SIZE, height: doorTop - top });
         }
     }
-    // A tent is solid as a block of whole tiles, with its doorway open at the foot. Unlike a building's roof, nothing of it is walk-behind.
+    // A tent is solid as a block of whole tiles from its second row down, with its doorway open at the foot. Its top row, the peak, is open like
+    // a building's roof, so something can stand behind the tent and be covered by it.
     for (const placed of map.tents) {
         const box = tentBox(placed.config);
         const footprint = tentFootprint(placed.config);
@@ -149,7 +150,8 @@ function compute(map: TileMap): Boxes {
         const bottom = (placed.y + box.height) * TILE_SIZE;
         const doorLeft = (placed.x + door) * TILE_SIZE;
         doors.push({ x: doorLeft, y: bottom - TILE_SIZE, width: TILE_SIZE, height: TILE_SIZE });
-        solid.push({ x: left, y: top, width: box.width * TILE_SIZE, height: box.height * TILE_SIZE - TILE_SIZE });
+        const wallTop = top + TILE_SIZE;
+        if (bottom - TILE_SIZE > wallTop) solid.push({ x: left, y: wallTop, width: box.width * TILE_SIZE, height: bottom - TILE_SIZE - wallTop });
         if (doorLeft > left) solid.push({ x: left, y: bottom - TILE_SIZE, width: doorLeft - left, height: TILE_SIZE });
         const right = (placed.x + box.width) * TILE_SIZE;
         if (right > doorLeft + TILE_SIZE) solid.push({ x: doorLeft + TILE_SIZE, y: bottom - TILE_SIZE, width: right - doorLeft - TILE_SIZE, height: TILE_SIZE });
