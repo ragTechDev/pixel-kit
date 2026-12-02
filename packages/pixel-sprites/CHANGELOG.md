@@ -10,6 +10,11 @@ To draft the next entry from the commit history, run `pnpm changelog pixel-sprit
 
 <!-- next-release -->
 
+## [0.17.0] - 2026-12-02
+
+### Breaking changes
+- **A mover can walk behind a tent.** `solidBoxes` no longer includes the top row of a tent, its peak, so something can walk up behind the tent and be covered by it when drawn with `mapDrawables`, as it can behind a building's roof. Before, the whole tent was solid. A walker on tiles is not affected: `queryCell` still reports every tent tile as solid. If your game kept a mover out of that row, add your own box for it.
+
 ## [0.16.0] - 2026-12-02
 
 ### Breaking changes
