@@ -23,6 +23,10 @@ import { dogSideTailPlumedMask } from "../masks/dog/sideTailPlumed.mask";
 import { dogSideHeadMask } from "../masks/dog/sideHead.mask";
 import { dogSideLegMask } from "../masks/dog/sideLeg.mask";
 import { dogSideSnoutMask } from "../masks/dog/sideSnout.mask";
+import { dogFrontSnoutShortMask } from "../masks/dog/frontSnoutShort.mask";
+import { dogSideSnoutShortMask } from "../masks/dog/sideSnoutShort.mask";
+import { dogFrontSnoutLongMask } from "../masks/dog/frontSnoutLong.mask";
+import { dogSideSnoutLongMask } from "../masks/dog/sideSnoutLong.mask";
 import { dogSideTailMask } from "../masks/dog/sideTail.mask";
 import { animalBlushMask } from "../masks/animal/blush.mask";
 import { dogTongueMask } from "../masks/dog/tongue.mask";
@@ -114,6 +118,19 @@ const EAR_OPEN = 1;
  */
 const PUPPY_SNOUT_INSET = 1;
 const puppySnout = (width: number): readonly string[] => [`0${"1".repeat(width - 1)}0`, "1".repeat(width)];
+/**
+ * The three muzzles, from the front and from the side: the snout (the plain one is the mask the view draws), how far it stands from the plain snout's place, and how far the nose and the tongue move with it: a long muzzle
+ * has its nose at the tip, two rows down from the front and three pixels along from the side.
+ */
+const MUZZLES = {
+    medium: { front: { mask: undefined, dx: 0, noseDy: 0, noseDx: 0 }, side: { mask: undefined, dx: 0, noseDy: 0, noseDx: 0 } },
+    short: { front: { mask: dogFrontSnoutShortMask, dx: 1, noseDy: 0, noseDx: 0 }, side: { mask: dogSideSnoutShortMask, dx: 1, noseDy: 0, noseDx: 0 } },
+    long: { front: { mask: dogFrontSnoutLongMask, dx: 1, noseDy: 2, noseDx: 0 }, side: { mask: dogSideSnoutLongMask, dx: 0, noseDy: 0, noseDx: 3 } }
+} as const;
+/** How far short legs lower the body and the head: the legs lose this many rows, and everything else moves down by as many pixels, so the feet stay on the ground. */
+const SHORT_LEGS = 2;
+/** How many rows tall a dog's legs are, from the side and from the front. */
+const DOG_LEG_ROWS = 4;
 /** The tongue hangs below the snout, from its middle. */
 const TONGUE_Y = SNOUT_Y + 3;
 
@@ -128,8 +145,12 @@ export const dog: Species = {
     coats: ["brown", "black", "white", "golden", "grey", "ginger", "chocolate", "cream", "fawn", "blue"],
     headOffset(view, pose, t) {
         if (pose === "level") return { x: 0, y: 0 };
-        return (t.dogStage === "puppy" ? puppyHeadMoves : t.dogStage === "juvenile" ? juvenileHeadMoves : headMoves)[view === "side" ? "side" : "front"][pose];
+        const move = (t.dogStage === "puppy" ? puppyHeadMoves : t.dogStage === "juvenile" ? juvenileHeadMoves : headMoves)[view === "side" ? "side" : "front"][pose];
+        // On short legs the head already stands lower, so lowering it goes less far (and a tongue out is cut off at the ground).
+        return pose === "lowered" && t.dogLegs === "short" ? { x: move.x, y: Math.max(1, move.y - SHORT_LEGS) } : move;
     },
+    // The legs end here, and so does the picture.
+    ground: LEGS_Y + DOG_LEG_ROWS,
     dogStages,
     // The dog at its stage of growth: drawn as an adult, then scaled (see `atDogStage`).
     groups(view, pose, t) {
@@ -145,11 +166,14 @@ function adultGroups(view: AnimalView, pose: LegPose, t: AnimalTraits): readonly
     // A puppy's snout stands inside its head, a pixel in from each side.
     // A cheek is two pixels across, and a puppy's, one.
     const cheek = (x: number, y: number): AnimalPart => flat(t.dogStage === "puppy" ? dot : animalBlushMask, x, y, animalInk.muzzle, "shadow");
-    const noseY = t.dogStage === "puppy" ? NOSE_Y + PUPPY_NOSE_DROP : NOSE_Y;
+    // A puppy's face is its own whatever the muzzle: a short, broad one.
+    const puppy = t.dogStage === "puppy";
+    const muzzle = MUZZLES[puppy ? "medium" : t.dogMuzzle][view === "side" ? "side" : "front"];
+    const noseY = puppy ? NOSE_Y + PUPPY_NOSE_DROP : NOSE_Y + muzzle.noseDy;
     // Tan points include a spot above each eye.
     const brows = (xs: readonly number[]): AnimalPart[] => (t.dogMarking === "points" ? xs.map((x) => ({ ...flat(dot, x, EYES_Y - 1, t.dogMarkingColor ? rampFromHex(t.dogMarkingColor as HexColor) : animalCoats.tan, "base"), grow: true as const })) : []);
     const snout = (mask: readonly string[], x: number, head: readonly string[], headX: number): AnimalPart =>
-        t.dogStage === "puppy" ? shaded(puppySnout(head[0].length - 2 * PUPPY_SNOUT_INSET), headX + PUPPY_SNOUT_INSET, SNOUT_Y, coat) : shaded(mask, x, SNOUT_Y, coat);
+        puppy ? shaded(puppySnout(head[0].length - 2 * PUPPY_SNOUT_INSET), headX + PUPPY_SNOUT_INSET, SNOUT_Y, coat) : shaded(muzzle.mask ?? mask, x + muzzle.dx, SNOUT_Y, coat);
     const lean = t.tailPose === "left" ? -WAG : t.tailPose === "right" ? WAG : pose === "contactLeft" ? -WAG : pose === "contactRight" ? WAG : 0;
     const tail = (mask: readonly string[], x: number, y: number): AnimalPart => ({ ...shaded(mask, x + lean, y, coat), ...(lean ? { motion: { x: lean, y: 0 } } : {}) });
     // A part of the dog and the marking over it, if it has one: a shape (and where it stands) painted again, in the colour of the marking, straight after it.
@@ -166,7 +190,13 @@ function adultGroups(view: AnimalView, pose: LegPose, t: AnimalTraits): readonly
         return marked(shaded(fur === "long" && kind === "body" ? fringed(mask) : mask, x, y, coat), kind);
     };
     // The legs grow with a puppy, which they would not as small flat marks.
-    const legs = (mask: readonly string[], spots: readonly LegSpot[]): AnimalPart[] => standOn(mask, spots, LEGS_Y, coat, "base", view, pose, { left: [0], right: [1] }).flatMap((part) => marked({ ...part, grow: true as const }, "leg"));
+    // Short legs lose rows, and stand lower by as many, so the feet are where they were; the legs are noted, because everything else is lowered afterwards.
+    const drop = t.dogLegs === "short" ? SHORT_LEGS : 0;
+    const legParts = new Set<AnimalPart>();
+    const legs = (mask: readonly string[], spots: readonly LegSpot[]): AnimalPart[] =>
+        standOn(mask.slice(drop), spots, LEGS_Y + drop, coat, "base", view, pose, { left: [0], right: [1] }).flatMap((part) => marked({ ...part, grow: true as const }, "leg").map((p) => (legParts.add(p), p)));
+    const settle = (groups: readonly AnimalGroup[]): readonly AnimalGroup[] =>
+        drop === 0 ? groups : groups.map((g) => ({ name: g.name, parts: g.parts.map((p) => (legParts.has(p) ? p : { ...p, y: p.y + drop })) }));
     // An ear that stands (a pointed or a folded one) perked up (`up`) is a row taller, standing from the same base, and closed (`down`) its tip leans in a pixel. An ear that hangs (a floppy or a rose one) stays hung from
     // the top of it, and its lower rows open outward a pixel (`up`) or close in against the head (`down`). `outward` is which way is out for this ear, -1 for the left one; a right ear is the left one's mirror.
     const stands = t.ears === "pointed" || t.ears === "folded";
@@ -195,7 +225,7 @@ function adultGroups(view: AnimalView, pose: LegPose, t: AnimalTraits): readonly
         if (t.tonguePose === "in") return [];
         // It comes out a row at a time: the top third, two thirds, then all of it.
         const rows = t.tonguePose === "peek" ? Math.ceil(mask.length / 3) : t.tonguePose === "half" ? Math.ceil((2 * mask.length) / 3) : mask.length;
-        return [flat(mask.slice(0, rows), x, TONGUE_Y, own(animalInk.tongue), "base")];
+        return [flat(mask.slice(0, rows), x, TONGUE_Y + (puppy ? 0 : muzzle.noseDy), own(animalInk.tongue), "base")];
     };
     const bubble = (nostrils: readonly [number, number]): AnimalPart[] => {
         if (t.snot === "none") return [];
@@ -203,8 +233,8 @@ function adultGroups(view: AnimalView, pose: LegPose, t: AnimalTraits): readonly
         return t.snot === "small" ? [flat(animalBubbleSmallMask, nx - 1, noseY - 1, own(animalInk.bubble), "base")] : [flat(animalBubbleLargeMask, nx - 2, noseY - 2, own(animalInk.bubble), "base")];
     };
     if (view === "side") {
-        const nostrils = [SIDE_NOSE_X, SIDE_NOSE_X + 1] as const;
-        return [
+        const nostrils = [SIDE_NOSE_X + muzzle.noseDx, SIDE_NOSE_X + muzzle.noseDx + 1] as const;
+        return settle([
             {
                 name: "body",
                 parts: [
@@ -222,7 +252,7 @@ function adultGroups(view: AnimalView, pose: LegPose, t: AnimalTraits): readonly
                     ...marked(snout(dogSideSnoutMask, SIDE_SNOUT_X, dogSideHeadMask, SIDE_HEAD_X), "snout"),
                     cheek(SIDE_BLUSH_X, NOSE_Y),
                     flat(dot, SIDE_BLUSH_FAR_X, NOSE_Y, animalInk.muzzle, "shadow"),
-                    ...tongue(dogTongueMask, SIDE_NOSE_X),
+                    ...tongue(dogTongueMask, SIDE_NOSE_X + muzzle.noseDx),
                     flat(dot, nostrils[0], noseY, NOSE, "base"),
                     flat(dot, nostrils[1], noseY, NOSE, "base"),
                     ...bubble(nostrils),
@@ -231,7 +261,7 @@ function adultGroups(view: AnimalView, pose: LegPose, t: AnimalTraits): readonly
                     eyeAt(SIDE_EYE_XS[1], SIDE_EYE_XS[1])
                 ]
             }
-        ];
+        ]);
     }
     const ears = (): AnimalPart[] => FRONT_EAR_XS[t.ears].map((x, i) => ear("front", x, i ? 1 : -1));
     const standing: AnimalGroup = {
@@ -243,9 +273,9 @@ function adultGroups(view: AnimalView, pose: LegPose, t: AnimalTraits): readonly
         ]
     };
     // From behind the head is behind the body and the tail, which are drawn over its chin.
-    if (view === "back") return [{ name: "head", parts: [...ears(), ...coated(dogFrontHeadMask, FRONT_HEAD_X, HEAD_Y, "head")] }, standing];
+    if (view === "back") return settle([{ name: "head", parts: [...ears(), ...coated(dogFrontHeadMask, FRONT_HEAD_X, HEAD_Y, "head")] }, standing]);
     const nostrils = [FRONT_NOSE_X, FRONT_NOSE_X + 1] as const;
-    return [
+    return settle([
         standing,
         {
             name: "head",
@@ -263,5 +293,5 @@ function adultGroups(view: AnimalView, pose: LegPose, t: AnimalTraits): readonly
                 eyeAt(FRONT_EYE_XS[1], FRONT_EYE_XS[1])
             ]
         }
-    ];
+    ]);
 }

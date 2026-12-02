@@ -88,6 +88,12 @@ export type DogTail = (typeof dogTails)[number];
 /** A dog's coat: `short` (as it is drawn), `long` (hair fringing its body and its hanging ears, as a setter's does), `curly` (a bumpy outline, as a poodle's) or `fluffy` (a thick coat, a pixel bigger all round with flecks of light, as a husky's). */
 export const dogFurs = ["short", "long", "curly", "fluffy"] as const;
 export type DogFur = (typeof dogFurs)[number];
+/** How long a dog's legs are: `normal`, or `short` (the body and head stand two pixels lower on shorter legs, as a corgi's and a dachshund's do). */
+export const dogLegLengths = ["normal", "short"] as const;
+export type DogLegLength = (typeof dogLegLengths)[number];
+/** How long a dog's muzzle is: `medium` (as it is drawn), `short` (flat-faced, as a pug's or a bulldog's) or `long` (as a collie's or a greyhound's). */
+export const dogMuzzles = ["medium", "short", "long"] as const;
+export type DogMuzzle = (typeof dogMuzzles)[number];
 /** How grown a dog is: a `puppy` (small, with a big head for its body), a `juvenile` (a young dog, between the two) or an `adult`, which is the dog as it is drawn. */
 export const dogStages = ["puppy", "juvenile", "adult"] as const;
 export type DogStage = (typeof dogStages)[number];
@@ -266,6 +272,8 @@ export interface AnimalTraits {
     dogMarking: DogMarking;
     dogTail: DogTail;
     dogFur: DogFur;
+    dogLegs: DogLegLength;
+    dogMuzzle: DogMuzzle;
     /** A validated hex colour for a dog's markings, or "" for the colour the marking has. */
     dogMarkingColor: string;
     ears: DogEars;
@@ -340,6 +348,8 @@ export interface Species {
     headOffset?(view: AnimalView, pose: AnimalHeadPose, traits: AnimalTraits): { readonly x: number; readonly y: number };
     /** How far eating moves the head group on top of the lowered head, so it bobs as she chews. */
     eatOffset?(view: AnimalView, pose: AnimalEatPose): { readonly x: number; readonly y: number };
+    /** The row of its picture the feet stand on, below which nothing is drawn (the canvas ends there), for a species whose head can reach down past its feet: a dog's long tongue, lowered on short legs, is cut off at the ground. */
+    readonly ground?: number;
     /** The stages of growth it goes through, if it has them. */
     readonly stages?: readonly AnimalStage[];
     /** The stages of growth of a chicken, if it has them. */

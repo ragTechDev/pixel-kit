@@ -47,6 +47,7 @@ import {
     chickenEarlobeColours,
     chickenBreeds,
     duckBreeds,
+    dogBreeds,
     duckPatterns,
     duckCollars,
     duckStages,
@@ -60,6 +61,8 @@ import {
     dogMarkings,
     dogTails,
     dogFurs,
+    dogLegLengths,
+    dogMuzzles,
     randomAnimal,
     resolveAnimalConfig,
     SPOT_SEEDS,
@@ -132,6 +135,8 @@ const CHOICES = {
     earlobe: { title: "Earlobes", hint: "The lobes on the sides of her head: none, white, turquoise or red.", options: chickenEarlobes },
     wattle: { title: "Wattle", hint: "How long the wattle hanging under her beak is: short, medium or long. A chicken always has one.", options: chickenWattles },
     ears: { title: "Ears", hint: "Hanging, pricked up, folded over at the tip, or small and folded back (a rose ear).", options: dogEars },
+    dogLegs: { title: "Legs", hint: "Normal, or short, as a corgi's or a dachshund's.", options: dogLegLengths },
+    dogMuzzle: { title: "Muzzle", hint: "Medium, short and flat-faced (a pug), or long (a collie).", options: dogMuzzles },
     dogFur: { title: "Coat", hint: "Short, long (fringed), curly (bumpy) or fluffy (thick, with flecks of light).", options: dogFurs },
     dogTail: { title: "Tail", hint: "Straight, curled over the back, bobbed or plumed.", options: dogTails },
     horns: { title: "Horns", hint: "A cow with or without horns.", options: cowHorns },
@@ -175,13 +180,17 @@ const COLOURS = {
 } as const;
 type ColourField = keyof typeof COLOURS;
 
-/** The ready-made duck a look is, if it is exactly one (every choice the breed sets is the same), and nothing once anything has been changed. */
+/** The ready-made breeds, for the species that have them. */
+const BREEDS: Partial<Record<string, Record<string, AnimalConfig>>> = { duck: duckBreeds, dog: dogBreeds };
+
+/** The ready-made duck or dog a look is, if it is exactly one (every choice the breed sets is the same), and nothing once anything has been changed. */
 function breedOf(look: ResolvedAnimalConfig): string | undefined {
     const same = (breed: AnimalConfig) => {
         const resolved = resolveAnimalConfig(breed);
         return (Object.keys(resolved) as (keyof ResolvedAnimalConfig)[]).every((k) => k === "headOrientation" || k === "legPose" || resolved[k] === look[k]);
     };
-    return Object.keys(duckBreeds).find((name) => same(duckBreeds[name as keyof typeof duckBreeds]));
+    const breeds = BREEDS[look.species];
+    return breeds && Object.keys(breeds).find((name) => same(breeds[name]));
 }
 
 function loadLook(): AnimalConfig {
@@ -464,10 +473,10 @@ export function AnimalsPage({ route }: { route: Route }) {
                 <section className="panel dressing" aria-label="Customise">
                     <Options title="Species" options={animalSpecies} value={look.species} make={(species) => buildAnimal({ species })} onPick={pickSpecies} />
                     <Options title="Coat" hint="Each species has its own colours." options={animalCoatsFor(look.species)} value={look.coat} make={(coat) => buildAnimal({ ...look, coat, coatColor: "", woolColor: "", bodyColor: "", tailColor: "", chestColor: "", wingColor: "", headColor: "", hackleColor: "", saddleColor: "", legColor: "", beakColor: "", faceColor: "", earlobeColor: "", combColor: "", headOrientation: "right" })} extra={pickers("coat")} onPick={(coat) => setCfg((prev) => ({ ...resolveAnimalConfig(prev), coat, coatColor: "", woolColor: "", bodyColor: "", tailColor: "", chestColor: "", wingColor: "", headColor: "", hackleColor: "", saddleColor: "", legColor: "", beakColor: "", faceColor: "", earlobeColor: "" }))} />
-                    {look.species === "duck" && (
-                        <Options<string> title="Breed" hint="A ready-made look: pick one, then change anything you like below." options={Object.keys(duckBreeds)} value={breedOf(look) ?? ""}
-                            make={(breed) => buildAnimal({ ...duckBreeds[breed as keyof typeof duckBreeds], headOrientation: "right" })}
-                            onPick={(breed) => setCfg((prev) => ({ ...duckBreeds[breed as keyof typeof duckBreeds], headOrientation: resolveAnimalConfig(prev).headOrientation }))} />
+                    {BREEDS[look.species] && (
+                        <Options<string> title="Breed" hint="A ready-made look: pick one, then change anything you like below." options={Object.keys(BREEDS[look.species]!)} value={breedOf(look) ?? ""}
+                            make={(breed) => buildAnimal({ ...BREEDS[look.species]![breed], headOrientation: "right" })}
+                            onPick={(breed) => setCfg((prev) => ({ ...BREEDS[look.species]![breed], headOrientation: resolveAnimalConfig(prev).headOrientation }))} />
                     )}
                     {loose.length > 0 && (
                         <div className="opt-section">
