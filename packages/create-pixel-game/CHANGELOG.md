@@ -10,6 +10,11 @@ To draft the next entry from the commit history, run `pnpm changelog create-pixe
 
 <!-- next-release -->
 
+## [0.1.7] - 2026-12-02
+
+### Changed
+- **The starter depends on `@ragtechdev/pixel-sprites` `^0.19.0`.** It adds rubble you can clear a piece at a time: `rock`, `stick`, `rock_pile` and `rock_heap`, with a `count` of the pieces they show. A new project installs, type-checks and builds with it (`pnpm verify`).
+
 ## [0.1.6] - 2026-12-02
 
 ### Changed
