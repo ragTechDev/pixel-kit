@@ -10,6 +10,12 @@ To draft the next entry from the commit history, run `pnpm changelog create-pixe
 
 <!-- next-release -->
 
+## [0.1.4] - 2026-12-02
+
+### Changed
+- **The starter's hero walks with swinging legs.** The legs come from `legPoseOf`, so the feet match the ground, and each facing and leg frame is built the first time it is needed. Before, the hero glided on one still picture per direction.
+- **The starter depends on `@ragtechdev/pixel-engine` `^0.4.0`**, which has `legPoseOf`, `createDialogue` and `createClock`.
+
 ## [0.1.3] - 2026-12-01
 
 ### Changed
