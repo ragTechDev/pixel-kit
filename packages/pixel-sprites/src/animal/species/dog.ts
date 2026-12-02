@@ -14,8 +14,7 @@ import { dogSideLegMask } from "../masks/dog/sideLeg.mask";
 import { dogSideSnoutMask } from "../masks/dog/sideSnout.mask";
 import { dogSideTailMask } from "../masks/dog/sideTail.mask";
 import { animalBlushMask } from "../masks/animal/blush.mask";
-import { dogFrontTongueMask } from "../masks/dog/frontTongue.mask";
-import { dogSideTongueMask } from "../masks/dog/sideTongue.mask";
+import { dogTongueMask } from "../masks/dog/tongue.mask";
 import { animalBubbleLargeMask } from "../masks/animal/bubbleLarge.mask";
 import { animalBubbleSmallMask } from "../masks/animal/bubbleSmall.mask";
 import { animalClosedEyeMask } from "../masks/animal/closedEye.mask";
@@ -169,7 +168,7 @@ function adultGroups(view: AnimalView, pose: LegPose, t: AnimalTraits): readonly
                     snout(dogSideSnoutMask, SIDE_SNOUT_X, dogSideHeadMask, SIDE_HEAD_X),
                     cheek(SIDE_BLUSH_X, NOSE_Y),
                     flat(dot, SIDE_BLUSH_FAR_X, NOSE_Y, animalInk.muzzle, "shadow"),
-                    ...tongue(dogSideTongueMask, SIDE_NOSE_X),
+                    ...tongue(dogTongueMask, SIDE_NOSE_X),
                     flat(dot, nostrils[0], noseY, NOSE, "base"),
                     flat(dot, nostrils[1], noseY, NOSE, "base"),
                     ...bubble(nostrils),
@@ -203,7 +202,7 @@ function adultGroups(view: AnimalView, pose: LegPose, t: AnimalTraits): readonly
                 shaded(dogFrontHeadMask, FRONT_HEAD_X, HEAD_Y, coat),
                 snout(dogFrontSnoutMask, FRONT_SNOUT_X, dogFrontHeadMask, FRONT_HEAD_X),
                 ...FRONT_BLUSH_XS.map((x) => cheek(x, FRONT_BLUSH_Y)),
-                ...tongue(dogFrontTongueMask, FRONT_NOSE_X),
+                ...tongue(dogTongueMask, FRONT_NOSE_X),
                 flat(dot, nostrils[0], noseY, NOSE, "base"),
                 flat(dot, nostrils[1], noseY, NOSE, "base"),
                 ...bubble(nostrils),
