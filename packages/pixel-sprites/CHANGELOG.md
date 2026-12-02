@@ -10,6 +10,15 @@ To draft the next entry from the commit history, run `pnpm changelog pixel-sprit
 
 <!-- next-release -->
 
+## [0.19.0] - 2026-12-02
+
+### Added
+- **Rubble you can clear a piece at a time.** `rock` and `stick` are single stones and planks (or iron bars, the broken timber and metal of a ruined street, not twigs), and `rock_pile` (2×2 tiles) and `rock_heap` (1×1) are piles built from stones, concrete lumps, timber and iron bars in fixed shapes and places. A pile or heap shows the first `count` of its pieces (up to 10 and 6, listed in `produceLimits`), so a pile can be cleared with `editMap` and a heap can grow, and every count is a believable smaller pile. The pieces are drawn from new `stone` and `concrete` ramps. All four block only their front, so a mover can walk behind one and be covered by it. They are in the studio's Objects library with a Pieces control.
+- **`produceLimits` also lists `rock_pile` and `rock_heap`.** It still lists the fruit and vegetable limits, so code that reads it by id is not affected.
+
+### Changed
+- The `rubble` terrain tile is unchanged. Place rubble as a `rock_pile` object when it should be cleared.
+
 ## [0.18.1] - 2026-12-02
 
 ### Fixed
