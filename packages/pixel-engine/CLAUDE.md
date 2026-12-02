@@ -30,6 +30,38 @@ A small, framework-agnostic game runtime for tile-based pixel-art worlds built o
 - **Build the library first.** The scripts call `build:deps` (`pnpm --filter "@ragtechdev/pixel-engine^..." build`) so `typecheck`, `test` and `build` work on a fresh checkout, where `packages/pixel-sprites/dist` does not exist.
 - **Types come from the library's built `dist`.** `tsup` leaves the peer external. A `paths` mapping to the library's source was deliberately not used, because it risks inlining the library's types into this package's declarations. If you want one, build and read `dist/*.d.ts` first.
 
+## Telling game features from engine features
+
+A game asks for many things. Most stay in the game. Use this to decide, and write the verdict in the table below when a game raises a new one, so it is decided once.
+
+**Generalize into the engine when all of these hold:**
+1. A different tile-based game would want the same *mechanism*, even if its content is different (a dialogue box is generic; the words are not).
+2. The mechanism can be pure state and time, with no DOM, no randomness and no art (the core's rules). Drawing and sound stay in the game, or in `/dom` or `/react`.
+3. It can be named without the game's vocabulary. If the best name is `gig` or `almanac`, it is game content.
+4. The game has used it more than once, or a second game certainly will. Before that, keep it in the game and keep it small, so it can be lifted out whole.
+
+**Keep it in the game when** it is content (data tables, text, quest steps), a rule only this game has (a power budget shared between two machines), or presentation (panels, frames, layout).
+
+**Where the map is concerned, the sprites library owns it.** Collision and the picture belong to the map, so changing a map (clearing rubble, planting, removing a crate) is `editMap` in `pixel-sprites`, not an engine function. The engine reads the new map through `isWalkable` and `queryCell` as before.
+
+**Already covered, so do not add them again:** acting on what is in front of you is the `a` action plus `neighbor(tx, ty, facing)` for a walker (or `overlaps` with a box in front of a mover); a delay or a countdown is a number the game's `update(dt)` subtracts from.
+
+Verdicts so far (from Olive Sunrise, a rebuilding game; its checklist is in that repository's `docs/08-asset-engine-checklist.md`):
+
+| Feature | Verdict | Why |
+|---|---|---|
+| Runtime tile and object changes | Done: `editMap` in `pixel-sprites` | The map owns its collision. |
+| Interact with the tile in front | Done: `a` and `neighbor` | Nothing to add. |
+| Dialogue with choices | Generalize, next | The state machine (lines, choices, advance, a chosen result) is generic and pure; the frame and words are the game's. Add `createDialogue` when a second box is needed. |
+| Day clock | Generalize, next | Day number, time of day and "a day ended" are generic and pure. Weather is a game table keyed off the clock. |
+| Growth timers | Game, on the clock | A growth stage is data (days to reach each) plus the clock; `fruit_tree` stages already come from `pixel-sprites`. |
+| Inventory and named items | Wait | Counts by id are trivial now. Lift out a `createInventory` when two features share one (parts and bricks, say). |
+| Quest chain and parts tracker | Wait | The machinery (steps, conditions, a counter) may generalize, but its shape is not known until two quests exist. The content stays in the game. |
+| Save and load | Wait, then core plus `/dom` | Serializing state with a version is pure (core); where it is stored is `/dom`. Needs a real game that saves. |
+| NPC records and behaviour | Game | Who they are and what they do is content. A shared wander or follow step can be added if two games need it. |
+| Seeded drop table (salvage on rubble) | Game | The table is content. If it needs reproducible chance, use a seeded generator in the game, since the core has no randomness. |
+| Power budget, gig puzzle, workbench slots, almanac panel | Game | Rules and presentation that only this game has. |
+
 ## Tests
 
 `node:test` against `dist` (`pnpm test` builds first). Add a test with every function you add.
@@ -40,7 +72,7 @@ A small, framework-agnostic game runtime for tile-based pixel-art worlds built o
 
 ## Adding a function
 
-1. Say what the game needs it for. If a different game would not want it, it belongs in the game's repo, not here.
+1. Say what the game needs it for, and run it through "Telling game features from engine features" above. If a different game would not want it, it belongs in the game's repo, not here.
 2. Put it in the right entry (pure goes in core), export it from that entry's `index.ts`, and update `test/api.test.mjs`.
 3. Add tests, run `pnpm typecheck && pnpm test && pnpm size` from the repository root, and report the gzipped sizes against the budgets.
 4. Update the README table and quick start if the way you use the engine changed, and the matching topic in `studio/src/pages/Docs.tsx`. The Docs quick start must stay identical to the README's; `studio/test/docs.test.mjs` checks it, along with every name the docs import.
