@@ -34,6 +34,8 @@ export const objectRamps = {
     steel: { outline: "#3C4046", base: "#C3C8CE", shadow: "#8E949C", highlight: "#E8EBEE" },
     cast_iron: { outline: "#1C1C20", base: "#3A3A42", shadow: "#2A2A30", highlight: "#5A5A66" },
     cloth_white: { outline: "#7C7466", base: "#F4F0E6", shadow: "#D8D0BE", highlight: "#FFFFFF" },
+    stone: { outline: "#3E3B37", base: "#8C8780", shadow: "#6A665F", highlight: "#B2ADA3" },
+    concrete: { outline: "#4A4640", base: "#B5AEA0", shadow: "#8E887B", highlight: "#D3CDBF" },
     slate: { outline: "#1F2A26", base: "#34463F", shadow: "#26332E", highlight: "#4E6259" },
     gold: { outline: "#6E5420", base: "#E8C557", shadow: "#C4A23F", highlight: "#F6E39A" },
     cloth_red: { outline: "#4F1D22", base: "#A8474D", shadow: "#7F3238", highlight: "#C86A70" },

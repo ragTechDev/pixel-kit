@@ -15,6 +15,7 @@ import { bushCount, cropFieldParts, cropIds, isBushCrop, maxProduce, vegIds } fr
 import { fenceCornerIds } from "./fences";
 import { plateIds } from "./plates";
 import { workshopInfo } from "./workshop";
+import { isPile, pileCount, pileLimits, pileParts, rubbleInfo } from "./rubble";
 import { fruitIds, maxFruit, fruitTreeParts, resolveFruitTree, type FruitTreeOptions } from "./fruitTree";
 
 /** How many pixels at the bottom of what is drawn block movement, for every standing object that does not set its own `foot`. */
@@ -74,7 +75,8 @@ export const objectInfo: Record<ObjectId, ObjectInfo> = {
     grocery_shelf: { width: 1, height: 2, layer: "standing", footprint: ["#", "#"] },
     produce_crate: { width: 1, height: 1, layer: "standing", footprint: ["#"] },
     chalkboard: { width: 1, height: 1, layer: "standing", footprint: ["#"] },
-    ...workshopInfo
+    ...workshopInfo,
+    ...rubbleInfo
 };
 
 export const objectIds = Object.keys(objectInfo) as ObjectId[];
@@ -122,8 +124,8 @@ const accents: Partial<Record<ObjectId, readonly ObjectRampId[]>> = {
     flower: ["flower_red", "flower_yellow"]
 };
 
-/** The most fruit, flowers, tomatoes or cobs an object can show with `count`. More are not drawn. */
-export const produceLimits: Partial<Record<ObjectId, number>> = { fruit_tree: maxFruit, crop_tomato: maxProduce, crop_corn: maxProduce };
+/** The most fruit, flowers, tomatoes, cobs or pieces of rubble an object can show with `count`. More are not drawn. */
+export const produceLimits: Partial<Record<ObjectId, number>> = { fruit_tree: maxFruit, crop_tomato: maxProduce, crop_corn: maxProduce, ...pileLimits };
 
 /** The objects with a main colour you can change with `color`. */
 export const colorableObjectIds = objectIds.filter((id) => objectColors[id]);
@@ -133,7 +135,7 @@ export const seasonalObjectIds = objectIds.filter((id) => objectParts[id].some((
 
 /** Internal: the layers of an object placed with its top-left corner at pixel (px, py). */
 export function objectLayers(id: ObjectId, px: number, py: number, theme: TileTheme = defaultTileTheme, color?: ColorName | HexColor, damage: ObjectDamage = "none", grow?: FruitTreeOptions): Layer[] {
-    const parts = id === "fruit_tree" ? fruitTreeParts(grow) : isBushCrop(id) ? cropFieldParts(id, bushCount(grow)) : objectParts[id];
+    const parts = id === "fruit_tree" ? fruitTreeParts(grow) : isBushCrop(id) ? cropFieldParts(id, bushCount(grow)) : isPile(id) ? pileParts(id, pileCount(id, grow)) : objectParts[id];
     if (!parts) throw new Error(`Unknown object: ${String(id)}`);
     if (objectDamage.includes(damage) && damage !== "none") return [{ ...rasterLayer(buildObject(id, theme, color, damage, grow)), x: px, y: py }];
     return parts.flatMap((part) => (part.seasonal?.[theme] === null ? [] : [{
@@ -160,8 +162,8 @@ export function buildObject(id: ObjectId, theme?: string, color?: ColorName | He
     // A colour replaces the season's colour for the same part, so it does not need a season in its key.
     const level = damage === "half" || damage === "ruin" ? damage : "none";
     // A tree is drawn from its options; a bush crop is ripe, or bare once picked (`bearing: "none"`).
-    const shape: FruitTreeOptions | undefined = id === "fruit_tree" ? resolveFruitTree(grow) : isBushCrop(id) ? { bearing: "fruit", count: bushCount(grow) } : undefined;
-    const kind = id === "fruit_tree" ? `${id}:${shape!.stage}:${shape!.bearing}:${shape!.crop}:${shape!.count}` : isBushCrop(id) ? `${id}:${shape!.count}` : id;
+    const shape: FruitTreeOptions | undefined = id === "fruit_tree" ? resolveFruitTree(grow) : isBushCrop(id) ? { bearing: "fruit", count: bushCount(grow) } : isPile(id) ? { count: pileCount(id, grow) } : undefined;
+    const kind = id === "fruit_tree" ? `${id}:${shape!.stage}:${shape!.bearing}:${shape!.crop}:${shape!.count}` : isBushCrop(id) || isPile(id) ? `${id}:${shape!.count}` : id;
     const whole = chosen ? `${kind}:${season}:${chosen}` : seasonalObjectIds.includes(id) ? `${kind}:${season}` : kind;
     const key = level === "none" ? whole : `${whole}!${level}`;
     let raster = built.get(key);

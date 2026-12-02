@@ -26,11 +26,11 @@ export const objectLabel: Record<ObjectId, string> = {
     crop_carrot: "Carrot plant", crop_radish: "Radish plant", crop_turnip: "Turnip plant", crop_beet: "Beet plant", crop_cabbage: "Cabbage plant", crop_pumpkin: "Pumpkin plant", crop_tomato: "Tomato plant", crop_corn: "Corn plant",
     veg_carrot: "Carrot", veg_radish: "Radish", veg_turnip: "Turnip", veg_beet: "Beet", veg_cabbage: "Cabbage", veg_pumpkin: "Pumpkin", veg_tomato: "Tomato", veg_corn: "Corn",
     fruit_apple: "Apple", fruit_cherry: "Cherries", fruit_peach: "Peach", fruit_pear: "Pear", fruit_orange: "Orange", fruit_lemon: "Lemon", fruit_olive: "Olive",
-    solar_panel: "Solar panel", solar_panel_hub: "Solar panel array", battery: "Battery", rain_barrel: "Rain barrel", solar_still: "Solar still", brick_stack: "Brick stack", market_table: "Market table", kettle: "Kettle", wall_shelf: "Wall shelf", workbench: "Workbench", box: "Box", olive_stump: "Olive stump", book: "Book", keyboard: "Keyboard", laptop: "Laptop", laptop_off: "Laptop (off)", desk_laptop: "Desk with laptop",
+    solar_panel: "Solar panel", solar_panel_hub: "Solar panel array", battery: "Battery", rain_barrel: "Rain barrel", solar_still: "Solar still", brick_stack: "Brick stack", rock: "Stone", stick: "Plank or iron bar", rock_pile: "Pile of rubble", rock_heap: "Heap of stones", market_table: "Market table", kettle: "Kettle", wall_shelf: "Wall shelf", workbench: "Workbench", box: "Box", olive_stump: "Olive stump", book: "Book", keyboard: "Keyboard", laptop: "Laptop", laptop_off: "Laptop (off)", desk_laptop: "Desk with laptop",
     plate_burger: "Burger", plate_pizza: "Pizza", plate_noodles: "Noodles", plate_salad: "Salad", plate_cake: "Cake", plate_empty: "Empty plate"
 };
 /** The objects library is grouped by what an object is for, not by how it is drawn. */
-const workshopIds = new Set<string>(["solar_panel", "solar_panel_hub", "battery", "rain_barrel", "solar_still", "brick_stack", "market_table", "kettle", "wall_shelf", "workbench", "box", "olive_stump", "book", "keyboard", "laptop", "laptop_off", "desk_laptop"]);
+const workshopIds = new Set<string>(["solar_panel", "solar_panel_hub", "battery", "rain_barrel", "solar_still", "brick_stack", "market_table", "kettle", "wall_shelf", "workbench", "box", "olive_stump", "book", "keyboard", "laptop", "laptop_off", "desk_laptop", "rock", "stick", "rock_pile", "rock_heap"]);
 export const objectGroups = ["home", "workshop", "plants", "crops", "produce", "meals"] as const;
 export type ObjectGroup = (typeof objectGroups)[number];
 const objectGroupLabels: Record<ObjectGroup, string> = { home: "Home & town", workshop: "Workshop & off-grid", plants: "Trees & flowers", crops: "Crops in a field", produce: "Picked produce", meals: "Plates of food" };

@@ -68,6 +68,7 @@ import { waterTroughWaterMask } from "../masks/objects/waterTrough/water.mask";
 import { fenceCornerParts } from "./fences";
 import { plateItemParts } from "./plates";
 import { workshopParts } from "./workshop";
+import { rubbleParts } from "./rubble";
 import { cropParts, vegItemParts } from "./vegetables";
 
 /**
@@ -227,6 +228,8 @@ export const objectParts: Record<ObjectId, readonly ObjectPart[]> = {
     ],
     // The workshop, solar and market things. See workshop.ts.
     ...workshopParts,
+    // Stones and sticks, and the piles built from them (a pile is drawn from its `count`, see rubble.ts).
+    ...rubbleParts,
     // 1×1 tile, sits on the ground. One flower mask used three times.
     flower: [
         { mask: flowerMask, ramp: "flower_red", seasonal: { spring: "flower_pink", autumn: "flower_orange", winter: "flower_frost", ash: "flower_ash" }, x: 3, y: 3 },

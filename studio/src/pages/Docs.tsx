@@ -529,6 +529,12 @@ if (hero.update(dt) && queryCell(map, hero.tx, hero.ty)?.door) {
 // remove matches on id, x and y; blocks are block coordinates and a tileset block character
 map = editMap(map, { remove: [{ id: "box", x: 4, y: 2 }], add: [{ id: "flower", x: 4, y: 2 }] });
 ground = buildMap(map);   // draw the new map, and walk on it: isWalkable(map, ...) reads the new one`} />
+            <p>
+                Rubble is an object, not a tile. A <code>rock_pile</code> (and a <code>rock_heap</code>) shows the first <code>count</code> of its pieces, so a pile is cleared a piece at a time, and a heap grows, by putting the same object back with another count. The pieces are fixed shapes in fixed places, so every count is a believable smaller pile.
+            </p>
+            <CodeBlock code={`// one piece cleared from the pile, one added to the heap (remove matches on id, x and y, not count)
+map = editMap(map, { remove: [{ id: "rock_pile", x: 4, y: 6 }], add: [{ id: "rock_pile", x: 4, y: 6, count: 9 }] });
+map = editMap(map, { remove: [{ id: "rock_heap", x: 12, y: 8 }], add: [{ id: "rock_heap", x: 12, y: 8, count: 2 }] });`} />
             <h2>Scenes</h2>
             <p>
                 A scene is one screen of a game: a title, a map, a menu. It has an <code>update(dt)</code> and a <code>render(ctx, alpha)</code>, and optionally <code>enter</code> and <code>exit</code>.

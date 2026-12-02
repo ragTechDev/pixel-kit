@@ -28,7 +28,7 @@ export { randomAvatar } from "./avatar/randomAvatar";
 export { buildTile, tileIds } from "./world/tiles";
 export { TILE_SIZE } from "./world/size";
 export { tilePalettes, tileThemes, tileSeasons, defaultTileTheme, tileColorGroups, type TileColor, type TileColors, type TileColorGroup, type TileTheme } from "./world/tiles/palettes";
-export type { TileId, RoadTileId, TownTileId, ObjectId, FruitId, TreeCrop, Vegetable, CropId, VegId, Dish, PlateId, FenceCornerId, WorkshopId } from "./world/types";
+export type { TileId, RoadTileId, TownTileId, ObjectId, FruitId, TreeCrop, Vegetable, CropId, VegId, Dish, PlateId, FenceCornerId, WorkshopId, RubbleId } from "./world/types";
 export { defineTileSet, type Block, type TileSet, type TileSetDefinition } from "./world/tileset";
 export { defineMap, editMap, buildMap, mapDrawables, tileAt, queryCell, mapTileSize, type TileMap, type CellInfo, type PlacedObject, type PlacedBuilding, type PlacedTent, type MapEdit, type MapDrawable, type MapDrawables } from "./world/map";
 export { solidBoxes, doorBoxes, type Box } from "./world/solids";

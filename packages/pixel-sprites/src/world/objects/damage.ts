@@ -1,6 +1,6 @@
 import type { Raster } from "../../core/compose";
 import { Canvas, HOLE, bell, crack, cut, edges, heap, hole, ragged, scorch, seeded, walk, type Breaks } from "../damageTools";
-import type { CropId, FenceCornerId, FruitId, FurnishingId, ObjectId, PlateId, VegId, WorkshopId } from "../types";
+import type { CropId, FenceCornerId, FruitId, FurnishingId, ObjectId, PlateId, RubbleId, VegId, WorkshopId } from "../types";
 import { fruitIds } from "./fruitTree";
 import { fenceCornerIds } from "./fences";
 import { plateIds } from "./plates";
@@ -207,7 +207,7 @@ const smallRecipe: Recipe = (c, rng, breaks, level) => {
     return half(level) ? 0.3 : 0.55;
 };
 
-const base: Record<Exclude<ObjectId, FurnishingId | WorkshopId | "fence_side" | FenceCornerId>, Recipe> = {
+const base: Record<Exclude<ObjectId, FurnishingId | WorkshopId | RubbleId | "fence_side" | FenceCornerId>, Recipe> = {
     tree: treeRecipe,
     fruit_tree: fruitTreeRecipe,
     ...(Object.fromEntries(fruitIds.map((id) => [id, smallRecipe])) as unknown as Record<FruitId, Recipe>),
@@ -335,7 +335,12 @@ const recipes: Record<ObjectId, Recipe> = {
     keyboard: smallRecipe,
     laptop: smallRecipe,
     laptop_off: smallRecipe,
-    desk_laptop: base.counter
+    desk_laptop: base.counter,
+    // Rubble is already broken: a pile, a heap, a stone or a stick wears the small-thing damage.
+    rock: smallRecipe,
+    stick: smallRecipe,
+    rock_pile: smallRecipe,
+    rock_heap: smallRecipe
 };
 
 /**

@@ -55,7 +55,7 @@ test("roof pieces share the shingle pattern and differ at ridge, eave and edges"
 
 test("objects render at their footprint size using only fixed ramps", () => {
     const rampColors = new Set(Object.values(objectRamps).flatMap((r) => Object.values(r)));
-    assert.deepEqual([...objectIds].sort(), ["battery", "book", "bookshelf", "box", "brick_stack", "cash_register", "chair", "chalkboard", "chicken_coop", "counter", "crop_beet", "crop_cabbage", "crop_carrot", "crop_corn", "crop_pumpkin", "crop_radish", "crop_tomato", "crop_turnip", "desk_laptop", "door", "fence", "fence_corner_ne", "fence_corner_nw", "fence_corner_se", "fence_corner_sw", "fence_side", "flower", "fridge", "fruit_apple", "fruit_cherry", "fruit_lemon", "fruit_olive", "fruit_orange", "fruit_peach", "fruit_pear", "fruit_tree", "grocery_shelf", "kettle", "keyboard", "laptop", "laptop_off", "market_table", "olive_stump", "plate_burger", "plate_cake", "plate_empty", "plate_noodles", "plate_pizza", "plate_salad", "produce_crate", "rain_barrel", "rug", "sink", "solar_panel", "solar_panel_hub", "solar_still", "stove", "table", "tree", "veg_beet", "veg_cabbage", "veg_carrot", "veg_corn", "veg_pumpkin", "veg_radish", "veg_tomato", "veg_turnip", "wall_shelf", "water_trough", "window", "workbench"]);
+    assert.deepEqual([...objectIds].sort(), ["battery", "book", "bookshelf", "box", "brick_stack", "cash_register", "chair", "chalkboard", "chicken_coop", "counter", "crop_beet", "crop_cabbage", "crop_carrot", "crop_corn", "crop_pumpkin", "crop_radish", "crop_tomato", "crop_turnip", "desk_laptop", "door", "fence", "fence_corner_ne", "fence_corner_nw", "fence_corner_se", "fence_corner_sw", "fence_side", "flower", "fridge", "fruit_apple", "fruit_cherry", "fruit_lemon", "fruit_olive", "fruit_orange", "fruit_peach", "fruit_pear", "fruit_tree", "grocery_shelf", "kettle", "keyboard", "laptop", "laptop_off", "market_table", "olive_stump", "plate_burger", "plate_cake", "plate_empty", "plate_noodles", "plate_pizza", "plate_salad", "produce_crate", "rain_barrel", "rock", "rock_heap", "rock_pile", "rug", "sink", "solar_panel", "solar_panel_hub", "solar_still", "stick", "stove", "table", "tree", "veg_beet", "veg_cabbage", "veg_carrot", "veg_corn", "veg_pumpkin", "veg_radish", "veg_tomato", "veg_turnip", "wall_shelf", "water_trough", "window", "workbench"]);
     for (const id of objectIds) {
         const { width, height, footprint } = objectInfo[id];
         assert.equal(footprint.length, height, id);
@@ -493,7 +493,7 @@ test("a bush crop can be bare: the plant stays when its tomatoes or cobs are pic
 });
 
 test("fruit and vegetables on a tree or a bush are counted, up to a limit, and more than that are not drawn", () => {
-    assert.deepEqual(produceLimits, { fruit_tree: 8, crop_tomato: 4, crop_corn: 4 });
+    assert.deepEqual(produceLimits, { fruit_tree: 8, crop_tomato: 4, crop_corn: 4, rock_pile: 10, rock_heap: 6 });
     const grid = (id, grow) => [...buildObject(id, "summer", undefined, undefined, grow).px].join();
     const colourCount = (id, grow, colour) => {
         const r = buildObject(id, "summer", undefined, undefined, grow);

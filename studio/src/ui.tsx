@@ -4,7 +4,7 @@ import { colorDepths, colorRamps, paletteNames, produceLimits, treeBearings, tre
 import { CustomColours } from "./CustomColours";
 import { useMediaQuery } from "./hooks";
 import { recolor, type ColorMap } from "./recolor";
-import { damageOf, growOf, idleOf, setQuery, themeOf, tileColorsOf, tileGroupNames, variantOf, type Route } from "./router";
+import { damageOf, growOf, idleOf, piecesOf, setQuery, themeOf, tileColorsOf, tileGroupNames, variantOf, type Route } from "./router";
 
 const BIT_LABEL: Record<number, string> = { 1: "1-bit (2 colours)", 2: "2-bit (4 greys)" };
 
@@ -135,6 +135,16 @@ export function FruitTreeControls({ route }: { route: Route }) {
                 onPick={(n) => n !== undefined && setQuery(route, { count: n === (produceLimits.fruit_tree ?? 8) ? undefined : String(n) })} />
             <Chips label="Crop" value={tree.crop} options={treeCrops} nativeLabel={false}
                 onPick={(c) => c && setQuery(route, { crop: c === "apple" ? undefined : c })} />
+        </div>
+    );
+}
+
+/** A pile's or a heap's own option: how many pieces it shows, so it can be cleared a piece at a time or grow. */
+export function PileControls({ route, most }: { route: Route; most: number }) {
+    return (
+        <div className="stack">
+            <Chips label="Pieces" value={piecesOf(route, most)} options={Array.from({ length: most }, (_, n) => n + 1)} nativeLabel={false}
+                onPick={(n) => n !== undefined && setQuery(route, { count: n === most ? undefined : String(n) })} />
         </div>
     );
 }

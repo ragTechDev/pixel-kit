@@ -2,8 +2,8 @@ import { useMemo, useState, type ReactNode } from "react";
 import { ICON_SIZE, produceLimits, defaultTileTheme, buildIcon, buildObject, buildTile, colorableIconIds, iconCategories, iconColors, idleIconIds, objectColors, objectIds, objectInfo, seasonalObjectIds, tileIds, toVariant, type ColorName, type HexColor, type IconId, type ObjectId, type Raster, type TileId } from "@ragtechdev/pixel-sprites";
 import { iconKeywords, objectKeywords, tileKeywords } from "../keywords";
 import { categoryLabel, idLabel, objectGroup, objectGroupLabel, objectGroups, objectLabel, tileGroup, tileGroups } from "../labels";
-import { colorOf, damageOf, growOf, href, idleOf, setQuery as setRouteQuery, themeOf, tileColorsOf, variantOf, type Route } from "../router";
-import { Art, ColorDots, Detail, FruitTreeControls, Popover, TileColours, VariantBar } from "../ui";
+import { colorOf, damageOf, growOf, href, idleOf, piecesOf, setQuery as setRouteQuery, themeOf, tileColorsOf, variantOf, type Route } from "../router";
+import { Art, ColorDots, Detail, FruitTreeControls, PileControls, Popover, TileColours, VariantBar } from "../ui";
 
 interface Item {
     id: string;
@@ -58,6 +58,9 @@ function snippets(component: string, builder: string, id: string, route: Route, 
 const colorFor = (id: string, route: Route) => (id === route.path[1] ? colorOf(route) : undefined);
 
 /** Objects come in several sizes, so their top size option is the largest one. */
+/** Whether an object is a pile or a heap, drawn from how many pieces it shows. */
+const piled = (id: string) => id === "rock_pile" || id === "rock_heap";
+
 const objectNative = objectIds.reduce(
     (max, id) => {
         const { width, height } = buildObject(id);
@@ -118,7 +121,7 @@ const kinds: Record<"icons" | "tiles" | "objects", Kind> = {
         groups: objectGroups,
         groupLabel: objectGroupLabel,
         items: objectIds.map((id) => ({ id, group: objectGroup(id), search: `${id} ${objectLabel[id]} ${objectGroupLabel(objectGroup(id))} ${objectInfo[id].layer} ${objectKeywords[id]}` })),
-        build: (id, route) => buildObject(id as ObjectId, themeOf(route), colorFor(id, route), damageOf(route), id === "fruit_tree" ? growOf(route) : undefined),
+        build: (id, route) => buildObject(id as ObjectId, themeOf(route), colorFor(id, route), damageOf(route), id === "fruit_tree" ? growOf(route) : piled(id) ? { count: piecesOf(route, produceLimits[id as ObjectId]!) } : undefined),
         facts: (id) => {
             const info = objectInfo[id as ObjectId];
             return [
@@ -138,10 +141,11 @@ const kinds: Record<"icons" | "tiles" | "objects", Kind> = {
             const color = picked && (picked.startsWith("#") ? (objectColors[id as ObjectId] ?? []).length > 0 : (objectColors[id as ObjectId] ?? []).includes(picked as ColorName)) ? picked : undefined;
             const hurt = damageOf(route);
             const tree = id === "fruit_tree" ? growOf(route) : undefined;
+            const pieces = piled(id) ? piecesOf(route, produceLimits[id as ObjectId]!) : undefined;
             const full = produceLimits.fruit_tree ?? 8;
             const grown = tree && { count: tree.stage === "mature" && tree.bearing !== "none" && tree.count < full && `count={${tree.count}}`, stage: tree.stage !== "mature" && `stage="${tree.stage}"`, bearing: tree.stage === "mature" && tree.bearing !== "none" && `bearing="${tree.bearing}"`, crop: tree.crop !== "apple" && `crop="${tree.crop}"` };
-            const props = [seasonal && `theme="${theme}"`, color && `color="${color}"`, hurt && `damage="${hurt}"`, ...(grown ? [grown.stage, grown.bearing, grown.count, grown.crop] : [])].filter(Boolean) as string[];
-            const options = tree && `{ ${[`stage: "${tree.stage}"`, tree.stage === "mature" && `bearing: "${tree.bearing}"`, tree.stage === "mature" && tree.bearing !== "none" && tree.count < full && `count: ${tree.count}`, `crop: "${tree.crop}"`].filter(Boolean).join(", ")} }`;
+            const props = [seasonal && `theme="${theme}"`, color && `color="${color}"`, hurt && `damage="${hurt}"`, ...(grown ? [grown.stage, grown.bearing, grown.count, grown.crop] : []), pieces !== undefined && pieces < produceLimits[id as ObjectId]! && `count={${pieces}}`].filter(Boolean) as string[];
+            const options = (tree && `{ ${[`stage: "${tree.stage}"`, tree.stage === "mature" && `bearing: "${tree.bearing}"`, tree.stage === "mature" && tree.bearing !== "none" && tree.count < full && `count: ${tree.count}`, `crop: "${tree.crop}"`].filter(Boolean).join(", ")} }`) || (pieces !== undefined && pieces < produceLimits[id as ObjectId]! ? `{ count: ${pieces} }` : undefined);
             const args = options ? `, ${seasonal ? `"${theme}"` : "undefined"}, ${color ? `"${color}"` : "undefined"}, ${hurt ? `"${hurt}"` : "undefined"}, ${options}` : hurt ? `, ${seasonal ? `"${theme}"` : "undefined"}, ${color ? `"${color}"` : "undefined"}, "${hurt}"` : color ? `, ${seasonal ? `"${theme}"` : "undefined"}, "${color}"` : seasonal ? `, "${theme}"` : "";
             return snippets("WorldObject", "buildObject", id, route, props, args);
         },
@@ -219,7 +223,7 @@ export function BrowsePage({ route, kind }: { route: Route; kind: keyof typeof k
                         onIdle={k.idle && (idleIconIds as readonly string[]).includes(selected) ? (on) => setRouteQuery(route, { idle: on ? "1" : undefined }) : undefined}
                         onPalette={(p) => setRouteQuery(route, { palette: p })} facts={k.facts(selected)} snippets={k.snippets(selected, route)}
                         onClose={() => { location.hash = href([k.path], route); }}
-                        colors={selected === "fruit_tree" ? <FruitTreeControls route={route} /> : (k.colors?.(selected).length ?? 0) > 0 && !(k.idle && idleOf(route) && (idleIconIds as readonly string[]).includes(selected)) ? (
+                        colors={selected === "fruit_tree" ? <FruitTreeControls route={route} /> : piled(selected) ? <PileControls route={route} most={produceLimits[selected as ObjectId]!} /> : (k.colors?.(selected).length ?? 0) > 0 && !(k.idle && idleOf(route) && (idleIconIds as readonly string[]).includes(selected)) ? (
                             <ColorDots label="Main colour" value={colorOf(route)} options={k.colors!(selected)} onPick={(c) => setRouteQuery(route, { color: c })} />
                         ) : undefined} />
                 </Popover>

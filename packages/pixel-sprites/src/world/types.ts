@@ -52,4 +52,6 @@ export type FenceCornerId = `fence_corner_${"nw" | "ne" | "sw" | "se"}`;
 export type FurnishingId = "table" | "chair" | "stove" | "sink" | "fridge" | "cash_register" | "grocery_shelf" | "produce_crate" | "chalkboard" | "chicken_coop" | "water_trough";
 /** Things for a workshop, a rebuilding street or an off-grid yard. */
 export type WorkshopId = "solar_panel" | "solar_panel_hub" | "battery" | "rain_barrel" | "solar_still" | "brick_stack" | "market_table" | "kettle" | "wall_shelf" | "workbench" | "box" | "olive_stump" | "book" | "keyboard" | "laptop" | "laptop_off" | "desk_laptop";
-export type ObjectId = "tree" | "fruit_tree" | FruitId | CropId | VegId | PlateId | "fence" | "fence_side" | FenceCornerId | "door" | "window" | "counter" | "bookshelf" | "rug" | "flower" | FurnishingId | WorkshopId;
+/** Stones and sticks, and the piles and heaps built from them. */
+export type RubbleId = "rock" | "stick" | "rock_pile" | "rock_heap";
+export type ObjectId = "tree" | "fruit_tree" | FruitId | CropId | VegId | PlateId | "fence" | "fence_side" | FenceCornerId | "door" | "window" | "counter" | "bookshelf" | "rug" | "flower" | FurnishingId | WorkshopId | RubbleId;

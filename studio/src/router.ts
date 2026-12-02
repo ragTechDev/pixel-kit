@@ -78,6 +78,12 @@ export function growOf(from: Route): Required<FruitTreeOptions> {
     return { stage: pick("stage", treeStages, "mature"), bearing: pick("bearing", treeBearings, "none"), crop: pick("crop", treeCrops, "apple"), count: from.query.get("count") !== null && Number.isInteger(count) && count >= 0 ? Math.min(count, fruitLimit) : fruitLimit };
 }
 
+/** How many pieces a pile or heap shows (`?count=`), from 1 up to the most it holds, which is the default. */
+export function piecesOf(from: Route, most: number): number {
+    const count = Number(from.query.get("count"));
+    return from.query.get("count") !== null && Number.isInteger(count) && count >= 1 ? Math.min(count, most) : most;
+}
+
 export function idleOf(from: Route): boolean {
     return from.query.get("idle") === "1";
 }
