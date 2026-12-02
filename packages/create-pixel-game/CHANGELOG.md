@@ -10,6 +10,11 @@ To draft the next entry from the commit history, run `pnpm changelog create-pixe
 
 <!-- next-release -->
 
+## [0.1.5] - 2026-12-02
+
+### Changed
+- **The starter depends on `@ragtechdev/pixel-sprites` `^0.17.1`.** A mover can now walk behind a tent's peak and right up to its drawn outline, the slanting sides included, and the library has more objects and icons. A new project installs, type-checks and builds with it (`pnpm verify`).
+
 ## [0.1.4] - 2026-12-02
 
 ### Changed
