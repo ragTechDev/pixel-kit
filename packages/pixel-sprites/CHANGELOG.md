@@ -10,6 +10,11 @@ To draft the next entry from the commit history, run `pnpm changelog pixel-sprit
 
 <!-- next-release -->
 
+## [0.18.1] - 2026-12-02
+
+### Fixed
+- **A mover cannot walk through a tent from behind.** The doorway was the one gap in a tent's front, so something behind the tent could walk straight out through it. A short box now sits across the doorway just above its foot: the doorway is a recess as deep as the front, a mover can step into it from the ground and no further, and one behind the tent has to walk round.
+
 ## [0.18.0] - 2026-12-02
 
 ### Breaking changes
