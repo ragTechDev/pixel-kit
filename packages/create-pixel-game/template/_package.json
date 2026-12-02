@@ -16,7 +16,7 @@
   },
   "dependencies": {
     "@ragtechdev/pixel-engine": "^0.4.0",
-    "@ragtechdev/pixel-sprites": "^0.17.0"
+    "@ragtechdev/pixel-sprites": "^0.17.1"
   },
   "devDependencies": {
     "typescript": "^6.0.3",
