@@ -10,6 +10,12 @@ To draft the next entry from the commit history, run `pnpm changelog pixel-sprit
 
 <!-- next-release -->
 
+## [0.18.0] - 2026-12-02
+
+### Breaking changes
+- **A tent has depth for a mover.** `solidBoxes` now blocks only the front of a tent, the lowest 8 rows of what is drawn and as wide as the drawing is there, with the doorway open. The whole body above it is open, so something can walk behind the tent, right up to its back, and be covered by it when drawn with `mapDrawables`. Before, the body below the peak was solid. A walker on tiles is not affected: `queryCell` still reports every tent tile as solid. If your game kept a mover out of a tent's body, add your own box for it.
+- **`kettle`, `laptop` and `laptop_off` are standing objects.** They were ground objects, which a mover could walk over. Now `mapDrawables` draws them with the standing things, so a mover behind one is covered by it, and `solidBoxes` and `queryCell` report them as solid, blocking only their front 4 pixels (`foot`). If your game added its own boxes for them, remove those.
+
 ## [0.17.1] - 2026-12-02
 
 ### Fixed
