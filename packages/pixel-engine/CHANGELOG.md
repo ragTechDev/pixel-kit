@@ -10,6 +10,17 @@ To draft the next entry from the commit history, run `pnpm changelog pixel-engin
 
 <!-- next-release -->
 
+## [0.4.0] - 2026-12-02
+
+### Added
+- **`legPoseOf`: the legs of a walking character for each frame.** `legPoseOf(body, stride?)` takes anything with `x`, `y`, `facing` and `moving` (a walker or a mover) and returns the `legPose` to build the avatar with: `"neutral"` when standing still, otherwise a frame of the sprites library's `walkCycle`. The frame comes from how far the character has travelled, not from the clock, so the feet match the ground: a frame every 8 px by default (`stride` is the length of a full step with each foot, two tiles by default), and the cycle runs backwards walking left or up. Also exports the types `LegPoseName` and `Strider`.
+- **`createDialogue`: a conversation of lines typed out letter by letter, with choices.** `start(lines)` opens it, `update(dt)` types the text, `move(delta)` moves the highlight between choices (wrapping), and `advance()` completes a line being typed, picks the highlighted choice, or goes to the next line, and says which it did (`typed`, `next`, `picked`, `done` or `idle`). `line`, `shown`, `complete`, `choice` and `picks` hold what to draw and what was chosen. The value of a choice is whatever the game wants back. It holds state only and draws nothing. Also exports the types `Line`, `Choice`, `Dialogue`, `DialogueOptions` and `AdvanceResult`.
+- **`createClock`: a day number and an hour that advance with the game's time.** `update(dt)` returns how many days ended (0 on most frames), so daily work happens when it is not 0. `between(from, to)` is true in an hour range, including one that crosses midnight, `nextDay(hour?)` ends the day now (for sleeping) and `set(day, hour)` restores a saved game. Also exports `Clock` and `ClockOptions`.
+
+### Changed
+- Core grows from about 2.8 KB to 3.5 KB gzipped (`/dom` and `/react` by the same amount), and the budgets are raised to match.
+
+
 ## [0.3.0] - 2026-12-01
 
 ### Added
