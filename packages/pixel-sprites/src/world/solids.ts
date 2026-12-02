@@ -141,6 +141,8 @@ function compute(map: TileMap): Boxes {
     }
     // A tent has depth: only its front blocks, the lowest OBJECT_FOOT rows of what is drawn, as wide as the drawing is there on each side of the
     // doorway. Everything above is open, so something can walk behind the tent, right up to its back, and be covered by it (see `mapDrawables`).
+    // The doorway is open only at the foot, a recess as deep as the front: a lintel across it, one foot-height above, keeps a mover that is
+    // behind the tent from walking out through the door, and one that comes in at the door from walking on into the tent.
     for (const placed of map.tents) {
         const box = tentBox(placed.config);
         const footprint = tentFootprint(placed.config);
@@ -153,6 +155,7 @@ function compute(map: TileMap): Boxes {
         const raster = buildTent(placed.config);
         const doorFrom = door * TILE_SIZE;
         const doorTo = doorFrom + TILE_SIZE;
+        solid.push({ x: left + doorFrom, y: bottom - 2 * OBJECT_FOOT, width: TILE_SIZE, height: OBJECT_FOOT });
         // Rows with the same extent are one box.
         for (const [from, to] of [[0, doorFrom], [doorTo, raster.width]] as const) {
             let run: { x0: number; x1: number; y: number; rows: number } | undefined;

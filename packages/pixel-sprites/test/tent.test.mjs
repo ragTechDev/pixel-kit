@@ -58,7 +58,7 @@ test("a placed tent blocks walking, has a doorway, covers what is behind it and 
     assert.ok(!covers(2 * TILE_SIZE, 1 * TILE_SIZE + 2), "the peak is open: something can stand behind the tent");
     assert.equal(queryCell(map, 2, 1).solid, true, "for a walker on tiles the whole tent is still solid");
     assert.ok(covers(2 * TILE_SIZE, 3 * TILE_SIZE + 10), "the front blocks");
-    assert.ok(!covers(3 * TILE_SIZE + 2, 3 * TILE_SIZE + 4));
+    assert.ok(!covers(3 * TILE_SIZE + 2, 3 * TILE_SIZE + 10), "the doorway is open at its foot");
     assert.equal(mapDrawables(map).standing.length, 1);
     assert.equal(buildMap(map).width, 8 * TILE_SIZE);
     assert.throws(() => defineMap(townTileset, rows, [], [], [{ x: 6, y: 0 }]), /does not fit/);
@@ -74,7 +74,10 @@ test("only the front of a tent blocks: its lowest rows, as wide as they are draw
         const boxes = solidBoxes(map);
         const blocked = (x, y) => boxes.some((b) => x >= b.x && x < b.x + b.width && y >= b.y && y < b.y + b.height);
         for (let y = 0; y < r.height - OBJECT_FOOT; y += 1) {
-            for (let x = 0; x < r.width; x += 1) assert.ok(!blocked(TILE_SIZE + x, y), `${style}: (${x}, ${y}) is behind the front and open`);
+            for (let x = 0; x < r.width; x += 1) {
+                const lintel = x >= 2 * TILE_SIZE && x < 3 * TILE_SIZE && y >= r.height - 2 * OBJECT_FOOT;
+                if (!lintel) assert.ok(!blocked(TILE_SIZE + x, y), `${style}: (${x}, ${y}) is behind the front and open`);
+            }
         }
         const doorFrom = 2 * TILE_SIZE;
         assert.ok(!blocked(TILE_SIZE - 1, r.height - 1) && !blocked(TILE_SIZE + r.width, r.height - 1), `${style}: nothing blocks beside the tent`);
@@ -85,5 +88,32 @@ test("only the front of a tent blocks: its lowest rows, as wide as they are draw
                 else if (r.px[y * r.width + x] !== 0) assert.ok(blocked(TILE_SIZE + x, y), `${style}: the drawn front blocks at (${x}, ${y})`);
             }
         }
+    }
+});
+
+test("a mover behind a tent cannot walk out through it, doorway included, and one at the door cannot walk on into it", async () => {
+    const { defineMap, townTileset, solidBoxes, OBJECT_FOOT } = await import("../dist/index.js");
+    for (const style of tentStyles) {
+        const map = defineMap(townTileset, ["gggggg", "gggggg", "gggggg", "gggggg", "gggggg"], [], [], [{ config: { size: 4, style }, x: 1, y: 1 }]);
+        const boxes = solidBoxes(map);
+        // Feet 10 pixels wide and 4 tall, like a character's.
+        const hit = (x, y) => boxes.some((b) => x < b.x + b.width && x + 10 > b.x && y < b.y + b.height && y + 4 > b.y);
+        const from = Math.min(...boxes.map((b) => b.x));
+        const to = Math.max(...boxes.map((b) => b.x + b.width));
+        const bottom = 4 * TILE_SIZE;
+        let tried = 0;
+        for (let x = from - 9; x < to; x += 1) {
+            // Down from behind the tent: the feet stop above the front, whatever the column.
+            let y = TILE_SIZE;
+            while (y < bottom + 8 && !hit(x, y + 1)) y += 1;
+            assert.ok(y + 4 < bottom, `${style}: walking down at x = ${x} stopped at y = ${y}, through the front`);
+            tried += 1;
+        }
+        assert.ok(tried > 40, style);
+        // Up from the ground into the doorway: the feet go in as far as the foot of the front and stop at the lintel.
+        const door = 3 * TILE_SIZE + 3;
+        let up = bottom + 8;
+        while (up > 0 && !hit(door, up - 1)) up -= 1;
+        assert.ok(up >= bottom - OBJECT_FOOT && up < bottom, `${style}: the doorway is a recess ${bottom - up} pixels deep (feet top at ${up})`);
     }
 });
