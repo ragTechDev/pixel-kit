@@ -4,7 +4,7 @@ import type { Ramp } from "../../../core/sprite";
 import { animalCoats, animalGrass, animalInk, type AnimalCoat } from "../../palette";
 import { cowBackBodyMask } from "../../masks/ruminant/cow/backBody.mask";
 import { ruminantBackTailMask } from "../../masks/ruminant/backTail.mask";
-import { ruminantFrontBlushMask } from "../../masks/ruminant/frontBlush.mask";
+import { animalBlushMask } from "../../masks/animal/blush.mask";
 import { cowFrontBodyMask } from "../../masks/ruminant/cow/frontBody.mask";
 import { ruminantFrontEarMask } from "../../masks/ruminant/frontEar.mask";
 import { cowFrontHeadMask } from "../../masks/ruminant/cow/frontHead.mask";
@@ -17,9 +17,9 @@ import { cowSideHeadMask } from "../../masks/ruminant/cow/sideHead.mask";
 import { cowSideHornMask } from "../../masks/ruminant/cow/sideHorn.mask";
 import { ruminantSideLegMask } from "../../masks/ruminant/sideLeg.mask";
 import { cowSideMuzzleMask } from "../../masks/ruminant/cow/sideMuzzle.mask";
-import { ruminantBubbleLargeMask } from "../../masks/ruminant/bubbleLarge.mask";
-import { ruminantBubbleSmallMask } from "../../masks/ruminant/bubbleSmall.mask";
-import { ruminantClosedEyeMask } from "../../masks/ruminant/closedEye.mask";
+import { animalBubbleLargeMask } from "../../masks/animal/bubbleLarge.mask";
+import { animalBubbleSmallMask } from "../../masks/animal/bubbleSmall.mask";
+import { animalClosedEyeMask } from "../../masks/animal/closedEye.mask";
 import { ruminantFrontTongueMask } from "../../masks/ruminant/frontTongue.mask";
 import { ruminantSideTongueMask } from "../../masks/ruminant/sideTongue.mask";
 import { ruminantGrassLongMask } from "../../masks/ruminant/grassLong.mask";
@@ -165,7 +165,7 @@ function adultGroups(view: AnimalView, pose: LegPose, t: AnimalTraits): readonly
         // Closed eyes are a line a pixel lower than the open ones, a little wider; a tongue is out under the muzzle; and a snot bubble is a ring round
         // one of the two nostrils, small or large.
         const closed = t.eyePose === "closed";
-        const eyeAt = (x: number, closedX: number): AnimalPart => (closed ? flat(ruminantClosedEyeMask, closedX, EYES_Y + 1, EYE, "base") : flat(eye, x, EYES_Y, EYE, "base"));
+        const eyeAt = (x: number, closedX: number): AnimalPart => (closed ? flat(animalClosedEyeMask, closedX, EYES_Y + 1, EYE, "base") : flat(eye, x, EYES_Y, EYE, "base"));
         const tongue = (mask: readonly string[], muzzle: readonly string[], muzzleX: number): AnimalPart[] => {
             if (t.tonguePose === "in") return [];
             // It comes out a row at a time: the top third, two thirds, then all of it, centred on the muzzle.
@@ -177,8 +177,8 @@ function adultGroups(view: AnimalView, pose: LegPose, t: AnimalTraits): readonly
             if (t.snot === "none") return [];
             const nx = nostrils[t.snotNostril === "left" ? 0 : 1] + chew;
             return t.snot === "small"
-                ? [flat(ruminantBubbleSmallMask, nx - 1, NOSTRILS_Y - 1, own(animalInk.bubble), "base")]
-                : [flat(ruminantBubbleLargeMask, nx - 2, NOSTRILS_Y - 2, own(animalInk.bubble), "base")];
+                ? [flat(animalBubbleSmallMask, nx - 1, NOSTRILS_Y - 1, own(animalInk.bubble), "base")]
+                : [flat(animalBubbleLargeMask, nx - 2, NOSTRILS_Y - 2, own(animalInk.bubble), "base")];
         };
         // A tail is bent for the swing; it also records the straight tail and the swing, for the growth stages to scale (see `atStage`).
         const tail = (mask: readonly string[], x: number, y: number, ramp: Ramp, tone?: keyof Ramp): AnimalPart => ({
@@ -210,7 +210,7 @@ function adultGroups(view: AnimalView, pose: LegPose, t: AnimalTraits): readonly
                         shaded(cowSideMuzzleMask, SIDE_MUZZLE_X + chew, MUZZLE_Y, animalInk.muzzle),
                         ...tuft(SIDE_GRASS_X),
                         // Cheeks, as in the front view: the near one beside the muzzle, and the far one a pixel showing past it.
-                        flat(ruminantFrontBlushMask, SIDE_BLUSH_X, BLUSH_Y, cheeks, "shadow"),
+                        flat(animalBlushMask, SIDE_BLUSH_X, BLUSH_Y, cheeks, "shadow"),
                         flat(dot, SIDE_BLUSH_FAR_X, BLUSH_Y, cheeks, "shadow"),
                         // Two eyes and two nostrils, at the same height as in the front view but closer together because the face is turned.
                         ...tongue(ruminantSideTongueMask, cowSideMuzzleMask, SIDE_MUZZLE_X),
@@ -244,8 +244,8 @@ function adultGroups(view: AnimalView, pose: LegPose, t: AnimalTraits): readonly
                     ...faceSpots(cowFrontHeadMask, FRONT_HEAD_X, 4),
                     shaded(cowFrontMuzzleMask, FRONT_MUZZLE_X + chew, MUZZLE_Y - 1, animalInk.muzzle),
                     ...tuft(FRONT_GRASS_X),
-                    flat(ruminantFrontBlushMask, FRONT_BLUSH_X, BLUSH_Y, cheeks, "shadow"),
-                    flat(ruminantFrontBlushMask, FRONT_BLUSH_RIGHT_X, BLUSH_Y, cheeks, "shadow"),
+                    flat(animalBlushMask, FRONT_BLUSH_X, BLUSH_Y, cheeks, "shadow"),
+                    flat(animalBlushMask, FRONT_BLUSH_RIGHT_X, BLUSH_Y, cheeks, "shadow"),
                     ...tongue(ruminantFrontTongueMask, cowFrontMuzzleMask, FRONT_MUZZLE_X),
                     eyeAt(11, 11),
                     eyeAt(18, 17),

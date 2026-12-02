@@ -56,12 +56,14 @@ import {
     cowHorns,
     defaultAnimalConfig,
     dogEars,
+    dogStages,
     randomAnimal,
     resolveAnimalConfig,
     SPOT_SEEDS,
     tilePalettes,
     toVariant,
     earCycle,
+    earPerkCycle,
     peckCycle,
     scratchCycle,
     swimCycle,
@@ -133,9 +135,10 @@ const CHOICES = {
     spots: { title: "Spots", hint: "None, a spot or two, or many spots with speckles: a light colour on a dark coat and a dark one on a light coat.", options: cowSpots },
     swimPose: { title: "Swimming", hint: "On the water: floating, paddling, or dabbling: tipping its head into the water, then upended with only its rump and tail showing. The legs and the lower body are under the surface.", options: animalSwimPoses },
     wingPose: { title: "Wings", hint: "Folded at her sides, or one wing turned about the shoulder: hanging loose, lowered, out or raised, as in a flap.", options: animalWingPoses },
-    sheepStage: { title: "Growth", hint: "A lamb, a growing lamb, an adult, or a pregnant sheep, with the line of a bulging belly.", options: sheepStages },
+    sheepStage: { title: "Growth", hint: "A lamb, a juvenile, an adult, or a pregnant sheep, with the line of a bulging belly.", options: sheepStages },
     fleece: { title: "Wool", hint: "Full and fluffy, grown back short after shearing, only just growing back in patches, or sheared: slim, in the colour of her skin, with her legs showing.", options: animalFleeces },
-    stage: { title: "Growth", hint: "A calf, a young cow, an adult, or a mother, heavy with a calf and with an udder.", options: animalStages },
+    dogStage: { title: "Growth", hint: "A puppy, small with a big head for its body, or an adult.", options: dogStages },
+    stage: { title: "Growth", hint: "A calf, a juvenile, an adult, or a mother, heavy with a calf and with an udder.", options: animalStages },
     eyePose: { title: "Eyes", hint: "Open, or closed in a line, as in a blink or a sleep.", options: animalEyePoses },
     tonguePose: { title: "Tongue", hint: "In, or out under the muzzle.", options: animalTonguePoses },
     snot: { title: "Snot bubble", hint: "None, small, or large, about to pop.", options: animalSnots },
@@ -230,6 +233,8 @@ export function AnimalsPage({ route }: { route: Route }) {
     const [earTick, setEarTick] = useState(0);
     // The button keeps the ears wiggling; without it they wiggle in a short burst every so often.
     const [wiggling, setWiggling] = useState(false);
+    // A dog can perk one ear at a time instead of both together.
+    const [perkingOne, setPerkingOne] = useState(false);
     // A chicken flapping her wings: the button opens them from rest, flaps them round and round, and when it is pressed again she finishes the flap and folds them.
     const [wings, setWings] = useState<WingMotion>(resting);
     // A chicken pecking (her head raised, lowered, level) and shaking her tail: each button plays its cycle round and round.
@@ -320,9 +325,11 @@ export function AnimalsPage({ route }: { route: Route }) {
     }, [walking]);
 
     const look = resolveAnimalConfig(cfg);
-    // The cow and the sheep graze, doze, drink and wiggle their ears: they have the buttons for it.
+    // The cow and the sheep graze, doze, drink and wiggle their ears: they have the buttons for it. A dog does all of them but graze.
     const grazer = look.species === "cow" || look.species === "sheep";
-    const earPose = wiggling || earTick < WIGGLE_STEPS ? earCycle[earTick % earCycle.length] : "level";
+    const dozer = grazer || look.species === "dog";
+    const earMoves = look.species === "dog" && perkingOne ? earPerkCycle : earCycle;
+    const earPose = wiggling || perkingOne || earTick < WIGGLE_STEPS ? earMoves[earTick % earMoves.length] : "level";
     const wingPose = wingPoseOf(wings);
     // A chicken pecking raises and lowers her head, and shaking her tail she wags it; a standing chicken holds her tail still (the other species swish theirs slowly).
     const isBird = look.species === "chicken" || look.species === "duck";
@@ -423,7 +430,7 @@ export function AnimalsPage({ route }: { route: Route }) {
                             <div className="scene-shadow" />
                             <button className="btn turn turn-left" onClick={() => turn(-1)} aria-label="Turn left">◀</button>
                             <button className="btn turn turn-right" onClick={() => turn(1)} aria-label="Turn right">▶</button>
-                            <span className="scene-label">Facing {look.headOrientation}{walking ? `, ${shownLook.legPose}` : ""}{wiggling && grazer ? (look.headOrientation === "back" ? ", ears hidden from behind" : ", wiggling ears") : ""}</span>
+                            <span className="scene-label">Facing {look.headOrientation}{walking ? `, ${shownLook.legPose}` : ""}{wiggling && dozer ? (look.headOrientation === "back" && look.species !== "dog" ? ", ears hidden from behind" : look.species === "dog" ? ", perking ears" : ", wiggling ears") : ""}</span>
                         </div>
                     </section>
                     <div className="stage-actions">
@@ -431,15 +438,16 @@ export function AnimalsPage({ route }: { route: Route }) {
                         {look.species === "chicken" && <button className="btn" onClick={() => setCfg((prev) => ({ ...chickenBreeds.silkie, headOrientation: resolveAnimalConfig(prev).headOrientation }))}>Silkie</button>}
                         <button className="btn" aria-pressed={walking} onClick={() => { setStep(0); setWalking((w) => !w); setSleeping(false); setDrinking(false); }}>{walking ? "Stop walking" : "Walk"}</button>
                         {(grazer || look.species === "duck") && <button className="btn" aria-pressed={eating} onClick={() => { setEatStep(0); setEating((e) => !e); setSleeping(false); setDrinking(false); }}>{eating ? "Stop eating" : "Eat grass"}</button>}
-                        {(grazer || isBird) && <button className="btn" aria-pressed={sleeping} onClick={() => { setSleepStep(0); setSleeping((s) => !s); setDrinking(false); setEating(false); setWalking(false); }}>{sleeping ? "Wake up" : "Sleep"}</button>}
-                        {grazer && <button className="btn" aria-pressed={drinking} onClick={() => { setDrinkStep(0); setDrinking((d) => !d); setSleeping(false); setEating(false); setWalking(false); }}>{drinking ? "Stop drinking" : "Drink water"}</button>}
+                        {(dozer || isBird) && <button className="btn" aria-pressed={sleeping} onClick={() => { setSleepStep(0); setSleeping((s) => !s); setDrinking(false); setEating(false); setWalking(false); }}>{sleeping ? "Wake up" : "Sleep"}</button>}
+                        {dozer && <button className="btn" aria-pressed={drinking} onClick={() => { setDrinkStep(0); setDrinking((d) => !d); setSleeping(false); setEating(false); setWalking(false); }}>{drinking ? "Stop drinking" : "Drink water"}</button>}
                         {isBird && <button className="btn" aria-pressed={wings.phase === "opening" || wings.phase === "flapping" || wings.phase === "finishing"} onClick={() => setWings(pressed)}>{wings.phase === "opening" || wings.phase === "flapping" || wings.phase === "finishing" ? "Stop flapping" : "Flap wings"}</button>}
                         {isBird && <button className="btn" aria-pressed={pecking} onClick={() => { setPeckStep(0); setPecking((p) => !p); }}>{pecking ? "Stop pecking" : "Peck"}</button>}
                         {isBird && <button className="btn" aria-pressed={shaking} onClick={() => { setShakeStep(0); setShaking((p) => !p); }}>{shaking ? "Stop shaking" : "Shake tail"}</button>}
                         {isBird && <button className="btn" aria-pressed={scratching} onClick={() => { setScratchStep(0); setScratching((p) => !p); }}>{scratching ? "Stop scratching" : "Scratch"}</button>}
                         {look.species === "duck" && <button className="btn" aria-pressed={swimming === "swim"} onClick={() => { setSwimStep(0); setSwimming((p) => (p === "swim" ? null : "swim")); }}>{swimming === "swim" ? "Stop swimming" : "Swim"}</button>}
                         {look.species === "duck" && <button className="btn" aria-pressed={swimming === "dabble"} onClick={() => { setSwimStep(0); setSwimming((p) => (p === "dabble" ? null : "dabble")); }}>{swimming === "dabble" ? "Stop dabbling" : "Dabble"}</button>}
-                        {grazer && <button className="btn" aria-pressed={wiggling} onClick={() => setWiggling((w) => !w)}>{wiggling ? "Stop wiggling" : "Wiggle ears"}</button>}
+                        {look.species === "dog" && <button className="btn" aria-pressed={perkingOne} onClick={() => { setPerkingOne((p) => !p); setWiggling(false); }}>{perkingOne ? "Stop perking" : "Perk one ear"}</button>}
+                        {dozer && <button className="btn" aria-pressed={wiggling} onClick={() => { setWiggling((w) => !w); setPerkingOne(false); }}>{look.species === "dog" ? (wiggling ? "Stop perking" : "Perk both ears") : wiggling ? "Stop wiggling" : "Wiggle ears"}</button>}
                         <button className="btn" onClick={() => setCfg({})}>Reset</button>
                         <SaveMenu onPng={() => downloadPng(look.species, raster, 4)} onSvg={() => downloadSvg(look.species, raster, 4)} />
                     </div>

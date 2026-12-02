@@ -3,7 +3,7 @@ import type { Ramp } from "../../../core/sprite";
 import { animalInk } from "../../palette";
 import { cowUdderMask } from "../../masks/ruminant/cow/udder.mask";
 import { HORN, flat, shaded, swish } from "../helpers";
-import type { AnimalGroup, AnimalPart, AnimalStage, AnimalView, ChickenStage, DuckStage, SheepStage } from "../types";
+import type { AnimalGroup, AnimalPart, AnimalStage, AnimalView, ChickenStage, DogStage, DuckStage, SheepStage } from "../types";
 
 /**
  * How each stage differs from an adult. The body (its shapes, legs and tail) is scaled `sx` across and `sy` up about the middle of its feet, so it stays on
@@ -12,7 +12,7 @@ import type { AnimalGroup, AnimalPart, AnimalStage, AnimalView, ChickenStage, Du
  */
 const shapes: Record<AnimalStage, { sx: number; sy: number; head: number; horns: boolean; udder: boolean }> = {
     calf: { sx: 0.62, sy: 0.62, head: 0.8, horns: false, udder: false },
-    young: { sx: 0.82, sy: 0.82, head: 0.9, horns: true, udder: false },
+    juvenile: { sx: 0.82, sy: 0.82, head: 0.9, horns: true, udder: false },
     adult: { sx: 1, sy: 1, head: 1, horns: true, udder: false },
     mother: { sx: 1, sy: 1, head: 1, horns: true, udder: true }
 };
@@ -112,6 +112,8 @@ interface Options {
     /** Rows that are symmetric stay symmetric when scaled (a chicken's body, which is the same on both sides, has to be). */
     readonly symmetric?: boolean;
     readonly mirrored?: boolean;
+    /** With `mirrored`, the width from which a shape keeps the parity of its width (an even one stays even): 6 unless given. A dog's snout, four across, needs it to stay in the middle of its face. */
+    readonly evenFrom?: number;
     readonly headX?: number;
 }
 
@@ -136,13 +138,13 @@ function restage(groups: readonly AnimalGroup[], s: { sx: number; sy: number; he
                     const moved = (d: number, k: number) => (d === 0 ? 0 : Math.sign(d) * Math.max(1, Math.round(Math.abs(d) * k)));
                     // A tail that is swung: scale the straight tail, and bend it again by the swing scaled (never less than a pixel), so it goes as far each way.
                     if (part.sway) {
-                        const { base, lean, reach } = part.sway;
+                        const { base, lean, reach, from } = part.sway;
                         const [lean2, reach2] = [moved(lean, kx), Math.max(1, Math.round(reach * kx))];
                         const at = map(part.x + reach, part.y);
-                        return { ...part, mask: swish(scaleMask(base, kx, ky, options.symmetric), lean2, reach2), x: Math.round(at.x) - reach2, y: Math.round(at.y), sway: { base: scaleMask(base, kx, ky, options.symmetric), lean: lean2, reach: reach2 } };
+                        return { ...part, mask: swish(scaleMask(base, kx, ky, options.symmetric), lean2, reach2, from), x: Math.round(at.x) - reach2, y: Math.round(at.y), sway: { base: scaleMask(base, kx, ky, options.symmetric), lean: lean2, reach: reach2, ...(from ? { from } : {}) } };
                     }
                     // A big shape keeps the parity of its width (an even width stays even), so what is in the middle stays in the middle: a body that is twelve across is eight, not seven.
-                    const wide = options.mirrored && w >= 6 ? evenScale(w, kx) : kx;
+                    const wide = options.mirrored && w >= (options.evenFrom ?? 6) ? evenScale(w, kx) : kx;
                     // A leg that is the mirror of another is scaled as that one and flipped, so the two legs are the same shape at every size.
                     const mask = part.mirrored ? mirrorMask(scaleMask(mirrorMask(part.mask), wide, ky, options.symmetric)) : scaleMask(part.mask, wide, ky, options.symmetric);
                     const at = map(part.x - (m?.x ?? 0), part.y - (m?.y ?? 0));
@@ -246,13 +248,13 @@ export function atStage(groups: readonly AnimalGroup[], view: AnimalView, stage:
 }
 
 /**
- * How each stage of a sheep differs from an adult, as for a cow: a lamb is the smallest with a big head, a growing lamb is a size on the way to an adult, and a pregnant sheep is
+ * How each stage of a sheep differs from an adult, as for a cow: a lamb is the smallest with a big head, a juvenile is a size on the way to an adult, and a pregnant sheep is
  * an adult's size with the line of a bulging belly under her fleece (and no udder).
  */
 const sheepShapes: Record<SheepStage, { sx: number; sy: number; head: number; headFront?: number; horns: boolean; belly: boolean }> = {
     // From the front the face of a lamb is one pixel narrower (eight across, not nine), which is what keeps it in the middle of her legs and her eyes.
     lamb: { sx: 0.62, sy: 0.62, head: 0.85, headFront: 0.8, horns: true, belly: false },
-    growing: { sx: 0.82, sy: 0.82, head: 0.92, horns: true, belly: false },
+    juvenile: { sx: 0.82, sy: 0.82, head: 0.92, horns: true, belly: false },
     adult: { sx: 1, sy: 1, head: 1, horns: true, belly: false },
     pregnant: { sx: 1, sy: 1, head: 1, horns: true, belly: true }
 };
@@ -303,4 +305,32 @@ export function atDuckStage(groups: readonly AnimalGroup[], view: AnimalView, st
         ...group,
         parts: group.parts.map((part) => (part.clip === undefined ? part : { ...part, clip: Math.round(anchors.feet.y + (part.clip - anchors.feet.y) * s.sy) }))
     }));
+}
+
+/** A puppy is a dog scaled down, with a head that is big for its body, and a juvenile is a young dog on its way to an adult. */
+const dogShapes: Record<Exclude<DogStage, "adult">, { sx: number; sy: number; head: number; horns: boolean }> = {
+    puppy: { sx: 0.7, sy: 0.7, head: 0.85, horns: true },
+    juvenile: { sx: 0.85, sy: 0.85, head: 0.92, horns: true }
+};
+
+/** The line a dog's feet stand on (the bottom of its legs) and where its head joins its body, in the pixels of an adult dog, for each view. */
+const DOG_FEET = 14;
+const dogAnchors = (view: AnimalView) => ({ feet: { x: view === "side" ? 8 : 9, y: DOG_FEET }, neck: view === "side" ? { x: 13, y: 6 } : { x: 9, y: 6 } });
+
+/** A dog's groups at a stage of growth, from its groups as an adult. */
+export function atDogStage(groups: readonly AnimalGroup[], view: AnimalView, stage: DogStage): readonly AnimalGroup[] {
+    if (stage === "adult") return groups;
+    const young = restage(groups, dogShapes[stage], dogAnchors(view), { mirrored: true, symmetric: true, evenFrom: 4 });
+    return view === "side" ? young.map(deepenBelly) : young;
+}
+
+/**
+ * A young dog's body from the side comes out a row shorter than from the front (a puppy's four rows where the front is five), which puts its belly higher than the front's. This gives it back the row, a copy of the row above the
+ * bottom one, so the belly hangs as low in the side view as in the front view, on the same legs.
+ */
+function deepenBelly(group: AnimalGroup): AnimalGroup {
+    if (group.name !== "body") return group;
+    const body = group.parts.filter((p) => !p.tone).reduce((a, b) => (b.mask[0].length * b.mask.length > a.mask[0].length * a.mask.length ? b : a));
+    const deeper = [...body.mask.slice(0, -1), body.mask[body.mask.length - 2], body.mask[body.mask.length - 1]];
+    return { name: group.name, parts: group.parts.map((p) => (p === body ? { ...p, mask: deeper } : p)) };
 }

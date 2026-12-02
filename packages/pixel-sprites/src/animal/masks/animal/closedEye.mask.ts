@@ -1,5 +1,5 @@
 import type { PixelMask } from "../../../core/maskUtils";
 
-export const ruminantFrontBlushMask: PixelMask = [
+export const animalClosedEyeMask: PixelMask = [
     "11"
 ];

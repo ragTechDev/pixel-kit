@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { duckStages, animalSwimPoses, swimCycle, dabbleCycle, duckPatterns, duckCollars, duckBreeds, scratchCycle, animalScratchPoses, peckCycle, animalTailPoses, chickenCombShades, chickenCombColours, chickenCombs, chickenWattles, chickenTails, chickenTailPlumages, chickenChestPlumages, chickenWingPlumages, chickenHeadPlumages, chickenHacklePlumages, chickenSaddlePlumages, chickenLegShades, chickenLegColours, chickenCrests, chickenMuffs, chickenLegFeathers, chickenFluffs, chickenBeakShades, chickenFaceShades, chickenEarlobes, chickenBeakColours, chickenFaceColours, chickenEarlobeColours, chickenBreeds, chickenStages, chickenSleepCycle, chickenChickCoats, chickenDown, chickenPlumage, sheepStages, animalChoices, animalWingPoses, flapCycle, spreadCycle, foldCycle, animalFleeces, animalStages, SPOT_SEEDS, blinkCycle, drinkCycle, sleepCycle, animalCoats, animalGrass, earCycle, eatCycle, tailCycle, animalCoatsFor, animalInk, sheepFaces, sheepSkins, animalKey, animalSize, animalSpecies, buildAnimal, buildAnimalParts, defaultAnimalConfig, randomAnimal, resolveAnimalConfig, walkCycle } from "../dist/index.js";
+import { dogStages, earPerkCycle, duckStages, animalSwimPoses, swimCycle, dabbleCycle, duckPatterns, duckCollars, duckBreeds, scratchCycle, animalScratchPoses, peckCycle, animalTailPoses, chickenCombShades, chickenCombColours, chickenCombs, chickenWattles, chickenTails, chickenTailPlumages, chickenChestPlumages, chickenWingPlumages, chickenHeadPlumages, chickenHacklePlumages, chickenSaddlePlumages, chickenLegShades, chickenLegColours, chickenCrests, chickenMuffs, chickenLegFeathers, chickenFluffs, chickenBeakShades, chickenFaceShades, chickenEarlobes, chickenBeakColours, chickenFaceColours, chickenEarlobeColours, chickenBreeds, chickenStages, chickenSleepCycle, chickenChickCoats, chickenDown, chickenPlumage, sheepStages, animalChoices, animalWingPoses, flapCycle, spreadCycle, foldCycle, animalFleeces, animalStages, SPOT_SEEDS, blinkCycle, drinkCycle, sleepCycle, animalCoats, animalGrass, earCycle, eatCycle, tailCycle, animalCoatsFor, animalInk, sheepFaces, sheepSkins, animalKey, animalSize, animalSpecies, buildAnimal, buildAnimalParts, defaultAnimalConfig, randomAnimal, resolveAnimalConfig, walkCycle } from "../dist/index.js";
 
 const allowed = new Set([...Object.values(animalCoats).flatMap((r) => Object.values(r)), ...Object.values(animalInk.comb), ...Object.values(animalInk.muzzle), ...Object.values(animalInk.patch), animalInk.beak, animalInk.legs, animalInk.horn, animalInk.eye, animalInk.nose]);
 const shape = (r) => [...r.px].map((p) => (p ? 1 : 0)).join("");
@@ -89,11 +89,8 @@ test("a cow's head moves on its own: a head pose shifts the head and leaves the 
         assert.equal(rows(raised, level.height - 1, level.height), rows(level, level.height - 1, level.height), `${headOrientation}: legs stay put`);
         assert.equal(rows(lowered, level.height - 1, level.height), rows(level, level.height - 1, level.height));
     }
-    // Only a species with a head to move has a head pose.
-    assert.equal(resolveAnimalConfig({ species: "dog", headPose: "raised" }).headPose, "level");
     assert.equal(resolveAnimalConfig({ species: "cow", headPose: "raised" }).headPose, "raised");
     assert.equal(resolveAnimalConfig({ species: "cow", headPose: "up" }).headPose, "level");
-    assert.equal(buildAnimal({ species: "dog", headPose: "raised" }), buildAnimal({ species: "dog" }));
 });
 
 test("a species' canvas is the smallest that holds every view, pose and choice: nothing touches the edge on all four sides except what it must", () => {
@@ -114,11 +111,11 @@ test("a species' canvas is the smallest that holds every view, pose and choice: 
                         const tail = chickenTails[Math.min(ci, chickenTails.length - 1)];
                         for (const ears of ["floppy", "pointed"]) {
                             for (const horns of ["horns", "none"]) for (const [at, stage] of animalStages.entries()) {
-                                // A sheep's stages go with the cow's, one for one (calf and lamb, young and growing, adult, mother and pregnant).
+                                // A sheep's stages go with the cow's, one for one (calf and lamb, the two juveniles, adult, mother and pregnant).
                                 const sheepStage = sheepStages[at];
                                 pictures.push(buildAnimal({ species, headOrientation, legPose, headPose, tailPose, comb, wattle, tail, ears, horns, stage, sheepStage, chickenStage: chickenStages[at % chickenStages.length], wingPose }));
                                 // And with the most on the face and at the mouth, which the canvas has room for as well.
-                                for (const extra of [{ eatPose: "reach" }, { tonguePose: "out", eyePose: "closed" }, { snot: "large", snotNostril: "left" }, { snot: "large", snotNostril: "right" }]) pictures.push(buildAnimal({ species, headOrientation, legPose, headPose, tailPose, comb, wattle, tail, ears, horns, stage, sheepStage, chickenStage: chickenStages[at % chickenStages.length], wingPose, ...extra }));
+                                for (const extra of [{ eatPose: "reach" }, { tonguePose: "out", eyePose: "closed" }, { snot: "large", snotNostril: "left" }, { snot: "large", snotNostril: "right" }, { earPose: "up" }]) pictures.push(buildAnimal({ species, headOrientation, legPose, headPose, tailPose, comb, wattle, tail, ears, horns, stage, sheepStage, chickenStage: chickenStages[at % chickenStages.length], wingPose, ...extra }));
                             }
                         }
                     }
@@ -191,8 +188,6 @@ test("a cow's tail swishes when it walks and when it stands, and only a cow has 
     assert.equal(look(buildAnimal({ species: "cow", headOrientation: "front", tailPose: "left" })), look(buildAnimal({ species: "cow", headOrientation: "front" })));
     assert.deepEqual([...tailCycle], ["left", "level", "right", "level"]);
     assert.equal(resolveAnimalConfig({ species: "cow", tailPose: "up" }).tailPose, "level");
-    assert.equal(resolveAnimalConfig({ species: "dog", tailPose: "left" }).tailPose, "level");
-    assert.equal(buildAnimal({ species: "dog", tailPose: "left" }), buildAnimal({ species: "dog" }));
 });
 
 test("a cow's ears can be flicked up or down, and the two together are a wiggle", () => {
@@ -213,8 +208,6 @@ test("a cow's ears can be flicked up or down, and the two together are a wiggle"
     assert.equal(look(buildAnimal({ species: "cow", headOrientation: "back", earPose: "up" })), look(buildAnimal({ species: "cow", headOrientation: "back" })));
     assert.deepEqual([...earCycle], ["up", "down"]);
     assert.equal(resolveAnimalConfig({ species: "cow", earPose: "sideways" }).earPose, "level");
-    assert.equal(resolveAnimalConfig({ species: "dog", earPose: "up" }).earPose, "level");
-    assert.equal(buildAnimal({ species: "dog", earPose: "up" }), buildAnimal({ species: "dog" }));
 });
 
 test("a cow eats grass: the head goes down, a tuft of the chosen colour is in her mouth, and it shrinks as she chews", () => {
@@ -273,8 +266,6 @@ test("a cow can close her eyes, put her tongue out and have a snot bubble at eit
     // Only a cow has them.
     assert.equal(resolveAnimalConfig({ species: "cow", eyePose: "squint" }).eyePose, "open");
     assert.equal(resolveAnimalConfig({ species: "cow", snot: "huge" }).snot, "none");
-    assert.equal(resolveAnimalConfig({ species: "dog", eyePose: "closed", tonguePose: "out", snot: "large" }).snot, "none");
-    assert.equal(buildAnimal({ species: "dog", eyePose: "closed", tonguePose: "out" }), buildAnimal({ species: "dog" }));
 });
 
 test("the sleep, drink and blink cycles are frames to spread into a cow's config", () => {
@@ -348,8 +339,6 @@ test("an animal can be had in two parts, body and head, which put together are t
     const rows = (r) => [...Array(r.height).keys()].filter((y) => [...Array(r.width).keys()].some((x) => r.px[y * r.width + x]));
     assert.ok(rows(head).at(-1) < rows(body).at(-1), "her feet are in the body, below her head");
     assert.ok(head.colors.includes("#E2607A") && !body.colors.includes("#E2607A"), "the tongue is part of the head");
-    // A species with no head to move has all of it in the body.
-    assert.ok(![...buildAnimalParts({ species: "dog" }).head.px].some(Boolean), "a dog has no separate head");
 });
 
 test("from the side a walking cow's legs swing: the ones on the ground go back, the lifted ones forward, and they stand where they were when neutral", () => {
@@ -374,16 +363,16 @@ test("from the side a walking cow's legs swing: the ones on the ground go back, 
     assert.notDeepEqual(left, right, "and the two steps are not the same");
 });
 
-test("a cow grows through four stages: calf, young cow, adult and mother, each a size of the same cow", () => {
-    assert.deepEqual([...animalStages], ["calf", "young", "adult", "mother"]);
+test("a cow grows through four stages: calf, juvenile, adult and mother, each a size of the same cow", () => {
+    assert.deepEqual([...animalStages], ["calf", "juvenile", "adult", "mother"]);
     const look = (r) => [...r.px].map((p) => r.colors[p]).join(",");
     const size = (r) => [...r.px].filter(Boolean).length;
     for (const headOrientation of ["front", "right", "back"]) {
         const at = Object.fromEntries(animalStages.map((stage) => [stage, buildAnimal({ species: "cow", headOrientation, stage })]));
         // An adult is the cow as she was drawn, and the stage names are the only difference.
         assert.equal(look(at.adult), look(buildAnimal({ species: "cow", headOrientation })), `${headOrientation}: an adult is the default cow`);
-        // A calf is smaller than a young cow, who is smaller than an adult; a mother is the adult's size (see below).
-        assert.ok(size(at.calf) < size(at.young) && size(at.young) < size(at.adult), `${headOrientation}: ${["calf", "young", "adult"].map((s) => size(at[s])).join(" < ")}`);
+        // A calf is smaller than a juvenile, who is smaller than an adult; a mother is the adult's size (see below).
+        assert.ok(size(at.calf) < size(at.juvenile) && size(at.juvenile) < size(at.adult), `${headOrientation}: ${["calf", "juvenile", "adult"].map((s) => size(at[s])).join(" < ")}`);
         // The mother is the same size as the adult: the same outline, except for the udder that hangs at the back of her belly from the side.
         const outline = (r) => [...r.px].map(Boolean);
         const differing = outline(at.mother).filter((on, i) => on !== outline(at.adult)[i]).length;
@@ -400,10 +389,10 @@ test("a cow grows through four stages: calf, young cow, adult and mother, each a
         return n(head) / (n(head) + n(body));
     };
     assert.ok(share("calf") > share("adult"), "a calf has a big head");
-    // No horns on a calf; a young cow and the rest have them, and spots go with her through every stage.
+    // No horns on a calf; a juvenile and the rest have them, and spots go with her through every stage.
     const hornColour = animalInk.horn;
     assert.ok(!buildAnimal({ species: "cow", headOrientation: "front", stage: "calf" }).colors.includes(hornColour), "a calf has no horns");
-    for (const stage of ["young", "adult", "mother"]) assert.ok(buildAnimal({ species: "cow", headOrientation: "front", stage }).colors.includes(hornColour), `${stage}: horns`);
+    for (const stage of ["juvenile", "adult", "mother"]) assert.ok(buildAnimal({ species: "cow", headOrientation: "front", stage }).colors.includes(hornColour), `${stage}: horns`);
     for (const stage of animalStages) assert.ok(buildAnimal({ species: "cow", coat: "brown", spots: "many", spotSeed: 4, headOrientation: "right", stage }).colors.includes(animalCoats.white.base), `${stage}: spots`);
     // A mother's belly shows its bulge in one thin curved line in the coat's shadow colour, from every side: a line and not a patch, a small share of the body.
     const shadow = (r) => [...r.px].filter((p) => r.colors[p] === animalCoats.brown.shadow).length;
@@ -622,7 +611,7 @@ test("a cow's coat colour replaces her coat's tones, and the spots stay light on
     assert.ok(dark.has(animalCoats.white.base.toLowerCase()), "light spots on a dark coat");
     assert.ok(light.has(animalInk.patch.base.toLowerCase()) && !light.has(animalCoats.white.base.toLowerCase()), "dark spots on a light coat");
     // It goes with her through her stages and poses, at the same size.
-    for (const stage of ["calf", "young", "adult", "mother"]) {
+    for (const stage of ["calf", "juvenile", "adult", "mother"]) {
         const r = buildAnimal({ species: "cow", stage, coatColor: "#3366cc", eatPose: "reach", headOrientation: "front" });
         assert.ok(coloursOf(r).has("#3366cc"), `${stage}: her colour`);
         assert.deepEqual([r.width, r.height], [animalSize("cow").width, animalSize("cow").height]);
@@ -652,7 +641,7 @@ test("a sheep's wool colour and body colour are separate: the wool is the fleece
 });
 
 test("a sheep grows from a lamb to an adult and may be pregnant: smaller, then the same, with the line of a bulging belly, and only a sheep has it", () => {
-    assert.deepEqual([...sheepStages], ["lamb", "growing", "adult", "pregnant"]);
+    assert.deepEqual([...sheepStages], ["lamb", "juvenile", "adult", "pregnant"]);
     assert.equal(defaultAnimalConfig.sheepStage, "adult");
     const size = animalSize("sheep");
     const visible = (r) => {
@@ -663,11 +652,11 @@ test("a sheep grows from a lamb to an adult and may be pregnant: smaller, then t
     const look = (r) => [...r.px].map((p) => r.colors[p]).join(",");
     for (const fleece of animalFleeces) {
         for (const headOrientation of ["front", "right", "left", "back"]) {
-            const [lamb, growing, adult, pregnant] = sheepStages.map((sheepStage) => buildAnimal({ species: "sheep", fleece, sheepStage, headOrientation }));
-            for (const r of [lamb, growing, adult, pregnant]) assert.deepEqual([r.width, r.height], [size.width, size.height], `${fleece} ${headOrientation}: one canvas`);
-            const [a, b, c] = [lamb, growing, adult].map(visible);
-            // Wider each stage, except that from behind the ears (three across, which cannot be scaled down) set the width of a lamb and a growing lamb alike; and bigger in what is drawn.
-            const pixels = [lamb, growing, adult].map((r) => [...r.px].filter(Boolean).length);
+            const [lamb, juvenile, adult, pregnant] = sheepStages.map((sheepStage) => buildAnimal({ species: "sheep", fleece, sheepStage, headOrientation }));
+            for (const r of [lamb, juvenile, adult, pregnant]) assert.deepEqual([r.width, r.height], [size.width, size.height], `${fleece} ${headOrientation}: one canvas`);
+            const [a, b, c] = [lamb, juvenile, adult].map(visible);
+            // Wider each stage, except that from behind the ears (three across, which cannot be scaled down) set the width of a lamb and a juvenile alike; and bigger in what is drawn.
+            const pixels = [lamb, juvenile, adult].map((r) => [...r.px].filter(Boolean).length);
             assert.ok(a.width <= b.width && b.width < c.width && a.height < b.height && b.height < c.height, `${fleece} ${headOrientation}: bigger each stage (${a.width}x${a.height}, ${b.width}x${b.height}, ${c.width}x${c.height})`);
             assert.ok(pixels[0] < pixels[1] && pixels[1] < pixels[2], `${fleece} ${headOrientation}: more of her each stage (${pixels})`);
             // She stands on the same ground at every size.
@@ -702,8 +691,8 @@ test("a lamb has not so much wool, least of all on her head: less on top of her 
         return n;
     };
     for (const fleece of ["full", "growing"]) {
-        const [lamb, growing, adult] = ["lamb", "growing", "adult"].map((sheepStage) => onHead(buildAnimal({ species: "sheep", fleece, sheepStage, woolColor: "#ff00ff", headOrientation: "right" })));
-        assert.ok(lamb < growing && growing <= adult, `${fleece}: wool on the head is ${lamb} for a lamb, ${growing} for a growing lamb and ${adult} for an adult`);
+        const [lamb, juvenile, adult] = ["lamb", "juvenile", "adult"].map((sheepStage) => onHead(buildAnimal({ species: "sheep", fleece, sheepStage, woolColor: "#ff00ff", headOrientation: "right" })));
+        assert.ok(lamb < juvenile && juvenile <= adult, `${fleece}: wool on the head is ${lamb} for a lamb, ${juvenile} for a juvenile and ${adult} for an adult`);
         assert.ok(lamb > 0, `${fleece}: a lamb still has a tuft`);
     }
     // A sheep with no wool to speak of is the same at every age: a lamb has nothing more taken from her.
@@ -729,9 +718,9 @@ test("a lamb\'s legs show, and her body is not as thick as an adult\'s", () => {
     for (const headOrientation of ["back"]) {
         for (const fleece of ["full", "growing"]) {
             const lamb = buildAnimal({ species: "sheep", sheepStage: "lamb", fleece, bodyColor: "#336699", headOrientation });
-            const growing = buildAnimal({ species: "sheep", sheepStage: "growing", fleece, bodyColor: "#336699", headOrientation });
+            const juvenile = buildAnimal({ species: "sheep", sheepStage: "juvenile", fleece, bodyColor: "#336699", headOrientation });
             assert.ok(legRows(lamb) >= 2, `${fleece} ${headOrientation}: a lamb\'s legs show (${legRows(lamb)} rows)`);
-            assert.ok(legRows(growing) >= 2, `${fleece} ${headOrientation}: a growing lamb\'s legs show (${legRows(growing)} rows)`);
+            assert.ok(legRows(juvenile) >= 2, `${fleece} ${headOrientation}: a juvenile\'s legs show (${legRows(juvenile)} rows)`);
         }
     }
     // Her body is slim, not just small: she is less than half of an adult in what is drawn (a lamb scaled from an adult would be about four in ten, and her head is big for her body).
@@ -799,7 +788,7 @@ test("seen from behind a sheep is symmetric at every stage: her body, her ears, 
     }
 });
 
-test("a lamb and a growing lamb have only the line of the snout on their small faces; the nostrils come with an adult", () => {
+test("a lamb and a juvenile have only the line of the snout on their small faces; the nostrils come with an adult", () => {
     const [base, shadow, eye] = ["#336699", "#25496e", animalInk.eye.toLowerCase()];
     for (const fleece of animalFleeces) {
         for (const sheepStage of sheepStages) {
@@ -818,7 +807,7 @@ test("a lamb and a growing lamb have only the line of the snout on their small f
                 }
             }
             const label = `${sheepStage} ${fleece}`;
-            const small = sheepStage === "lamb" || sheepStage === "growing";
+            const small = sheepStage === "lamb" || sheepStage === "juvenile";
             assert.equal(marks.length, small ? 1 : 3, `${label}: ${marks.length} marks`);
             const snout = marks.find((m) => m.last > m.first);
             assert.ok(snout, `${label}: the line of the snout is there`);
@@ -882,7 +871,7 @@ test("a lamb's tongue is two pixels wide from the front and from the side; the o
         return Math.max(...xs) - Math.min(...xs) + 1;
     };
     for (const headOrientation of ["front", "right", "left"]) assert.equal(width("lamb", headOrientation), 2, `lamb ${headOrientation}`);
-    for (const sheepStage of ["growing", "adult", "pregnant"]) {
+    for (const sheepStage of ["juvenile", "adult", "pregnant"]) {
         assert.equal(width(sheepStage, "front"), 4, `${sheepStage} front`);
         assert.equal(width(sheepStage, "right"), 3, `${sheepStage} right`);
     }
@@ -1659,7 +1648,6 @@ test("a chicken can close her eyes and have a snot bubble at her beak, small or 
     const back = (extra) => key(buildAnimal({ species: "chicken", headOrientation: "back", ...extra }));
     assert.equal(back({ snot: "large" }), back({}));
     assert.equal(resolveAnimalConfig({ species: "chicken", snot: "huge" }).snot, "none");
-    assert.equal(resolveAnimalConfig({ species: "dog", eyePose: "closed", snot: "large" }).snot, "none");
     // Her sleep cycle: her eyes closed and her head level, a bubble that grows, held and pops, once at each side.
     assert.equal(chickenSleepCycle.length, 8);
     assert.ok(chickenSleepCycle.every((f) => f.eyePose === "closed" && f.headPose === "level"));
@@ -1922,4 +1910,121 @@ test("a duckling's feet can be seen, standing, stepping and scratching, from the
             assert.ok(feet(r) >= 2, `${headOrientation} ${JSON.stringify(extra)}: its feet show (${feet(r)} pixels)`);
         }
     }
+});
+
+// A dog moves like a cow: its head, tail, ears, eyes, tongue and nose, and it grows from a puppy.
+const dogLook = (r) => [...r.px].map((p) => r.colors[p]).join(",");
+const dogBottomRow = (r) => [...Array(r.height).keys()].filter((y) => [...Array(r.width).keys()].some((x) => r.px[y * r.width + x])).at(-1);
+
+test("a dog's head moves on its own: a head pose shifts the head and leaves the body and legs where they are", () => {
+    for (const headOrientation of ["right", "front", "back"]) {
+        for (const ears of ["floppy", "pointed"]) {
+            const level = buildAnimal({ species: "dog", ears, headOrientation });
+            const raised = buildAnimal({ species: "dog", ears, headOrientation, headPose: "raised" });
+            const lowered = buildAnimal({ species: "dog", ears, headOrientation, headPose: "lowered" });
+            assert.deepEqual([raised.width, raised.height, lowered.width, lowered.height], [level.width, level.height, level.width, level.height], "one canvas");
+            assert.notEqual(dogLook(raised), dogLook(level), `${headOrientation} ${ears}: raised differs`);
+            // From behind the head is behind the body, so a lowered one is hidden by it.
+            if (headOrientation !== "back") assert.notEqual(dogLook(lowered), dogLook(level), `${headOrientation} ${ears}: lowered differs`);
+            // The feet stand on the same line in every pose, which is the bottom of the picture.
+            assert.equal(dogBottomRow(raised), level.height - 1);
+            assert.equal(dogBottomRow(lowered), level.height - 1);
+            assert.equal(dogBottomRow(level), level.height - 1);
+        }
+    }
+    const parts = buildAnimalParts({ species: "dog" });
+    assert.ok([...parts.head.px].some(Boolean), "a dog has a head of its own");
+    assert.equal(resolveAnimalConfig({ species: "dog", headPose: "raised" }).headPose, "raised");
+    assert.equal(resolveAnimalConfig({ species: "dog", headPose: "up" }).headPose, "level");
+});
+
+test("a dog wags its tail when it walks and when it stands, from the side and from behind, at every stage", () => {
+    assert.deepEqual([...tailCycle], ["left", "level", "right", "level"]);
+    for (const headOrientation of ["right", "back"]) for (const dogStage of dogStages) {
+        const [level, left, right] = ["level", "left", "right"].map((tailPose) => buildAnimal({ species: "dog", dogStage, headOrientation, tailPose }));
+        assert.equal(new Set([dogLook(level), dogLook(left), dogLook(right)]).size, 3, `${dogStage} ${headOrientation}: three tail poses`);
+        assert.deepEqual([left.width, left.height], [level.width, level.height]);
+    }
+    // A step wags it as well as moving the legs.
+    for (const dogStage of dogStages) {
+        const [neutral, contactLeft, contactRight] = ["neutral", "contactLeft", "contactRight"].map((legPose) => buildAnimal({ species: "dog", dogStage, headOrientation: "back", legPose }));
+        assert.notEqual(dogLook(contactLeft), dogLook(neutral));
+        assert.notEqual(dogLook(contactLeft), dogLook(contactRight));
+    }
+});
+
+test("a dog's pointed ears can be perked up and closed, and its floppy ears opened and closed, from the front, the side and behind", () => {
+    assert.deepEqual([...earCycle], ["up", "down"]);
+    for (const headOrientation of ["right", "front", "back"]) for (const dogStage of dogStages) {
+        const [level, up, down] = ["level", "up", "down"].map((earPose) => buildAnimal({ species: "dog", ears: "pointed", dogStage, headOrientation, earPose }));
+        assert.equal(new Set([dogLook(level), dogLook(up), dogLook(down)]).size, 3, `${headOrientation} ${dogStage}`);
+        assert.deepEqual([up.width, up.height], [level.width, level.height]);
+        const floppy = ["level", "up", "down"].map((earPose) => dogLook(buildAnimal({ species: "dog", ears: "floppy", dogStage, headOrientation, earPose })));
+        assert.equal(new Set(floppy).size, 3, `${headOrientation} ${dogStage}: floppy ears move too`);
+    }
+    assert.equal(resolveAnimalConfig({ species: "dog", earPose: "up" }).earPose, "up");
+});
+
+test("a dog can close its eyes, put its tongue out and have a snot bubble at either nostril, from the front and the side", () => {
+    for (const headOrientation of ["right", "front"]) {
+        const plain = buildAnimal({ species: "dog", headOrientation });
+        const shut = buildAnimal({ species: "dog", headOrientation, eyePose: "closed" });
+        const stages = ["in", "peek", "half", "out"].map((tonguePose) => buildAnimal({ species: "dog", headOrientation, tonguePose }));
+        assert.notEqual(dogLook(shut), dogLook(plain), `${headOrientation}: closed eyes`);
+        assert.equal(new Set(stages.map(dogLook)).size, 4, `${headOrientation}: the tongue comes out in stages`);
+        assert.equal(dogLook(stages[0]), dogLook(plain));
+        const bubbles = ["small", "large"].flatMap((snot) => ["left", "right"].map((snotNostril) => dogLook(buildAnimal({ species: "dog", headOrientation, snot, snotNostril }))));
+        assert.equal(new Set([...bubbles, dogLook(plain)]).size, 5, `${headOrientation}: a bubble at each nostril, small and large`);
+        for (const r of [shut, ...stages]) assert.deepEqual([r.width, r.height], [plain.width, plain.height]);
+    }
+    // The blink, sleep and drink cycles are frames of any of them.
+    for (const frame of [...blinkCycle, ...sleepCycle, ...drinkCycle]) assert.deepEqual([buildAnimal({ species: "dog", ...frame }).width], [buildAnimal({ species: "dog" }).width]);
+});
+
+test("a dog grows from a puppy through a juvenile to an adult: each a size of the same dog, on the same ground, and only a dog has the stage", () => {
+    assert.deepEqual([...dogStages], ["puppy", "juvenile", "adult"]);
+    assert.equal(defaultAnimalConfig.dogStage, "adult");
+    assert.ok(animalChoices.dog.includes("dogStage"));
+    for (const other of ["chicken", "cow", "duck", "sheep"]) assert.ok(!animalChoices[other].includes("dogStage"), other);
+    assert.equal(resolveAnimalConfig({ species: "dog", dogStage: "pup" }).dogStage, "adult");
+    assert.equal(resolveAnimalConfig({ species: "dog", dogStage: "juvenile" }).dogStage, "juvenile");
+    assert.equal(resolveAnimalConfig({ species: "cow", dogStage: "puppy" }).dogStage, "adult");
+    assert.equal(animalKey({ species: "cow", dogStage: "puppy" }), animalKey({ species: "cow" }));
+    const filled = (r) => [...r.px].filter(Boolean).length;
+    const rowsOf = (r) => [...Array(r.height).keys()].filter((y) => [...Array(r.width).keys()].some((x) => r.px[y * r.width + x]));
+    for (const headOrientation of ["right", "front", "back"]) for (const ears of ["floppy", "pointed"]) {
+        const [puppy, juvenile, adult] = dogStages.map((dogStage) => buildAnimal({ species: "dog", ears, dogStage, headOrientation }));
+        assert.deepEqual([puppy.width, puppy.height, juvenile.width, juvenile.height], [adult.width, adult.height, adult.width, adult.height], "one canvas");
+        assert.ok(filled(puppy) < filled(juvenile) && filled(juvenile) < filled(adult), `${headOrientation} ${ears}: each stage is bigger`);
+        assert.equal(dogBottomRow(puppy), dogBottomRow(adult), `${headOrientation} ${ears}: on the same ground`);
+        assert.equal(dogBottomRow(juvenile), dogBottomRow(adult));
+        // They all walk.
+        for (const dogStage of ["puppy", "juvenile"]) {
+            const steps = ["neutral", "contactLeft", "contactRight"].map((legPose) => dogLook(buildAnimal({ species: "dog", ears, dogStage, headOrientation, legPose })));
+            assert.equal(new Set(steps).size, 3, `${headOrientation} ${ears} ${dogStage}: a step is seen`);
+        }
+    }
+    // A young dog's belly hangs as low from the side as from the front: the bodies end on the same row.
+    for (const dogStage of ["puppy", "juvenile"]) {
+        const bellies = ["right", "front"].map((headOrientation) => Math.max(...rowsOf(buildAnimalParts({ species: "dog", dogStage, headOrientation }).body).slice(0, -3)));
+        assert.equal(bellies[0], bellies[1], `${dogStage}: the belly is as low from the side as from the front`);
+    }
+    // From the front and from behind a young dog is the same on both sides.
+    for (const dogStage of ["puppy", "juvenile"]) for (const headOrientation of ["front", "back"]) {
+        const r = buildAnimalParts({ species: "dog", dogStage, headOrientation }).body;
+        for (let y = 0; y < r.height; y++) {
+            const xs = [...Array(r.width).keys()].filter((x) => r.px[y * r.width + x]);
+            if (xs.length) assert.equal(xs[0] + xs.at(-1), 19, `${dogStage} ${headOrientation}: row ${y} is in the middle`);
+        }
+    }
+});
+
+test("a dog can perk one ear at a time: the left, then the right, from the front, the side and behind, and only a dog can", () => {
+    assert.deepEqual([...earPerkCycle], ["upLeft", "level", "upRight", "level"]);
+    for (const headOrientation of ["right", "front", "back"]) for (const ears of ["floppy", "pointed"]) for (const dogStage of dogStages) {
+        const [level, left, right, both] = ["level", "upLeft", "upRight", "up"].map((earPose) => dogLook(buildAnimal({ species: "dog", ears, dogStage, headOrientation, earPose })));
+        assert.equal(new Set([level, left, right, both]).size, 4, `${headOrientation} ${ears} ${dogStage}: one ear, the other, both or neither`);
+    }
+    assert.equal(resolveAnimalConfig({ species: "dog", earPose: "upLeft" }).earPose, "upLeft");
+    assert.equal(resolveAnimalConfig({ species: "cow", earPose: "upLeft" }).earPose, "level");
 });

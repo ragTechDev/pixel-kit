@@ -3,8 +3,8 @@ import { mirrorMask, type PixelMask } from "../../core/maskUtils";
 import type { Ramp } from "../../core/sprite";
 import { rampFromHex, type HexColor } from "../../core/customColor";
 import { animalInk, chickenPlumage } from "../palette";
-import { ruminantBubbleSmallMask } from "../masks/ruminant/bubbleSmall.mask";
-import { ruminantClosedEyeMask } from "../masks/ruminant/closedEye.mask";
+import { animalBubbleSmallMask } from "../masks/animal/bubbleSmall.mask";
+import { animalClosedEyeMask } from "../masks/animal/closedEye.mask";
 import type { AnimalPart, AnimalTraits, AnimalView, Simple, Species } from "./types";
 
 /** A species with no head pose, as a species: all of it is one group. */
@@ -58,17 +58,19 @@ const swished = new WeakMap<PixelMask, Map<string, PixelMask>>();
 
 /**
  * Bends a hanging thing, such as a tail, sideways: the top row stays where it is and each row below it is moved a share of `lean` columns,
- * so the tip goes furthest. The result has `reach` empty columns added on each side to hold the swing, so the caller draws it `reach` columns
+ * so the tip goes furthest. With `from: "bottom"` it is the bottom row that stays and the top one that goes furthest, for something that stands up, such as a pointed ear. The result has `reach` empty columns added on each side to hold the swing, so the caller draws it `reach` columns
  * further left than the straight mask (`x - reach`) to keep the root where it was. A lean of 0 is the same mask, padded.
  */
-export function swish(mask: PixelMask, lean: number, reach: number): PixelMask {
-    const key = `${lean}:${reach}`;
+export function swish(mask: PixelMask, lean: number, reach: number, from: "top" | "bottom" = "top"): PixelMask {
+    const key = `${lean}:${reach}:${from}`;
     let byKey = swished.get(mask);
     if (!byKey) swished.set(mask, (byKey = new Map()));
     const hit = byKey.get(key);
     if (hit) return hit;
+    // How far a row is moved is rounded the same way to either side (a half goes away from nothing), so a lean to the left is the mirror of one to the right.
     const bent = mask.map((row, r) => {
-        const shift = mask.length > 1 ? Math.round((lean * r) / (mask.length - 1)) : 0;
+        const along = from === "top" ? r : mask.length - 1 - r;
+        const shift = mask.length > 1 ? Math.sign(lean) * Math.round((Math.abs(lean) * along) / (mask.length - 1)) : 0;
         return "0".repeat(reach + shift) + row + "0".repeat(reach - shift);
     });
     byKey.set(key, bent);
@@ -81,15 +83,15 @@ export function swish(mask: PixelMask, lean: number, reach: number): PixelMask {
  * is a small thing.
  */
 export function eyesOf(t: AnimalTraits, view: AnimalView, at: { open: readonly (readonly [number, number])[]; closed: readonly (readonly [number, number])[]; beak: readonly [number, number] }): AnimalPart[] {
-    const parts: AnimalPart[] = t.eyePose === "closed" ? at.closed.map(([x, y]) => flat(ruminantClosedEyeMask, x, y, EYE, "base")) : at.open.map(([x, y]) => flat(dot, x, y, EYE, "base"));
+    const parts: AnimalPart[] = t.eyePose === "closed" ? at.closed.map(([x, y]) => flat(animalClosedEyeMask, x, y, EYE, "base")) : at.open.map(([x, y]) => flat(dot, x, y, EYE, "base"));
     if (t.snot === "none") return parts;
     const [beakX, beakY] = at.beak;
     const ring = own(animalInk.bubble);
     if (view === "side") {
-        parts.push(t.snot === "small" ? flat(dot, beakX + 1, beakY, ring, "base") : flat(ruminantBubbleSmallMask, beakX + 1, beakY - 1, ring, "base"));
+        parts.push(t.snot === "small" ? flat(dot, beakX + 1, beakY, ring, "base") : flat(animalBubbleSmallMask, beakX + 1, beakY - 1, ring, "base"));
     } else {
         const nx = beakX + (t.snotNostril === "left" ? 0 : 1);
-        parts.push(t.snot === "small" ? flat(dot, nx, beakY + 1, ring, "base") : flat(ruminantBubbleSmallMask, nx - 1, beakY + 1, ring, "base"));
+        parts.push(t.snot === "small" ? flat(dot, nx, beakY + 1, ring, "base") : flat(animalBubbleSmallMask, nx - 1, beakY + 1, ring, "base"));
     }
     return parts;
 }

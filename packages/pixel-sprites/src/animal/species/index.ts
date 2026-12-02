@@ -2,7 +2,6 @@ import { chicken } from "./bird/chicken";
 import { cow } from "./ruminant/cow";
 import { dog } from "./dog";
 import { duck } from "./bird/duck";
-import { simple } from "./helpers";
 import { sheep } from "./ruminant/sheep";
 import type { Species } from "./types";
 
@@ -12,4 +11,4 @@ export * from "./types";
 export const animalSpecies = ["chicken", "cow", "dog", "duck", "sheep"] as const;
 export type AnimalSpecies = (typeof animalSpecies)[number];
 
-export const speciesTable: Record<AnimalSpecies, Species> = { chicken, cow, dog: simple(dog), duck, sheep };
+export const speciesTable: Record<AnimalSpecies, Species> = { chicken, cow, dog, duck, sheep };

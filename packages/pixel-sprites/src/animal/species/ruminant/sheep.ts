@@ -4,10 +4,10 @@ import { lightenHex, rampFromHex, type HexColor } from "../../../core/customColo
 import type { Ramp } from "../../../core/sprite";
 import { animalCoats, animalGrass, animalInk, sheepFaces, sheepSkins, type AnimalCoat } from "../../palette";
 import { ruminantBackTailMask } from "../../masks/ruminant/backTail.mask";
-import { ruminantBubbleLargeMask } from "../../masks/ruminant/bubbleLarge.mask";
-import { ruminantBubbleSmallMask } from "../../masks/ruminant/bubbleSmall.mask";
-import { ruminantClosedEyeMask } from "../../masks/ruminant/closedEye.mask";
-import { ruminantFrontBlushMask } from "../../masks/ruminant/frontBlush.mask";
+import { animalBubbleLargeMask } from "../../masks/animal/bubbleLarge.mask";
+import { animalBubbleSmallMask } from "../../masks/animal/bubbleSmall.mask";
+import { animalClosedEyeMask } from "../../masks/animal/closedEye.mask";
+import { animalBlushMask } from "../../masks/animal/blush.mask";
 import { ruminantFrontEarMask } from "../../masks/ruminant/frontEar.mask";
 import { ruminantFrontLegMask } from "../../masks/ruminant/frontLeg.mask";
 import { ruminantFrontTongueMask } from "../../masks/ruminant/frontTongue.mask";
@@ -176,11 +176,11 @@ function rampsOf(t: AnimalTraits): { wool: Ramp; face: Ramp; body: Ramp } {
 
 function groupsOf(view: AnimalView, pose: LegPose, t: AnimalTraits): readonly AnimalGroup[] {
     // A lamb has not so much wool, least of all on her head or on her body. Her body is the slim, smooth one of a sheared sheep, drawn in wool, which sits a row higher than a sheared sheep's so her legs show; the
-    // puff on her head is the small tuft of a fleece that is only just growing. A growing lamb has the short fleece\'s body and puff. A sheep with less wool than that is drawn as she is.
+    // puff on her head is the small tuft of a fleece that is only just growing. A juvenile has the short fleece\'s body and puff. A sheep with less wool than that is drawn as she is.
     const lamb = t.sheepStage === "lamb";
     const woolly = t.fleece === "full" || t.fleece === "growing";
-    const shape: Fleece = lamb && woolly ? { ...fleeces.sheared, y: BODY_Y + 1, bare: false, curls: true } : t.sheepStage === "growing" && t.fleece === "full" ? fleeces.growing : fleeces[t.fleece];
-    const puffed = lamb && fleeces[t.fleece].puff ? fleeces.patchy : t.sheepStage === "growing" && t.fleece === "full" ? fleeces.growing : fleeces[t.fleece];
+    const shape: Fleece = lamb && woolly ? { ...fleeces.sheared, y: BODY_Y + 1, bare: false, curls: true } : t.sheepStage === "juvenile" && t.fleece === "full" ? fleeces.growing : fleeces[t.fleece];
+    const puffed = lamb && fleeces[t.fleece].puff ? fleeces.patchy : t.sheepStage === "juvenile" && t.fleece === "full" ? fleeces.growing : fleeces[t.fleece];
     const fleece: Fleece = { ...shape, puff: puffed.puff };
     // The wool, or the skin of a sheared sheep, is what the body is drawn in; the curls and the puff are always in the wool's own colour.
     const { wool, body, face } = rampsOf(t);
@@ -202,7 +202,7 @@ function groupsOf(view: AnimalView, pose: LegPose, t: AnimalTraits): readonly An
     const closed = t.eyePose === "closed";
     // A lamb's face is scaled down and pulls her closed eyes in towards the middle of it, so each of hers is a pixel further out to begin with, to the left for the left eye and to the right for the right.
     const spread = t.sheepStage === "lamb" ? 1 : 0;
-    const eyeAt = (x: number, closedX: number, outward: -1 | 0 | 1): AnimalPart => (closed ? flat(ruminantClosedEyeMask, closedX + outward * spread, EYES_Y + 1, EYE, "base") : flat(eye, x, EYES_Y, EYE, "base"));
+    const eyeAt = (x: number, closedX: number, outward: -1 | 0 | 1): AnimalPart => (closed ? flat(animalClosedEyeMask, closedX + outward * spread, EYES_Y + 1, EYE, "base") : flat(eye, x, EYES_Y, EYE, "base"));
     const tongue = (mask: readonly string[], mouthWidth: number, mouthX: number): AnimalPart[] => {
         if (t.tonguePose === "in") return [];
         const rows = t.tonguePose === "peek" ? Math.ceil(mask.length / 3) : t.tonguePose === "half" ? Math.ceil((2 * mask.length) / 3) : mask.length;
@@ -210,15 +210,15 @@ function groupsOf(view: AnimalView, pose: LegPose, t: AnimalTraits): readonly An
         // Under her chin, where the face ends.
         return [flat(mask.slice(0, rows), x + chew, HEAD_Y + 10, own(animalInk.tongue), "base")];
     };
-    // The nostrils, in a fainter shade of her face. A lamb and a growing lamb have faces so small that there is only room for the line of the snout.
+    // The nostrils, in a fainter shade of her face. A lamb and a juvenile have faces so small that there is only room for the line of the snout.
     const nostrils = (left: number, right: number): AnimalPart[] =>
-        t.sheepStage === "lamb" || t.sheepStage === "growing" ? [] : [flat(dot, left + chew, NOSTRILS_Y, face, "shadow"), flat(dot, right + chew, NOSTRILS_Y, face, "shadow")];
+        t.sheepStage === "lamb" || t.sheepStage === "juvenile" ? [] : [flat(dot, left + chew, NOSTRILS_Y, face, "shadow"), flat(dot, right + chew, NOSTRILS_Y, face, "shadow")];
     const bubble = (nostrils: readonly [number, number]): AnimalPart[] => {
         if (t.snot === "none") return [];
         const nx = nostrils[t.snotNostril === "left" ? 0 : 1] + chew;
         return t.snot === "small"
-            ? [flat(ruminantBubbleSmallMask, nx - 1, NOSTRILS_Y - 1, own(animalInk.bubble), "base")]
-            : [flat(ruminantBubbleLargeMask, nx - 2, NOSTRILS_Y - 2, own(animalInk.bubble), "base")];
+            ? [flat(animalBubbleSmallMask, nx - 1, NOSTRILS_Y - 1, own(animalInk.bubble), "base")]
+            : [flat(animalBubbleLargeMask, nx - 2, NOSTRILS_Y - 2, own(animalInk.bubble), "base")];
     };
     // A short tail, bent for the swing like the cow's; a sheep standing still swings it with its tail pose.
     const lean = t.tailPose === "left" ? -SWISH : t.tailPose === "right" ? SWISH : pose === "contactLeft" ? -SWISH : pose === "contactRight" ? SWISH : 0;
@@ -248,7 +248,7 @@ function groupsOf(view: AnimalView, pose: LegPose, t: AnimalTraits): readonly An
                     ...puff("side"),
                     ...tuft(SIDE_GRASS_X),
                     // Cheeks: the near one on the side of her face, and the far one a pixel showing past it.
-                    flat(ruminantFrontBlushMask, SIDE_BLUSH_X, BLUSH_Y, cheeks, "shadow"),
+                    flat(animalBlushMask, SIDE_BLUSH_X, BLUSH_Y, cheeks, "shadow"),
                     flat(dot, SIDE_BLUSH_FAR_X, BLUSH_Y, cheeks, "shadow"),
                     // A lamb's tongue is two pixels wide, from the side as well as from the front, on a face that small.
                     ...tongue(t.sheepStage === "lamb" ? sheepLambTongueMask : sheepSideTongueMask, 6, 18),
@@ -283,8 +283,8 @@ function groupsOf(view: AnimalView, pose: LegPose, t: AnimalTraits): readonly An
                 shaded(sheepFrontHeadMask, FRONT_HEAD_X, HEAD_Y, face),
                 ...puff("front"),
                 ...tuft(FRONT_GRASS_X),
-                flat(ruminantFrontBlushMask, FRONT_BLUSH_X, BLUSH_Y, cheeks, "shadow"),
-                flat(ruminantFrontBlushMask, FRONT_BLUSH_RIGHT_X, BLUSH_Y, cheeks, "shadow"),
+                flat(animalBlushMask, FRONT_BLUSH_X, BLUSH_Y, cheeks, "shadow"),
+                flat(animalBlushMask, FRONT_BLUSH_RIGHT_X, BLUSH_Y, cheeks, "shadow"),
                 ...tongue(t.sheepStage === "lamb" ? sheepLambTongueMask : ruminantFrontTongueMask, 6, 9),
                 eyeAt(9, 8, -1),
                 eyeAt(14, 14, 1),

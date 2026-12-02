@@ -74,6 +74,9 @@ export const chickenWattles = ["short", "medium", "long"] as const;
 export type ChickenWattle = (typeof chickenWattles)[number];
 export const dogEars = ["floppy", "pointed"] as const;
 export type DogEars = (typeof dogEars)[number];
+/** How grown a dog is: a `puppy` (small, with a big head for its body), a `juvenile` (a young dog, between the two) or an `adult`, which is the dog as it is drawn. */
+export const dogStages = ["puppy", "juvenile", "adult"] as const;
+export type DogStage = (typeof dogStages)[number];
 export const cowHorns = ["horns", "none"] as const;
 export type CowHorns = (typeof cowHorns)[number];
 /** How spotted a cow is: plain, a spot or two, or many spots with speckles. Where they fall comes from the cow's `spotSeed`. */
@@ -137,10 +140,15 @@ export const dabbleCycle = ["float", "tip", "upend", "upend", "tip", "float"] as
 /**
  * Where a cow holds its ears: level, or flicked up or down a pixel. Play `earCycle` a few times, quickly, and the ears wiggle.
  */
-export const animalEarPoses = ["level", "up", "down"] as const;
+export const animalEarPoses = ["level", "up", "down", "upLeft", "upRight"] as const;
 export type AnimalEarPose = (typeof animalEarPoses)[number];
 /** The poses of an ear wiggle in order: up, down, up, down. Play them in a loop at a tenth of a second or so a pose, then let the ears rest. */
 export const earCycle = ["up", "down"] as const satisfies readonly AnimalEarPose[];
+/**
+ * A dog's ears, one at a time: `upLeft` perks only its left ear and `upRight` only its right, and the other stays as it is. Left is the viewer's left from the front and from the side (the near ear)
+ * and the dog's own left from behind, as for a leg. Play `earPerkCycle`, a few tenths of a second a pose, and it perks one ear, then the other. Only a dog has them: a cow's are level.
+ */
+export const earPerkCycle = ["upLeft", "level", "upRight", "level"] as const satisfies readonly AnimalEarPose[];
 
 /**
  * What a cow is doing with the grass in her mouth, in a cycle: she `reach`es down and bites a long tuft, then chews it (`chew`, `chew2`) with her
@@ -167,18 +175,18 @@ export const animalNostrils = ["left", "right"] as const;
 export type AnimalNostril = (typeof animalNostrils)[number];
 
 /**
- * How grown a cow is: a `calf` (small, with a big head and no horns), a `young` cow (a heifer, a size on the way to an `adult`), an `adult` (as she is drawn by
+ * How grown a cow is: a `calf` (small, with a big head and no horns), a `juvenile` (a young cow, a heifer, a size on the way to an `adult`), an `adult` (as she is drawn by
  * default) and a `mother` (the biggest and roundest, heavy with a calf, with an udder). A stage makes the same cow bigger or smaller; her coat and spots are the
  * same in every stage.
  */
-export const animalStages = ["calf", "young", "adult", "mother"] as const;
+export const animalStages = ["calf", "juvenile", "adult", "mother"] as const;
 export type AnimalStage = (typeof animalStages)[number];
 
 /**
- * How grown a sheep is: a \`lamb\` (small, with a big head), a \`growing\` lamb (a size on the way to an adult), an \`adult\` (as she is drawn by default) and a \`pregnant\` sheep (an
+ * How grown a sheep is: a \`lamb\` (small, with a big head), a \`juvenile\` (a growing lamb, a size on the way to an adult), an \`adult\` (as she is drawn by default) and a \`pregnant\` sheep (an
  * adult's size with the line of a bulging belly). A stage makes the same sheep bigger or smaller; her wool, colours and poses are the same in every stage.
  */
-export const sheepStages = ["lamb", "growing", "adult", "pregnant"] as const;
+export const sheepStages = ["lamb", "juvenile", "adult", "pregnant"] as const;
 export type SheepStage = (typeof sheepStages)[number];
 
 /**
@@ -240,6 +248,7 @@ export interface AnimalTraits {
     earlobeColor: string;
     chickenStage: ChickenStage;
     duckStage: DuckStage;
+    dogStage: DogStage;
     ears: DogEars;
     horns: CowHorns;
     spots: CowSpots;
@@ -284,7 +293,7 @@ export interface AnimalPart {
     /** For a leg in a step: how far the pose has moved it from where it stands (`x` its swing, `y` its lift, which is negative), already in `x` and `y`. A growth stage scales where the leg stands and its motion separately, so a small animal's legs still move. */
     readonly motion?: { readonly x: number; readonly y: number };
     /** For a tail that is swung to one side: the straight mask, how far it is swung and the room left for the swing. The part's own mask is already bent, and a growth stage scales the straight mask and bends it again, so a small animal's tail swings as far each way. */
-    readonly sway?: { readonly base: PixelMask; readonly lean: number; readonly reach: number };
+    readonly sway?: { readonly base: PixelMask; readonly lean: number; readonly reach: number; readonly from?: "bottom" };
     /** For a shape that has to stay in the middle of what it is on, such as the puff of wool on a head: a growth stage moves it by its middle, not its corner, so rounding does not leave it to one side of the head it is scaled with. */
     readonly centred?: true;
     /** For a leg that is another leg's mirror image: it is scaled as the leg it is the mirror of and then flipped, so the two stay the same at every size. */
@@ -318,6 +327,8 @@ export interface Species {
     readonly chickenStages?: readonly ChickenStage[];
     /** The stages of growth of a duck, if it has them. */
     readonly duckStages?: readonly DuckStage[];
+    /** The stages of growth of a dog, if it has them. */
+    readonly dogStages?: readonly DogStage[];
     /** The states of its wool, if it has them. */
     readonly fleeces?: readonly AnimalFleece[];
     /** The positions of its wings, if it can move them. */
