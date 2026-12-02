@@ -10,6 +10,11 @@ To draft the next entry from the commit history, run `pnpm changelog pixel-sprit
 
 <!-- next-release -->
 
+## [0.17.1] - 2026-12-02
+
+### Fixed
+- **A mover can walk right up to a tent's outline.** `solidBoxes` now follows the tent's drawn shape below its peak, row by row, instead of a rectangle of whole tiles. The empty corners beside a ridge, dome or lean tent are open, and the slanting sides block exactly where they are drawn. The peak row is still open, and so is the doorway. A walker on tiles is not affected. If your game worked around the old rectangle, you can remove it.
+
 ## [0.17.0] - 2026-12-02
 
 ### Breaking changes
