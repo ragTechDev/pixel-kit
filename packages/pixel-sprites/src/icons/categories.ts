@@ -6,6 +6,8 @@ import { designIcons } from "./design/icons";
 import { filesIcons } from "./files/icons";
 import { financeIcons } from "./finance/icons";
 import { foodBeverageIcons } from "./food-beverage/icons";
+import { devicesIcons } from "./devices/icons";
+import { natureIcons } from "./nature/icons";
 import { navigationIcons } from "./navigation/icons";
 import { socialIcons } from "./social/icons";
 
@@ -19,9 +21,11 @@ export const iconTables = {
     buildings: buildingsIcons,
     communication: communicationIcons,
     design: designIcons,
+    devices: devicesIcons,
     files: filesIcons,
     finance: financeIcons,
     "food-beverage": foodBeverageIcons,
+    nature: natureIcons,
     navigation: navigationIcons,
     social: socialIcons
 } as const;

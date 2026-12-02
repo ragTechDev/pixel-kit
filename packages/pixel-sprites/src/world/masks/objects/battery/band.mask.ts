@@ -1,0 +1,4 @@
+export const batteryBandMask = [
+    "111111111111",
+    "111111111111"
+];

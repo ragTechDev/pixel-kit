@@ -1,5 +1,9 @@
 import type { IconParts } from "../parts";
 import { iconInk, iconRamps } from "../ramps";
+import { almanacCover } from "./almanac/cover.mask";
+import { almanacLabel } from "./almanac/label.mask";
+import { almanacLines } from "./almanac/lines.mask";
+import { almanacPages } from "./almanac/pages.mask";
 import { bookmarkMask } from "./bookmark.mask";
 import { noteMask } from "./note-ribbon/note.mask";
 import { ribbonBand } from "./note-ribbon/ribbonBand.mask";
@@ -9,6 +13,13 @@ import { pinMask } from "./pinned-note/pin.mask";
 import { pinnedNote } from "./pinned-note/pinnedNote.mask";
 
 export const filesIcons = {
+    // A closed notebook with a label and two lines on it, for a field guide or a collection of notes.
+    almanac: [
+        { shaded: almanacPages, ramp: iconRamps.cream, x: 2, y: 15 },
+        { shaded: almanacCover, ramp: iconRamps.cloth_green, x: 1, y: 0 },
+        { shaded: almanacLabel, ramp: iconRamps.cream, x: 4, y: 3 },
+        { flat: almanacLines, color: iconInk.dark, x: 5, y: 4 }
+    ],
     note_ribbon: [
         { shaded: noteMask, ramp: iconRamps.cream, x: 0, y: 0 },
         { flat: ribbonBand, color: iconInk.seal, x: 0, y: 4 },

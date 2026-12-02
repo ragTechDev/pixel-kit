@@ -5,6 +5,8 @@ import { boardNoteA } from "./notice-board/noteA.mask";
 import { boardNoteB } from "./notice-board/noteB.mask";
 import { boardNoteLines } from "./notice-board/noteLines.mask";
 import { boardPost } from "./notice-board/post.mask";
+import { questMarkerBar } from "./quest-marker/bar.mask";
+import { questMarkerDot } from "./quest-marker/dot.mask";
 import { mapHill } from "./willage-map/hill.mask";
 import { mapHouseRoof } from "./willage-map/houseRoof.mask";
 import { mapHouseWall } from "./willage-map/houseWall.mask";
@@ -33,6 +35,11 @@ const noticeBoard = [
 ] as const;
 
 export const navigationIcons = {
+    // A gold exclamation mark, for a task that needs you.
+    quest_marker: [
+        { shaded: questMarkerBar, ramp: iconRamps.gold, x: 2, y: 0 },
+        { shaded: questMarkerDot, ramp: iconRamps.gold, x: 2, y: 10 }
+    ],
     willage_map: navIcon(willageMap, true),
     willage_map_idle: navIcon(willageMap, false),
     notice_board: navIcon(noticeBoard, true),

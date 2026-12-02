@@ -25,7 +25,17 @@ export const iconKeywords: Record<IconId, string> = {
     save: "floppy disk download store export write",
     copy: "duplicate clipboard paste clone documents",
     heart: "like love favourite favorite care health",
-    heart_empty: "unlike love favourite favorite outline"
+    heart_empty: "unlike love favourite favorite outline",
+    rubble: "debris ruins broken stone clear clean demolish wreckage heap pile damage",
+    brick: "building construction wall material rebuild red block",
+    water_drop: "water drink rain liquid drop wet clean",
+    sapling: "plant tree seedling grow garden orchard young sprout",
+    sun: "sunny day weather light solar daytime hot summer",
+    rain: "weather cloud rainy wet drops storm day",
+    almanac: "notebook journal field guide facts notes encyclopedia diary book",
+    quest_marker: "task objective mission exclamation alert goal important new",
+    battery: "power charge energy electricity level cell bolt",
+    part_slot: "socket empty slot inventory piece assemble fit hole add"
 };
 
 export const objectKeywords: Record<ObjectId, string> = {
@@ -82,7 +92,24 @@ export const objectKeywords: Record<ObjectId, string> = {
     cash_register: "till shop grocer store checkout pay counter",
     grocery_shelf: "grocer store shop supermarket jars cans boxes goods shelving",
     produce_crate: "grocer market fruit vegetables apples oranges greens stall store",
-    chalkboard: "menu sign prices board restaurant cafe blackboard"
+    chalkboard: "menu sign prices board restaurant cafe blackboard",
+    solar_panel: "power electricity energy sun photovoltaic off-grid generator charge small",
+    solar_panel_hub: "power electricity energy sun photovoltaic off-grid generator charge array roof large",
+    battery: "power electricity energy store charge cell bolt off-grid",
+    rain_barrel: "water collect rainwater tank drink garden harvest",
+    solar_still: "water desalination clean drinking distill sea salt purify",
+    brick_stack: "building construction rebuild wall pile masonry material",
+    market_table: "stall shop sell trade goods fruit awning bazaar",
+    kettle: "tea kitchen boil water camp copper pot",
+    wall_shelf: "storage board jars cans hang plank",
+    workbench: "work repair tools fix craft assemble build table",
+    box: "cardboard crate parcel package storage",
+    olive_stump: "tree cut burnt grove sprout regrow survivor remains",
+    book: "read notebook study programming manual page",
+    keyboard: "computer typing keys part input",
+    laptop: "computer work screen code remote office",
+    laptop_off: "computer broken dead screen off damaged",
+    desk_laptop: "computer work office remote coding gig table"
 };
 
 const tileBase: Record<string, string> = {

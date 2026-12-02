@@ -8,6 +8,11 @@ import { rowMidRoof } from "./cottage-row/midRoof.mask";
 import { rowMidWalls } from "./cottage-row/midWalls.mask";
 import { rowSideRoof } from "./cottage-row/sideRoof.mask";
 import { rowSideWalls } from "./cottage-row/sideWalls.mask";
+import { brickBody } from "./brick/body.mask";
+import { rubbleBig } from "./rubble/big.mask";
+import { rubbleLeft } from "./rubble/left.mask";
+import { rubbleMid } from "./rubble/mid.mask";
+import { rubbleRight } from "./rubble/right.mask";
 import { cottageChimney } from "./cottage/chimney.mask";
 import { cottageDoor } from "./cottage/door.mask";
 import { cottageRoof } from "./cottage/roof.mask";
@@ -41,6 +46,15 @@ const cottageRow = [
 ] as const;
 
 export const buildingsIcons = {
+    // A heap of broken stone with a red brick in it, for rubble to clear.
+    rubble: [
+        { shaded: rubbleBig, ramp: iconRamps.stone, x: 4, y: 0 },
+        { shaded: rubbleLeft, ramp: iconRamps.brick, x: 0, y: 6 },
+        { shaded: rubbleRight, ramp: iconRamps.stone, x: 10, y: 6 },
+        { shaded: rubbleMid, ramp: iconRamps.stone, x: 5, y: 7 }
+    ],
+    // A single brick with two hollows.
+    brick: [{ shaded: brickBody, ramp: iconRamps.brick, x: 0, y: 0 }],
     cottage: navIcon(cottage, true),
     cottage_idle: navIcon(cottage, false),
     cottage_row: navIcon(cottageRow, true),

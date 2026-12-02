@@ -14,6 +14,7 @@ import { objectRamps, type ObjectRampId } from "./ramps";
 import { bushCount, cropFieldParts, cropIds, isBushCrop, maxProduce, vegIds } from "./vegetables";
 import { fenceCornerIds } from "./fences";
 import { plateIds } from "./plates";
+import { workshopInfo } from "./workshop";
 import { fruitIds, maxFruit, fruitTreeParts, resolveFruitTree, type FruitTreeOptions } from "./fruitTree";
 
 /** How many pixels at the bottom of what is drawn block movement, for every standing object that does not set its own `foot`. */
@@ -72,7 +73,8 @@ export const objectInfo: Record<ObjectId, ObjectInfo> = {
     water_trough: { width: 2, height: 1, layer: "standing", footprint: ["##"] },
     grocery_shelf: { width: 1, height: 2, layer: "standing", footprint: ["#", "#"] },
     produce_crate: { width: 1, height: 1, layer: "standing", footprint: ["#"] },
-    chalkboard: { width: 1, height: 1, layer: "standing", footprint: ["#"] }
+    chalkboard: { width: 1, height: 1, layer: "standing", footprint: ["#"] },
+    ...workshopInfo
 };
 
 export const objectIds = Object.keys(objectInfo) as ObjectId[];

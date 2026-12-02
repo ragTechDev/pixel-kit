@@ -67,6 +67,7 @@ import { waterTroughGlintMask } from "../masks/objects/waterTrough/glint.mask";
 import { waterTroughWaterMask } from "../masks/objects/waterTrough/water.mask";
 import { fenceCornerParts } from "./fences";
 import { plateItemParts } from "./plates";
+import { workshopParts } from "./workshop";
 import { cropParts, vegItemParts } from "./vegetables";
 
 /**
@@ -224,6 +225,8 @@ export const objectParts: Record<ObjectId, readonly ObjectPart[]> = {
         { mask: chalkboardBoardMask, ramp: "slate", x: 2, y: 3 },
         { mask: chalkboardChalkMask, ramp: "cloth_white", tone: "highlight", x: 3, y: 4 }
     ],
+    // The workshop, solar and market things. See workshop.ts.
+    ...workshopParts,
     // 1×1 tile, sits on the ground. One flower mask used three times.
     flower: [
         { mask: flowerMask, ramp: "flower_red", seasonal: { spring: "flower_pink", autumn: "flower_orange", winter: "flower_frost", ash: "flower_ash" }, x: 3, y: 3 },

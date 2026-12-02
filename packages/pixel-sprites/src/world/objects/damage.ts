@@ -1,6 +1,6 @@
 import type { Raster } from "../../core/compose";
 import { Canvas, HOLE, bell, crack, cut, edges, heap, hole, ragged, scorch, seeded, walk, type Breaks } from "../damageTools";
-import type { CropId, FenceCornerId, FruitId, FurnishingId, ObjectId, PlateId, VegId } from "../types";
+import type { CropId, FenceCornerId, FruitId, FurnishingId, ObjectId, PlateId, VegId, WorkshopId } from "../types";
 import { fruitIds } from "./fruitTree";
 import { fenceCornerIds } from "./fences";
 import { plateIds } from "./plates";
@@ -207,7 +207,7 @@ const smallRecipe: Recipe = (c, rng, breaks, level) => {
     return half(level) ? 0.3 : 0.55;
 };
 
-const base: Record<Exclude<ObjectId, FurnishingId | "fence_side" | FenceCornerId>, Recipe> = {
+const base: Record<Exclude<ObjectId, FurnishingId | WorkshopId | "fence_side" | FenceCornerId>, Recipe> = {
     tree: treeRecipe,
     fruit_tree: fruitTreeRecipe,
     ...(Object.fromEntries(fruitIds.map((id) => [id, smallRecipe])) as unknown as Record<FruitId, Recipe>),
@@ -317,7 +317,25 @@ const recipes: Record<ObjectId, Recipe> = {
     cash_register: base.door,
     grocery_shelf: base.bookshelf,
     produce_crate: base.door,
-    chalkboard: base.door
+    chalkboard: base.door,
+    // Wide things break like a counter, small things on the ground like fruit, the rest like a door.
+    solar_panel: base.door,
+    solar_panel_hub: base.counter,
+    battery: base.door,
+    rain_barrel: base.door,
+    solar_still: base.counter,
+    brick_stack: base.door,
+    market_table: base.counter,
+    kettle: smallRecipe,
+    wall_shelf: base.door,
+    workbench: base.counter,
+    box: base.door,
+    olive_stump: base.door,
+    book: smallRecipe,
+    keyboard: smallRecipe,
+    laptop: smallRecipe,
+    laptop_off: smallRecipe,
+    desk_laptop: base.counter
 };
 
 /**

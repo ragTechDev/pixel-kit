@@ -50,4 +50,6 @@ export type FenceCornerId = `fence_corner_${"nw" | "ne" | "sw" | "se"}`;
 /** Things that stand on or sit over the terrain. They are shaded sprites, not tiles. */
 /** Furniture and fittings for a kitchen, a dining room and a grocer's. */
 export type FurnishingId = "table" | "chair" | "stove" | "sink" | "fridge" | "cash_register" | "grocery_shelf" | "produce_crate" | "chalkboard" | "chicken_coop" | "water_trough";
-export type ObjectId = "tree" | "fruit_tree" | FruitId | CropId | VegId | PlateId | "fence" | "fence_side" | FenceCornerId | "door" | "window" | "counter" | "bookshelf" | "rug" | "flower" | FurnishingId;
+/** Things for a workshop, a rebuilding street or an off-grid yard. */
+export type WorkshopId = "solar_panel" | "solar_panel_hub" | "battery" | "rain_barrel" | "solar_still" | "brick_stack" | "market_table" | "kettle" | "wall_shelf" | "workbench" | "box" | "olive_stump" | "book" | "keyboard" | "laptop" | "laptop_off" | "desk_laptop";
+export type ObjectId = "tree" | "fruit_tree" | FruitId | CropId | VegId | PlateId | "fence" | "fence_side" | FenceCornerId | "door" | "window" | "counter" | "bookshelf" | "rug" | "flower" | FurnishingId | WorkshopId;
