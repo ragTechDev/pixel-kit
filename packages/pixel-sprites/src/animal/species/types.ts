@@ -74,6 +74,13 @@ export const chickenWattles = ["short", "medium", "long"] as const;
 export type ChickenWattle = (typeof chickenWattles)[number];
 export const dogEars = ["floppy", "pointed"] as const;
 export type DogEars = (typeof dogEars)[number];
+/**
+ * How a dog is marked, over its coat: `none`, `tuxedo` (white on the muzzle, the chest and the feet, as a collie or a boxer has), `points` (tan on the muzzle, over the eyes and on the feet, as a rottweiler or
+ * a doberman has), `saddle` (a dark back and muzzle, as a German shepherd has), `brindle` (dark stripes over the coat), `merle` (dark patches over a grey or blue coat) or `spotted` (dark spots, as a dalmatian has,
+ * over a white coat). Where the patches and spots fall comes from `spotSeed`; a `dogMarkingColor` replaces the colour the markings are.
+ */
+export const dogMarkings = ["none", "tuxedo", "points", "saddle", "brindle", "merle", "spotted"] as const;
+export type DogMarking = (typeof dogMarkings)[number];
 /** How grown a dog is: a `puppy` (small, with a big head for its body), a `juvenile` (a young dog, between the two) or an `adult`, which is the dog as it is drawn. */
 export const dogStages = ["puppy", "juvenile", "adult"] as const;
 export type DogStage = (typeof dogStages)[number];
@@ -249,6 +256,9 @@ export interface AnimalTraits {
     chickenStage: ChickenStage;
     duckStage: DuckStage;
     dogStage: DogStage;
+    dogMarking: DogMarking;
+    /** A validated hex colour for a dog's markings, or "" for the colour the marking has. */
+    dogMarkingColor: string;
     ears: DogEars;
     horns: CowHorns;
     spots: CowSpots;

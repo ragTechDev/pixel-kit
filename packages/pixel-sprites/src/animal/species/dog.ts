@@ -1,4 +1,5 @@
 import { animalCoats, animalInk, type AnimalCoat } from "../palette";
+import { rampFromHex, type HexColor } from "../../core/customColor";
 import { dogBackTailMask } from "../masks/dog/backTail.mask";
 import { dogFrontBodyMask } from "../masks/dog/frontBody.mask";
 import { dogFrontEarFloppyMask } from "../masks/dog/frontEarFloppy.mask";
@@ -19,6 +20,7 @@ import { animalBubbleLargeMask } from "../masks/animal/bubbleLarge.mask";
 import { animalBubbleSmallMask } from "../masks/animal/bubbleSmall.mask";
 import { animalClosedEyeMask } from "../masks/animal/closedEye.mask";
 import { EYE, NOSE, dot, eye, flat, own, shaded, standOn, swish, type LegSpot } from "./helpers";
+import { markOn, type MarkedPart } from "./dogMarkings";
 import { atDogStage } from "./ruminant/stages";
 import { dogStages, type AnimalGroup, type AnimalPart, type AnimalView, type AnimalTraits, type Species } from "./types";
 import type { LegPose } from "../../avatar/legPoses";
@@ -92,7 +94,7 @@ const juvenileHeadMoves = { side: { raised: { x: -1, y: -2 }, lowered: { x: 2, y
 const puppyHeadMoves = { side: { raised: { x: -1, y: -1 }, lowered: { x: 1, y: 1 } }, front: { raised: { x: 0, y: -1 }, lowered: { x: 0, y: 1 } } } as const;
 
 export const dog: Species = {
-    coats: ["brown", "black", "white", "golden", "grey", "ginger"],
+    coats: ["brown", "black", "white", "golden", "grey", "ginger", "chocolate", "cream", "fawn", "blue"],
     headOffset(view, pose, t) {
         if (pose === "level") return { x: 0, y: 0 };
         return (t.dogStage === "puppy" ? puppyHeadMoves : t.dogStage === "juvenile" ? juvenileHeadMoves : headMoves)[view === "side" ? "side" : "front"][pose];
@@ -106,19 +108,25 @@ export const dog: Species = {
 
 /** The groups of an adult dog, which every stage is made from. */
 function adultGroups(view: AnimalView, pose: LegPose, t: AnimalTraits): readonly AnimalGroup[] {
-    const coat = animalCoats[t.coat as AnimalCoat];
+    // A custom hex colour replaces the coat, shaded the way a cow's is.
+    const coat = t.coatColor ? rampFromHex(t.coatColor as HexColor) : animalCoats[t.coat as AnimalCoat];
     const floppy = t.ears === "floppy";
     // A step wags the tail by itself, and a dog standing still wags it with its tail pose. The shift is a motion, so a puppy's tail moves a pixel too.
     // A puppy's snout stands inside its head, a pixel in from each side.
     // A cheek is two pixels across, and a puppy's, one.
     const cheek = (x: number, y: number): AnimalPart => flat(t.dogStage === "puppy" ? dot : animalBlushMask, x, y, animalInk.muzzle, "shadow");
     const noseY = t.dogStage === "puppy" ? NOSE_Y + PUPPY_NOSE_DROP : NOSE_Y;
+    // Tan points include a spot above each eye.
+    const brows = (xs: readonly number[]): AnimalPart[] => (t.dogMarking === "points" ? xs.map((x) => ({ ...flat(dot, x, EYES_Y - 1, t.dogMarkingColor ? rampFromHex(t.dogMarkingColor as HexColor) : animalCoats.tan, "base"), grow: true as const })) : []);
     const snout = (mask: readonly string[], x: number, head: readonly string[], headX: number): AnimalPart =>
         t.dogStage === "puppy" ? shaded(puppySnout(head[0].length - 2 * PUPPY_SNOUT_INSET), headX + PUPPY_SNOUT_INSET, SNOUT_Y, coat) : shaded(mask, x, SNOUT_Y, coat);
     const lean = t.tailPose === "left" ? -WAG : t.tailPose === "right" ? WAG : pose === "contactLeft" ? -WAG : pose === "contactRight" ? WAG : 0;
     const tail = (mask: readonly string[], x: number): AnimalPart => ({ ...shaded(mask, x + lean, TAIL_Y, coat), ...(lean ? { motion: { x: lean, y: 0 } } : {}) });
+    // A part of the dog and the marking over it, if it has one: a shape (and where it stands) painted again, in the colour of the marking, straight after it.
+    let salt = 0;
+    const marked = (part: AnimalPart, kind: MarkedPart): AnimalPart[] => [part, ...markOn(t, coat, part, kind, view, (salt += 1))];
     // The legs grow with a puppy, which they would not as small flat marks.
-    const legs = (mask: readonly string[], spots: readonly LegSpot[]): AnimalPart[] => standOn(mask, spots, LEGS_Y, coat, "base", view, pose, { left: [0], right: [1] }).map((part) => ({ ...part, grow: true as const }));
+    const legs = (mask: readonly string[], spots: readonly LegSpot[]): AnimalPart[] => standOn(mask, spots, LEGS_Y, coat, "base", view, pose, { left: [0], right: [1] }).flatMap((part) => marked({ ...part, grow: true as const }, "leg"));
     // A pointed ear perked up (`up`) is a row taller, standing from the same base; closed (`down`), its tip leans in a pixel. A floppy ear stays hung from the top of it, and its lower rows open
     // outward a pixel (`up`) or close in against the head (`down`). `outward` is which way is out for this ear, -1 for the left one.
     const ear = (mask: readonly string[], x: number, y: number, outward: -1 | 1): AnimalPart => {
@@ -156,22 +164,23 @@ function adultGroups(view: AnimalView, pose: LegPose, t: AnimalTraits): readonly
                 parts: [
                     ...legs(dogSideLegMask, [{ x: 3 }, { x: 12 }]),
                     tail(dogSideTailMask, SIDE_TAIL_X),
-                    shaded(dogSideBodyMask, SIDE_BODY_X, BODY_Y, coat)
+                    ...marked(shaded(dogSideBodyMask, SIDE_BODY_X, BODY_Y, coat), "body")
                 ]
             },
             {
                 name: "head",
                 parts: [
                     ear(sideEar, SIDE_FAR_EAR_X[kind], earY, 1),
-                    shaded(dogSideHeadMask, SIDE_HEAD_X, HEAD_Y, coat),
+                    ...marked(shaded(dogSideHeadMask, SIDE_HEAD_X, HEAD_Y, coat), "head"),
                     ear(sideEar, SIDE_NEAR_EAR_X, earY, -1),
-                    snout(dogSideSnoutMask, SIDE_SNOUT_X, dogSideHeadMask, SIDE_HEAD_X),
+                    ...marked(snout(dogSideSnoutMask, SIDE_SNOUT_X, dogSideHeadMask, SIDE_HEAD_X), "snout"),
                     cheek(SIDE_BLUSH_X, NOSE_Y),
                     flat(dot, SIDE_BLUSH_FAR_X, NOSE_Y, animalInk.muzzle, "shadow"),
                     ...tongue(dogTongueMask, SIDE_NOSE_X),
                     flat(dot, nostrils[0], noseY, NOSE, "base"),
                     flat(dot, nostrils[1], noseY, NOSE, "base"),
                     ...bubble(nostrils),
+                    ...brows(SIDE_EYE_XS),
                     eyeAt(SIDE_EYE_XS[0], SIDE_EYE_XS[0] - 1),
                     eyeAt(SIDE_EYE_XS[1], SIDE_EYE_XS[1])
                 ]
@@ -186,12 +195,12 @@ function adultGroups(view: AnimalView, pose: LegPose, t: AnimalTraits): readonly
         name: "body",
         parts: [
             ...legs(dogFrontLegMask, FRONT_LEG_XS),
-            shaded(dogFrontBodyMask, FRONT_BODY_X, BODY_Y, coat),
+            ...marked(shaded(dogFrontBodyMask, FRONT_BODY_X, BODY_Y, coat), "body"),
             ...(view === "back" ? [tail(dogBackTailMask, BACK_TAIL_X)] : [])
         ]
     };
     // From behind the head is behind the body and the tail, which are drawn over its chin.
-    if (view === "back") return [{ name: "head", parts: [...ears(), shaded(dogFrontHeadMask, FRONT_HEAD_X, HEAD_Y, coat)] }, standing];
+    if (view === "back") return [{ name: "head", parts: [...ears(), ...marked(shaded(dogFrontHeadMask, FRONT_HEAD_X, HEAD_Y, coat), "head")] }, standing];
     const nostrils = [FRONT_NOSE_X, FRONT_NOSE_X + 1] as const;
     return [
         standing,
@@ -199,13 +208,14 @@ function adultGroups(view: AnimalView, pose: LegPose, t: AnimalTraits): readonly
             name: "head",
             parts: [
                 ...ears(),
-                shaded(dogFrontHeadMask, FRONT_HEAD_X, HEAD_Y, coat),
-                snout(dogFrontSnoutMask, FRONT_SNOUT_X, dogFrontHeadMask, FRONT_HEAD_X),
+                ...marked(shaded(dogFrontHeadMask, FRONT_HEAD_X, HEAD_Y, coat), "head"),
+                ...marked(snout(dogFrontSnoutMask, FRONT_SNOUT_X, dogFrontHeadMask, FRONT_HEAD_X), "snout"),
                 ...FRONT_BLUSH_XS.map((x) => cheek(x, FRONT_BLUSH_Y)),
                 ...tongue(dogTongueMask, FRONT_NOSE_X),
                 flat(dot, nostrils[0], noseY, NOSE, "base"),
                 flat(dot, nostrils[1], noseY, NOSE, "base"),
                 ...bubble(nostrils),
+                ...brows(FRONT_EYE_XS),
                 eyeAt(FRONT_EYE_XS[0], FRONT_EYE_XS[0] - 1),
                 eyeAt(FRONT_EYE_XS[1], FRONT_EYE_XS[1])
             ]

@@ -57,6 +57,7 @@ import {
     defaultAnimalConfig,
     dogEars,
     dogStages,
+    dogMarkings,
     randomAnimal,
     resolveAnimalConfig,
     SPOT_SEEDS,
@@ -137,6 +138,7 @@ const CHOICES = {
     wingPose: { title: "Wings", hint: "Folded at her sides, or one wing turned about the shoulder: hanging loose, lowered, out or raised, as in a flap.", options: animalWingPoses },
     sheepStage: { title: "Growth", hint: "A lamb, a juvenile, an adult, or a pregnant sheep, with the line of a bulging belly.", options: sheepStages },
     fleece: { title: "Wool", hint: "Full and fluffy, grown back short after shearing, only just growing back in patches, or sheared: slim, in the colour of her skin, with her legs showing.", options: animalFleeces },
+    dogMarking: { title: "Markings", hint: "Plain, tuxedo (white muzzle, chest and feet), tan points, a dark saddle, brindle stripes, a merle or a spotted coat.", options: dogMarkings },
     dogStage: { title: "Growth", hint: "A puppy, small with a big head for its body, or an adult.", options: dogStages },
     stage: { title: "Growth", hint: "A calf, a juvenile, an adult, or a mother, heavy with a calf and with an udder.", options: animalStages },
     eyePose: { title: "Eyes", hint: "Open, or closed in a line, as in a blink or a sleep.", options: animalEyePoses },
@@ -159,6 +161,7 @@ const COLOURS = {
     headColor: { title: "Head", hint: "Her head and neck, in place of the colour they have from her coat or her head colour.", fixed: (look: ResolvedAnimalConfig) => (look.headPlumage === "coat" ? animalCoats[look.coat as AnimalCoat].base : chickenPlumage[look.headPlumage].base) },
     hackleColor: { title: "Neck", hint: "The feathers of her neck, in place of the colour they have from her coat or her neck colour.", fixed: (look: ResolvedAnimalConfig) => (look.hacklePlumage === "coat" ? animalCoats[look.coat as AnimalCoat].base : chickenPlumage[look.hacklePlumage].base) },
     saddleColor: { title: "Back", hint: "Her back, in place of the colour it has from her coat or her back colour.", fixed: (look: ResolvedAnimalConfig) => (look.saddlePlumage === "coat" ? animalCoats[look.coat as AnimalCoat].base : chickenPlumage[look.saddlePlumage].base) },
+    dogMarkingColor: { title: "Markings", hint: "The markings, in place of the colour they have.", fixed: (look: ResolvedAnimalConfig) => (look.dogMarking === "tuxedo" ? animalCoats.white : look.dogMarking === "points" ? animalCoats.tan : look.dogMarking === "brindle" ? animalCoats[look.coat as AnimalCoat] : animalCoats.black).base },
     patternColor: { title: "Markings", hint: "The flecks, blotches or patches, in place of the dark tone of its coat.", fixed: (look: ResolvedAnimalConfig) => animalCoats[look.coat as AnimalCoat].outline },
     collarColor: { title: "Neck ring", hint: "The ring, in place of white.", fixed: () => animalCoats.white.base },
     legColor: { title: "Legs", hint: "Her legs, in place of the colour they have from her leg colour.", fixed: (look: ResolvedAnimalConfig) => chickenLegColours[look.legShade] },
@@ -210,6 +213,7 @@ function Options<T extends string>({ title, hint, options, value, make, onPick, 
 const BESIDE: Partial<Record<keyof typeof CHOICES | "coat", readonly ColourField[]>> = {
     coat: ["coatColor", "woolColor", "bodyColor"],
     combShade: ["combColor"],
+    dogMarking: ["dogMarkingColor"],
     tailPlumage: ["tailColor"],
     chestPlumage: ["chestColor"],
     wingPlumage: ["wingColor"],
@@ -473,8 +477,8 @@ export function AnimalsPage({ route }: { route: Route }) {
                             <Options title={CHOICES[field].title} hint={CHOICES[field].hint} options={CHOICES[field].options as readonly string[]} value={look[field]}
                                 extra={pickers(field)} make={(option) => buildAnimal({ ...look, [field]: option, ...(field === "grass" ? { eatPose: "reach" as const } : {}), headOrientation: "right" })} onPick={(option) => choose(field, option as never)} />
                             {/* Where the spots fall comes from a seed: a new one is a new pattern, so every cow can be told apart. */}
-                            {(field === "spots" ? look.spots !== "none" : field === "pattern" && look.pattern !== "none") && (
-                                <button className="btn" style={{ marginTop: 8 }} onClick={() => choose("spotSeed", Math.floor(Math.random() * SPOT_SEEDS))}>{field === "pattern" ? "New markings" : "New spots"} (pattern {look.spotSeed})</button>
+                            {(field === "spots" ? look.spots !== "none" : field === "pattern" ? look.pattern !== "none" : field === "dogMarking" && (look.dogMarking === "merle" || look.dogMarking === "spotted")) && (
+                                <button className="btn" style={{ marginTop: 8 }} onClick={() => choose("spotSeed", Math.floor(Math.random() * SPOT_SEEDS))}>{field === "pattern" || field === "dogMarking" ? "New markings" : "New spots"} (pattern {look.spotSeed})</button>
                             )}
                         </div>
                     ))}

@@ -10,6 +10,9 @@ export const animalCoats = {
     tan: { outline: "#5A4126", base: "#C9A272", shadow: "#A9824F", highlight: "#E0C298" },
     ginger: { outline: "#5E2C12", base: "#C8682C", shadow: "#A04F1E", highlight: "#E49456" },
     brown: { outline: "#3B2314", base: "#8A5A36", shadow: "#6A4226", highlight: "#A97C56" },
+    chocolate: { outline: "#24120C", base: "#5A3320", shadow: "#42261A", highlight: "#7C4F36" },
+    fawn: { outline: "#6A4E30", base: "#D9B07A", shadow: "#B88F5A", highlight: "#ECCFA0" },
+    blue: { outline: "#2E3A4A", base: "#7C8CA2", shadow: "#5F6F86", highlight: "#A3B1C4" },
     black: { outline: "#0F0F14", base: "#3A3A44", shadow: "#26262E", highlight: "#5A5A68" },
     grey: { outline: "#40475A", base: "#A3ABBA", shadow: "#828B9E", highlight: "#C6CCD8" }
 } as const satisfies Record<string, Ramp>;

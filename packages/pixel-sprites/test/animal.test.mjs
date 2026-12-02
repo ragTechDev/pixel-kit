@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { dogStages, earPerkCycle, duckStages, animalSwimPoses, swimCycle, dabbleCycle, duckPatterns, duckCollars, duckBreeds, scratchCycle, animalScratchPoses, peckCycle, animalTailPoses, chickenCombShades, chickenCombColours, chickenCombs, chickenWattles, chickenTails, chickenTailPlumages, chickenChestPlumages, chickenWingPlumages, chickenHeadPlumages, chickenHacklePlumages, chickenSaddlePlumages, chickenLegShades, chickenLegColours, chickenCrests, chickenMuffs, chickenLegFeathers, chickenFluffs, chickenBeakShades, chickenFaceShades, chickenEarlobes, chickenBeakColours, chickenFaceColours, chickenEarlobeColours, chickenBreeds, chickenStages, chickenSleepCycle, chickenChickCoats, chickenDown, chickenPlumage, sheepStages, animalChoices, animalWingPoses, flapCycle, spreadCycle, foldCycle, animalFleeces, animalStages, SPOT_SEEDS, blinkCycle, drinkCycle, sleepCycle, animalCoats, animalGrass, earCycle, eatCycle, tailCycle, animalCoatsFor, animalInk, sheepFaces, sheepSkins, animalKey, animalSize, animalSpecies, buildAnimal, buildAnimalParts, defaultAnimalConfig, randomAnimal, resolveAnimalConfig, walkCycle } from "../dist/index.js";
+import { dogStages, dogMarkings, earPerkCycle, duckStages, animalSwimPoses, swimCycle, dabbleCycle, duckPatterns, duckCollars, duckBreeds, scratchCycle, animalScratchPoses, peckCycle, animalTailPoses, chickenCombShades, chickenCombColours, chickenCombs, chickenWattles, chickenTails, chickenTailPlumages, chickenChestPlumages, chickenWingPlumages, chickenHeadPlumages, chickenHacklePlumages, chickenSaddlePlumages, chickenLegShades, chickenLegColours, chickenCrests, chickenMuffs, chickenLegFeathers, chickenFluffs, chickenBeakShades, chickenFaceShades, chickenEarlobes, chickenBeakColours, chickenFaceColours, chickenEarlobeColours, chickenBreeds, chickenStages, chickenSleepCycle, chickenChickCoats, chickenDown, chickenPlumage, sheepStages, animalChoices, animalWingPoses, flapCycle, spreadCycle, foldCycle, animalFleeces, animalStages, SPOT_SEEDS, blinkCycle, drinkCycle, sleepCycle, animalCoats, animalGrass, earCycle, eatCycle, tailCycle, animalCoatsFor, animalInk, sheepFaces, sheepSkins, animalKey, animalSize, animalSpecies, buildAnimal, buildAnimalParts, defaultAnimalConfig, randomAnimal, resolveAnimalConfig, walkCycle } from "../dist/index.js";
 
 const allowed = new Set([...Object.values(animalCoats).flatMap((r) => Object.values(r)), ...Object.values(animalInk.comb), ...Object.values(animalInk.muzzle), ...Object.values(animalInk.patch), animalInk.beak, animalInk.legs, animalInk.horn, animalInk.eye, animalInk.nose]);
 const shape = (r) => [...r.px].map((p) => (p ? 1 : 0)).join("");
@@ -164,8 +164,8 @@ test("a cow's coat is a colour, and its spots are none, some or many, from a see
     assert.equal(resolveAnimalConfig({ species: "cow", spotSeed: SPOT_SEEDS }).spotSeed, 0);
     assert.equal(resolveAnimalConfig({ species: "cow", spotSeed: 1.5 }).spotSeed, 0);
     assert.equal(resolveAnimalConfig({ species: "cow", spotSeed: SPOT_SEEDS - 1 }).spotSeed, SPOT_SEEDS - 1);
-    assert.equal(resolveAnimalConfig({ species: "dog", spots: "many", spotSeed: 9 }).spotSeed, 0);
-    assert.equal(animalKey({ species: "dog", spots: "many", spotSeed: 9 }), animalKey({ species: "dog" }));
+    assert.equal(resolveAnimalConfig({ species: "sheep", spots: "many", spotSeed: 9 }).spotSeed, 0);
+    assert.equal(animalKey({ species: "sheep", spots: "many", spotSeed: 9 }), animalKey({ species: "sheep" }));
     // A random cow is valid and its seed is kept.
     assert.deepEqual(resolveAnimalConfig(randomAnimal("cow", 5)), randomAnimal("cow", 5));
 });
@@ -577,7 +577,7 @@ test("a custom colour is a validated hex colour, taken only by the species that 
     // Which choices each species has.
     assert.ok(animalChoices.cow.includes("coatColor"));
     assert.deepEqual(animalChoices.sheep.filter((c) => c.endsWith("Color")), ["woolColor", "bodyColor"]);
-    assert.ok(!animalChoices.dog.some((c) => c.endsWith("Color")));
+    assert.deepEqual(animalChoices.dog.filter((c) => c.endsWith("Color")), ["dogMarkingColor", "coatColor"]);
     assert.deepEqual(animalChoices.duck.filter((c) => c.endsWith("Color")), ["patternColor", "collarColor", "tailColor", "chestColor", "wingColor", "headColor", "beakColor", "legColor"], "a duck's custom colours");
     assert.deepEqual(animalChoices.chicken.filter((c) => c.endsWith("Color")), ["combColor", "tailColor", "chestColor", "wingColor", "headColor", "hackleColor", "saddleColor", "legColor", "beakColor", "faceColor", "earlobeColor"], "a chicken's comb, tail, chest, wings, head, neck, back, legs, beak, face and earlobes");
     // A hex colour is kept as lowercase #rrggbb, and anything else is none.
@@ -589,7 +589,10 @@ test("a custom colour is a validated hex colour, taken only by the species that 
     // A colour the species does not have is dropped, so equivalent configs are the same animal.
     assert.equal(resolveAnimalConfig({ species: "cow", woolColor: "#ffffff", bodyColor: "#000000" }).woolColor, "");
     assert.equal(resolveAnimalConfig({ species: "sheep", coatColor: "#ffffff" }).coatColor, "");
-    assert.equal(animalKey({ species: "dog", coatColor: "#ff0000", woolColor: "#00ff00" }), animalKey({ species: "dog" }));
+    assert.equal(animalKey({ species: "dog", woolColor: "#00ff00" }), animalKey({ species: "dog" }));
+    assert.equal(animalKey({ species: "duck", coatColor: "#ff0000" }), animalKey({ species: "duck" }));
+    // A dog takes a coat colour, as a cow does.
+    assert.equal(resolveAnimalConfig({ species: "dog", coatColor: "#4a6fa5" }).coatColor, "#4a6fa5");
     assert.equal(animalKey({ species: "sheep", woolColor: "#abc" }), animalKey({ species: "sheep", woolColor: "#AABBCC" }));
     assert.notEqual(animalKey({ species: "sheep", woolColor: "#abc" }), animalKey({ species: "sheep" }));
     assert.equal(defaultAnimalConfig.coatColor, "");
@@ -1708,7 +1711,7 @@ test("a duck can be speckled, mottled or patched, in the same place for the same
     assert.deepEqual([...duckCollars], ["none", "ring"]);
     for (const choice of ["pattern", "patternColor", "spotSeed", "collar", "collarColor"]) {
         assert.ok(animalChoices.duck.includes(choice), `a duck has ${choice}`);
-        for (const other of ["cow", "dog", "sheep", "chicken"].filter((o) => choice === "spotSeed" ? o !== "cow" : true)) assert.ok(!animalChoices[other].includes(choice), `${other} has no ${choice}`);
+        for (const other of ["cow", "dog", "sheep", "chicken"].filter((o) => choice === "spotSeed" ? o !== "cow" && o !== "dog" : true)) assert.ok(!animalChoices[other].includes(choice), `${other} has no ${choice}`);
     }
     assert.equal(resolveAnimalConfig({ species: "duck", pattern: "stripy" }).pattern, "none");
     assert.equal(resolveAnimalConfig({ species: "duck", patternColor: "#ABC" }).patternColor, "#aabbcc");
@@ -2027,4 +2030,37 @@ test("a dog can perk one ear at a time: the left, then the right, from the front
     }
     assert.equal(resolveAnimalConfig({ species: "dog", earPose: "upLeft" }).earPose, "upLeft");
     assert.equal(resolveAnimalConfig({ species: "cow", earPose: "upLeft" }).earPose, "level");
+});
+
+test("a dog has ten coats and can be marked: tuxedo, points, saddle, brindle, merle or spotted, in the same place for the same seed", () => {
+    assert.deepEqual([...animalCoatsFor("dog")].slice(0, 6), ["brown", "black", "white", "golden", "grey", "ginger"], "the first six are as they were");
+    assert.deepEqual([...animalCoatsFor("dog")].slice(6), ["chocolate", "cream", "fawn", "blue"]);
+    assert.deepEqual([...dogMarkings], ["none", "tuxedo", "points", "saddle", "brindle", "merle", "spotted"]);
+    assert.equal(defaultAnimalConfig.dogMarking, "none");
+    for (const choice of ["dogMarking", "dogMarkingColor"]) {
+        assert.ok(animalChoices.dog.includes(choice));
+        for (const other of ["chicken", "cow", "duck", "sheep"]) assert.ok(!animalChoices[other].includes(choice), `${other} has no ${choice}`);
+    }
+    assert.equal(resolveAnimalConfig({ species: "dog", dogMarking: "stripes" }).dogMarking, "none");
+    assert.equal(resolveAnimalConfig({ species: "cow", dogMarking: "tuxedo" }).dogMarking, "none");
+    assert.equal(resolveAnimalConfig({ species: "dog", dogMarkingColor: "#336699" }).dogMarkingColor, "#336699");
+    assert.equal(resolveAnimalConfig({ species: "dog", dogMarkingColor: "blue" }).dogMarkingColor, "");
+    for (const coat of animalCoatsFor("dog")) for (const headOrientation of ["right", "front", "back"]) {
+        const plain = buildAnimal({ species: "dog", coat, headOrientation });
+        for (const dogMarking of dogMarkings.slice(1)) {
+            const marked = buildAnimal({ species: "dog", coat, dogMarking, headOrientation, spotSeed: 5 });
+            assert.deepEqual([marked.width, marked.height], [plain.width, plain.height], "one canvas");
+            assert.ok(marked.colors.length >= plain.colors.length, `${coat} ${headOrientation} ${dogMarking}`);
+        }
+    }
+    // The marking is a different picture for each kind, on one coat, and the same for the same seed.
+    for (const headOrientation of ["right", "front"]) {
+        const looks = dogMarkings.map((dogMarking) => dogLook(buildAnimal({ species: "dog", coat: "golden", dogMarking, headOrientation, spotSeed: 5 })));
+        assert.equal(new Set(looks).size, dogMarkings.length, `${headOrientation}: each marking looks different`);
+        assert.equal(dogLook(buildAnimal({ species: "dog", dogMarking: "spotted", headOrientation, spotSeed: 5 })), dogLook(buildAnimal({ species: "dog", dogMarking: "spotted", headOrientation, spotSeed: 5 })));
+        assert.notEqual(new Set(Array.from({ length: 12 }, (_, spotSeed) => dogLook(buildAnimal({ species: "dog", dogMarking: "merle", coat: "blue", headOrientation, spotSeed })))).size, 1, "the seed changes the spots");
+    }
+    // A custom marking colour replaces the colour, and a marking goes with a puppy.
+    assert.ok(buildAnimal({ species: "dog", dogMarking: "tuxedo", dogMarkingColor: "#ff0000" }).colors.includes("#FF0000") || buildAnimal({ species: "dog", dogMarking: "tuxedo", dogMarkingColor: "#ff0000" }).colors.some((c) => c.toLowerCase() === "#ff0000"));
+    for (const dogStage of dogStages) assert.notEqual(dogLook(buildAnimal({ species: "dog", coat: "black", dogMarking: "tuxedo", dogStage })), dogLook(buildAnimal({ species: "dog", coat: "black", dogStage })));
 });
