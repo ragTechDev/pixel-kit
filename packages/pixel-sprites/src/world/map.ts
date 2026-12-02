@@ -196,6 +196,39 @@ export function defineMap(tileset: TileSet, rows: readonly string[], objects: re
     return map;
 }
 
+/** A change to a map: blocks of terrain replaced, and objects added or taken away. */
+export interface MapEdit {
+    /** Terrain blocks to replace. `x` and `y` are block coordinates, `block` is one of the tileset's block characters. */
+    readonly blocks?: readonly { readonly x: number; readonly y: number; readonly block: string }[];
+    /** Objects to put on the map. */
+    readonly add?: readonly PlacedObject[];
+    /** Objects to take off the map, matched by `id`, `x` and `y`. One that is not on the map is an error. */
+    readonly remove?: readonly Pick<PlacedObject, "id" | "x" | "y">[];
+}
+
+/**
+ * A new map with the changes made, for a world that changes while it is played: rubble cleared to ground, a sapling planted, a
+ * crate taken away. Maps never change in place, so the old map is unchanged and the new one has its own collision and its own
+ * picture. Everything is checked again as `defineMap` does, so a change that does not fit throws. Removals happen before additions,
+ * so an object can be swapped for another on the same tiles. Blocks are replaced first.
+ */
+export function editMap(map: TileMap, { blocks = [], add = [], remove = [] }: MapEdit): TileMap {
+    const rows = [...map.rows];
+    for (const { x, y, block } of blocks) {
+        if (!Number.isInteger(x) || !Number.isInteger(y) || x < 0 || y < 0 || x >= map.width || y >= map.height) throw new Error(`Block (${x}, ${y}) is outside the map`);
+        if (!map.tileset.blocks[block]) throw new Error(`No block "${block}" in tileset "${map.tileset.id}"`);
+        rows[y] = rows[y].slice(0, x) + block + rows[y].slice(x + 1);
+    }
+    let objects = [...map.objects];
+    for (const gone of remove) {
+        const at = objects.findIndex((o) => o.id === gone.id && o.x === gone.x && o.y === gone.y);
+        if (at < 0) throw new Error(`No "${gone.id}" at (${gone.x}, ${gone.y}) to remove`);
+        objects.splice(at, 1);
+    }
+    objects = [...objects, ...add];
+    return defineMap(map.tileset, rows, objects, map.buildings, map.tents);
+}
+
 /** Size of the map in tiles. */
 export function mapTileSize(map: TileMap): { width: number; height: number } {
     return { width: map.width * map.tileset.blockSize, height: map.height * map.tileset.blockSize };

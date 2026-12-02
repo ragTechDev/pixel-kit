@@ -485,6 +485,15 @@ popups.clear();   // removes them all`} />
 if (hero.update(dt) && queryCell(map, hero.tx, hero.ty)?.door) {
     game.scenes.replace(insideScene);   // a new scene places the hero on the other side with hero.teleport(...)
 }`} />
+            <h2>A world that changes</h2>
+            <p>
+                A map never changes in place, because its collision and its picture belong to that one map. To clear rubble, plant a sapling or take a crate away, make a new map with <code>editMap</code> and use it from then on. The old map is untouched, and a change that does not fit throws.
+            </p>
+            <CodeBlock code={`import { editMap } from "@ragtechdev/pixel-sprites";
+
+// remove matches on id, x and y; blocks are block coordinates and a tileset block character
+map = editMap(map, { remove: [{ id: "box", x: 4, y: 2 }], add: [{ id: "flower", x: 4, y: 2 }] });
+ground = buildMap(map);   // draw the new map, and walk on it: isWalkable(map, ...) reads the new one`} />
             <h2>Scenes</h2>
             <p>
                 A scene is one screen of a game: a title, a map, a menu. It has an <code>update(dt)</code> and a <code>render(ctx, alpha)</code>, and optionally <code>enter</code> and <code>exit</code>.

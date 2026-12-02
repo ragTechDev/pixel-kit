@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import {
-    buildMap, buildObject, buildTile, defineMap, defineTileSet, solidBoxes, houseTileset, mapTileSize,
+    buildMap, buildObject, buildTile, defineMap, editMap, defineTileSet, solidBoxes, houseTileset, mapTileSize,
     colorRamps, colorableObjectIds, bushVegetables, produceLimits, cropIds, rootVegetables, treeCrops, treeStages, vegIds, vegetables, objectColors, objectIds, objectInfo, objectRamps, queryCell, seasonalObjectIds, tileAt, defaultTileTheme, tileSeasons, tileIds, tilePalettes, tileThemes, townTileset
     , OBJECT_FOOT
 } from "../dist/index.js";
@@ -533,4 +533,35 @@ test("only the water part of a shore tile blocks: the grass and sand above it ar
     assert.equal(townTileset.solidFrom.get("shore"), 8);
     for (const row of [0, 16, -1, 1.5]) assert.throws(() => defineTileSet({ id: "x", blocks: { a: [["grass", "grass"], ["grass", "grass"]] }, solidFrom: { shore: row } }), /solidFrom/, String(row));
     assert.throws(() => defineTileSet({ id: "x", blocks: { a: [["grass", "grass"], ["grass", "grass"]] }, solidFrom: { nope: 4 } }), /unknown tile/);
+});
+
+test("editMap clears terrain and moves objects without changing the old map", () => {
+    const map = defineMap(townTileset, ["gg", "gg"], [{ id: "tree", x: 0, y: 0 }, { id: "flower", x: 3, y: 3 }]);
+    const blockSolid = (m, x, y) => queryCell(m, x, y).solid;
+    const tree = map.objects.find((o) => o.id === "tree");
+    assert.equal(blockSolid(map, tree.x, tree.y + 1), true);
+
+    const cleared = editMap(map, { remove: [{ id: "tree", x: 0, y: 0 }], add: [{ id: "box", x: 2, y: 0 }], blocks: [{ x: 1, y: 1, block: "w" }] });
+    assert.equal(blockSolid(cleared, 0, 1), false, "the tree is gone");
+    assert.equal(queryCell(cleared, 2, 0).object, "box");
+    assert.equal(queryCell(cleared, 2, 0).solid, true);
+    assert.equal(queryCell(cleared, 2, 2).water, true, "the block became water");
+    assert.equal(cleared.rows[1], "gw");
+    assert.notEqual(buildMap(cleared).px.join(), buildMap(map).px.join());
+
+    assert.equal(blockSolid(map, 0, 1), true, "the old map is unchanged");
+    assert.equal(map.rows[1], "gg");
+    assert.equal(queryCell(map, 2, 0).object, undefined);
+});
+
+test("editMap checks every change as defineMap does", () => {
+    const map = defineMap(townTileset, ["gg", "gg"], [{ id: "box", x: 0, y: 0 }]);
+    assert.throws(() => editMap(map, { remove: [{ id: "box", x: 1, y: 1 }] }), /No "box" at/);
+    assert.throws(() => editMap(map, { add: [{ id: "box", x: 0, y: 0 }] }), /overlaps/);
+    assert.throws(() => editMap(map, { add: [{ id: "box", x: 9, y: 9 }] }), /does not fit/);
+    assert.throws(() => editMap(map, { blocks: [{ x: 5, y: 0, block: "g" }] }), /outside the map/);
+    assert.throws(() => editMap(map, { blocks: [{ x: 0, y: 0, block: "?" }] }), /No block/);
+    // Removing and adding the same tiles in one edit swaps one object for another.
+    const swapped = editMap(map, { remove: [{ id: "box", x: 0, y: 0 }], add: [{ id: "book", x: 0, y: 0 }] });
+    assert.equal(queryCell(swapped, 0, 0).object, "book");
 });
