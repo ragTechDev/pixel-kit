@@ -9,7 +9,8 @@ const gait: Record<string, { speed: number; stride: number; idle: number; rest: 
     chicken: { speed: 12, stride: 3, idle: 0.5, rest: 1.6 },
     duck: { speed: 11, stride: 3, idle: 0.45, rest: 1.8 },
     // A dog trots about and hardly stops.
-    dog: { speed: 30, stride: 5, idle: 0.15, rest: 0.8 },
+    // Its legs swing 2 pixels a pose from the side (`DOG_LEG_SWING`), so a pose is 2 pixels of walking and its feet stay where they are on the ground.
+    dog: { speed: 16, stride: 2, idle: 0.15, rest: 0.8 },
     // A cow ambles, and stands a good while.
     // Her legs swing 2 pixels a pose (`LEG_SWING`), so a pose is 2 pixels of walking and a full step, four poses, is 8: about a second at her pace.
     cow: { speed: 7, stride: 2, idle: 0.55, rest: 3 },

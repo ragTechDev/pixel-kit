@@ -131,6 +131,12 @@ const MUZZLES = {
 const SHORT_LEGS = 2;
 /** How many rows tall a dog's legs are, from the side and from the front. */
 const DOG_LEG_ROWS = 4;
+/**
+ * How far the feet swing from the side as the dog walks, in pixels: the foot that is lifted goes this far forward, and the one on the ground this far back, so the legs swing forward and backward, not just up and
+ * down. A leg swings about its hip, the top of it, which stays under the body, and its foot is what moves (the leg is bent that way, as a tail is). A step of the same distance (the dog\'s `stride` in the play
+ * demo) keeps its feet on the ground where they were.
+ */
+export const DOG_LEG_SWING = 2;
 /** The tongue hangs below the snout, from its middle. */
 const TONGUE_Y = SNOUT_Y + 3;
 
@@ -197,7 +203,13 @@ function adultGroups(view: AnimalView, pose: LegPose, t: AnimalTraits): readonly
     const legRows = young ? 0 : drop;
     const legParts = new Set<AnimalPart>();
     const legs = (mask: readonly string[], spots: readonly LegSpot[]): AnimalPart[] =>
-        standOn(mask.slice(legRows), spots, LEGS_Y + legRows, coat, "base", view, pose, { left: [0], right: [1] }).flatMap((part) => marked({ ...part, grow: true as const }, "leg").map((p) => (legParts.add(p), p)));
+        standOn(mask.slice(legRows), spots, LEGS_Y + legRows, coat, "base", view, pose, { left: [0], right: [1] }).flatMap((part) => marked(swung({ ...part, grow: true as const }), "leg").map((p) => (legParts.add(p), p)));
+    // From the side a leg in a step swings about its hip: the foot of a lifted one goes forward and the foot of one on the ground goes back, with the top of it where it was under the body.
+    const swung = (part: AnimalPart): AnimalPart => {
+        if (view !== "side" || pose === "neutral") return part;
+        const lean = (part.motion?.y ?? 0) < 0 ? DOG_LEG_SWING : -DOG_LEG_SWING;
+        return { ...part, mask: swish(part.mask, lean, DOG_LEG_SWING), x: part.x - DOG_LEG_SWING, sway: { base: part.mask, lean, reach: DOG_LEG_SWING } };
+    };
     const settle = (groups: readonly AnimalGroup[]): readonly AnimalGroup[] =>
         drop === 0
             ? groups
