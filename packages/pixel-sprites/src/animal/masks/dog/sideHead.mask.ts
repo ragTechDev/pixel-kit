@@ -1,9 +1,10 @@
 import type { PixelMask } from "../../../core/maskUtils";
 
 export const dogSideHeadMask: PixelMask = [
-    "01111",
-    "11111",
-    "11111",
-    "11111",
-    "01111"
+    "011111110",
+    "111111110",
+    "111111111",
+    "111111111",
+    "111111111",
+    "011111110"
 ];
