@@ -128,9 +128,20 @@ function flatBottom(grid: Grid, colors: readonly string[], outlineColor?: string
     const given = outlineColor ? colors.indexOf(outlineColor) : -1;
     const outline = given > 0 ? given : [...counts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0];
     if (!outline) return grid;
-    const [lo, hi] = columnsOf(grid.slice(Math.max(0, last - 2), last));
-    const out = grid.map((row) => [...row]);
+    // The legs are a pixel narrower than the widest thing near them (the hands), at each side.
+    const [wide0, wide1] = columnsOf(grid.slice(Math.max(0, last - 2), last));
+    const lo = wide0 + 1;
+    const hi = wide1 - 1;
+    const out = grid.slice(0, last + 1).map((row) => [...row]);
     out[last] = out[last].map((_, x) => (x >= lo && x <= hi ? outline : 0));
+    // Anything of the legs beyond that is cut, and no gap is left inside them: a pixel with nothing takes what is above it, or beside it.
+    for (let y = Math.max(1, last - 3); y < last; y += 1) {
+        for (let x = 0; x < out[y].length; x += 1) {
+            if (x < lo || x > hi) {
+                if (y >= last - 1) out[y][x] = 0;
+            } else if (!out[y][x]) out[y][x] = out[y - 1][x] || out[y][x - 1] || out[y][x + 1];
+        }
+    }
     return out;
 }
 
@@ -155,11 +166,6 @@ function unshod(r: Raster, shoes: NonNullable<PoseOptions["shoes"]>): Raster {
             return 0;
         });
     });
-    // The legs are solid: a gap left in a row between its two ends takes what is above it, or what is beside it.
-    for (let y = Math.max(1, last - 3); y < last; y += 1) {
-        const [lo, hi] = columnsOf([out[y]]);
-        for (let x = lo; x <= hi; x += 1) if (!out[y][x]) out[y][x] = out[y - 1][x] || out[y][x - 1] || out[y][x + 1];
-    }
     return toRaster(out, r.colors, r.width);
 }
 
