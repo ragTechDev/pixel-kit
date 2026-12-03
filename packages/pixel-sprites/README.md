@@ -153,7 +153,14 @@ buildAvatar({ bottomStyle: "pants", bottomLength: "calf" });
 
 An avatar can close its eyes (`eyePose`, in the skin's outline colour, a line on each open eye's place so they stay as far apart), open its mouth (`mouthPose`, dark with a red tongue in it), put its tongue out (`tonguePose`), have a snot bubble (`snot`, at either nostril from the front with `snotNostril`) and lower its head (`headPose`), from the front and in profile. Three cycles are lists of frames to spread into a config, `{ ...avatar, ...frame }`: `avatarSleepCycle` (eyes shut, a bubble swelling and shrinking), `avatarEatCycle` (the mouth opening and closing, with no food drawn) and `avatarBlinkCycle` (a blink is quick, so show the closed frame only briefly). None of them moves the head.
 
-`randomAvatar(seed?)` makes a random look for you: always dressed and with hair, with a top and a bottom (now and then a one-piece), shoes and some colours of its own, all from the fixed tables. The same `seed` gives the same avatar; leave it out for a new one each time. It faces front and stands, so set `headOrientation` or `legPose` on it to change that.
+An avatar grows up in three stages, `growthStage` (`growthStages`: `child`, `teen` and `adult`, the default). A teen has an adult's head on a body two rows shorter (22 rows tall against 24). A child is 19 rows tall and narrower all over: the head is two rows shorter and two columns narrower than a teen's or an adult's (the forehead is cut, and the eyes sit a pixel lower), and the torso, arms and legs are shorter and thinner (from the front the torso is 7 columns wide, not 9, and the arms are 2 wide, not 3). From the front and the back a child's face is rounded out, narrow at the temples and widest at the cheeks, where an adult's curves in toward the jaw. Every top, bottom, shoe, hairstyle, pose, view and walk works at every stage, because a stage is made from the adult art by leaving rows and columns out, apart from the child's front head, which is one mask of its own. A child is dressed modestly: `resolveAvatarConfig` swaps a `crop` top for a `short` one, any of the `plunge`, `sweetheart`, `halter`, `offShoulder`, `oneShoulder`, `straps` and `strapless` collars for `round`, and the one-row `short` length of a skirt or pants for `knee`. Teens and adults have no such limits.
+
+```ts
+buildAvatar({ growthStage: "child", hairColor: "black" });
+buildAvatar({ growthStage: "teen", topStyle: "top", bottomStyle: "pants", bottomLength: "ankle" });
+```
+
+`randomAvatar(seed?, growthStage?)` makes a random look for you: always dressed and with hair, with a top and a bottom (now and then a one-piece), shoes and some colours of its own, all from the fixed tables. The same `seed` gives the same avatar; leave it out for a new one each time. Pass a `growthStage` for a child or a teen. It faces front and stands, so set `headOrientation` or `legPose` on it to change that.
 
 ```ts
 import { buildAvatar, randomAvatar } from "@ragtechdev/pixel-sprites";

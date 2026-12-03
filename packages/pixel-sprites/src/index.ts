@@ -25,6 +25,7 @@ export {
     type HeadOrientation
 } from "./avatar/buildAvatar";
 export { randomAvatar } from "./avatar/randomAvatar";
+export { growthStages, type GrowthStage } from "./avatar/growth";
 export { buildTile, tileIds } from "./world/tiles";
 export { TILE_SIZE } from "./world/size";
 export { tilePalettes, tileThemes, tileSeasons, defaultTileTheme, tileColorGroups, type TileColor, type TileColors, type TileColorGroup, type TileTheme } from "./world/tiles/palettes";

@@ -2,6 +2,7 @@ import { clothesPalettes, eyePalettes, hairPalettes, skinPalettes } from "../cor
 import { pieceColorFields, resolveAvatarConfig, type ResolvedAvatarConfig } from "./buildAvatar";
 import { backHairStylesFor, frontHairStyles, hairDrapes, hairLengths, type HairLength } from "./styles/hairStyles";
 import { hairAccessories, headscarfStyles } from "./styles/hairAccessories";
+import { growthStages, type GrowthStage } from "./growth";
 import { hairTextures } from "./styles/hairTextures";
 import { bottomLengths, collars, skirtShapes, shoeStyles, sleeveLengths, topLengths, tucks } from "./styles/clothesStyles";
 
@@ -20,10 +21,12 @@ function generator(seed: number): () => number {
 /**
  * A random avatar, dressed and with hair, facing front and standing. Every choice comes from the fixed tables, so it is always
  * a valid look: a top and a bottom (sometimes worn as a one-piece), hair of some length, and shoes, each piece sometimes in a
- * colour of its own. The same `seed` always gives the same avatar; leave it out for a different one each time. Change
+ * colour of its own. The same `seed` always gives the same avatar; leave it out for a different one each time. `growthStage` makes a `child` or `teen`
+ * (a child is dressed modestly, see `resolveAvatarConfig`); it does not change the rest of what the seed picks. Change
  * `headOrientation` or `legPose` on the result to show it from another side or mid-step.
  */
-export function randomAvatar(seed: number = Math.floor(Math.random() * 4294967296)): ResolvedAvatarConfig {
+export function randomAvatar(seed: number = Math.floor(Math.random() * 4294967296), growthStage: GrowthStage = "adult"): ResolvedAvatarConfig {
+    if (!Object.prototype.hasOwnProperty.call(growthStages, growthStage)) growthStage = "adult";
     const next = generator(seed);
     const pick = <T,>(options: readonly T[]): T => options[Math.floor(next() * options.length)];
     const keys = <T extends object>(table: T) => Object.keys(table) as Array<keyof T & string>;
@@ -34,6 +37,7 @@ export function randomAvatar(seed: number = Math.floor(Math.random() * 429496729
     const colors = Object.fromEntries(pieceColorFields.map((field) => [field, next() < 0.5 ? clothesColor : pick(keys(clothesPalettes))]));
 
     return resolveAvatarConfig({
+        growthStage,
         headOrientation: "front",
         legPose: "neutral",
         skinTone: pick(keys(skinPalettes)),
