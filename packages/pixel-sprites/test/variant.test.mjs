@@ -2,11 +2,12 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { buildAvatar, buildIcon, buildMap, buildObject, buildTile, colorDepths, colorableIconIds, defineMap, iconIds, objectIds, tileIds, toMapVariant, toVariant, townTileset, variantSizes } from "../dist/index.js";
+import { iconCategories, buildAvatar, buildIcon, buildMap, buildObject, buildTile, colorDepths, colorableIconIds, defineMap, iconIds, objectIds, tileIds, toMapVariant, toVariant, townTileset, variantSizes } from "../dist/index.js";
 import { Avatar, Icon, PixelImage, Tile, World } from "../dist/react.js";
 
 const assets = [
-    ...iconIds.map((id) => [`icon ${id}`, buildIcon(id)]),
+    // The emotes are a few pixels each, so they are left out of the whole-picture variants.
+    ...iconIds.filter((id) => !iconCategories.emotes.includes(id)).map((id) => [`icon ${id}`, buildIcon(id)]),
     ...tileIds.map((id) => [`tile ${id}`, buildTile(id)]),
     ...objectIds.map((id) => [`object ${id}`, buildObject(id)]),
     ["avatar", buildAvatar()]

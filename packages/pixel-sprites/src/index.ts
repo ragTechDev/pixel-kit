@@ -3,6 +3,7 @@ export * from "./avatar/styles";
 export { legPoses, walkCycle } from "./avatar/legPoses";
 export { eyePoses, mouthPoses, tonguePoses, snotBubbles, nostrils, headPoses, type EyePose, type MouthPose, type TonguePose, type SnotBubble, type Nostril, type HeadPose } from "./avatar/face";
 export { expressions, blushes, type Expression, type Blush } from "./avatar/face";
+export { emotes, type Emote } from "./avatar/emotes";
 export { gestures, type GestureName, type GestureFrame } from "./avatar/gestures";
 export { gesturePoses, armSides, type GesturePose, type ArmSide } from "./avatar/armGestures";
 export { avatarBlinkCycle, avatarEatCycle, avatarSleepCycle, type AvatarFrame } from "./avatar/cycles";

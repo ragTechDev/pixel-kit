@@ -30,6 +30,7 @@ export const iconRamps = {
     steel: { outline: "#3C4046", base: "#C3C8CE", shadow: "#8E949C", highlight: "#E8EBEE" },
     olive: { outline: "#2E3A1C", base: "#6B7A2E", shadow: "#4F5C22", highlight: "#97A64F" },
     olive_leaf: { outline: "#3B4A32", base: "#8FA582", shadow: "#6F8765", highlight: "#B9CBAE" },
+    storm: { outline: "#2E3138", base: "#6A707C", shadow: "#4C515B", highlight: "#8B919D" },
     cream_idle: { outline: "#8A8478", base: "#EFEBDD", shadow: "#DCD6C4", highlight: "#FAF8F1" }
 } as const satisfies Record<string, Ramp>;
 
@@ -49,5 +50,16 @@ export const iconInk = {
     olive_shine: "#C5D186",
     olive_vein: "#D6E2CC",
     ray: "#E8A93A",
-    bolt: "#F2CC3A"
+    bolt: "#F2CC3A",
+    /** Marks that go on an avatar: the colours of a bead of sweat, anger, a flame, a star, sleep, a question and gloom. */
+    drop: "#4A9AD8",
+    drop_shine: "#D6EEFA",
+    anger: "#D63A36",
+    flame: "#F08A2E",
+    flame_core: "#FFE27A",
+    star: "#F2CC3A",
+    sleep: "#5C7FC2",
+    question: "#4A6FA5",
+    heart: "#E0525F",
+    bulb: "#F6E39A"
 } as const;

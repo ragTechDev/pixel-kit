@@ -3,6 +3,7 @@ import { actionsIcons } from "./actions/icons";
 import { buildingsIcons } from "./buildings/icons";
 import { communicationIcons } from "./communication/icons";
 import { designIcons } from "./design/icons";
+import { emotesIcons } from "./emotes/icons";
 import { filesIcons } from "./files/icons";
 import { financeIcons } from "./finance/icons";
 import { foodBeverageIcons } from "./food-beverage/icons";
@@ -22,6 +23,7 @@ export const iconTables = {
     communication: communicationIcons,
     design: designIcons,
     devices: devicesIcons,
+    emotes: emotesIcons,
     files: filesIcons,
     finance: financeIcons,
     "food-beverage": foodBeverageIcons,

@@ -2,7 +2,7 @@ import type { AvatarConfig } from "./buildAvatar";
 import type { Nostril, SnotBubble } from "./face";
 
 /** A frame of a cycle: the choices it sets on an avatar. Spread one into a config (`{ ...avatar, ...frame }`) to draw it, and play a cycle's frames in a loop. */
-export type AvatarFrame = Pick<AvatarConfig, "eyePose" | "expression" | "blush" | "armPose" | "armSide" | "mouthPose" | "tonguePose" | "snot" | "snotNostril" | "headPose">;
+export type AvatarFrame = Pick<AvatarConfig, "eyePose" | "expression" | "blush" | "armPose" | "armSide" | "emote" | "mouthPose" | "tonguePose" | "snot" | "snotNostril" | "headPose">;
 
 /**
  * A blink: the eyes open, then closed. A blink is quick and far apart, so hold the first frame for a few seconds and the second for a tenth of a

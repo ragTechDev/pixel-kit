@@ -56,3 +56,23 @@ test("the gesture table builds, and each frame is a valid config", () => {
         for (const frame of frames) buildAvatar(frame);
     }
 });
+
+test("every emote draws on the avatar and the picture stays one size whichever it shows", async () => {
+    const { emotes, iconIds } = await import("../dist/index.js");
+    const names = Object.keys(emotes).filter((e) => e !== "none");
+    assert.ok(names.length >= 10);
+    for (const headOrientation of views) {
+        const plain = look(buildAvatar({ headOrientation }));
+        const sizes = new Set();
+        for (const emote of names) {
+            const r = buildAvatar({ headOrientation, emote });
+            sizes.add(`${r.width}x${r.height}`);
+            // From behind only the marks above the head show.
+            if (headOrientation !== "back" || ["sweatdrop", "anger", "dizzy", "sleepy", "question", "exclamation", "idea", "gloom", "love"].includes(emote)) assert.notEqual(look(r), plain, `${headOrientation} ${emote}`);
+        }
+        assert.equal(sizes.size, 1, `${headOrientation}: one size`);
+    }
+    for (const id of ["sweatdrop", "tear", "anger", "eye_flame", "dizzy", "sparkle", "zzz", "question", "exclamation", "idea", "gloom", "love"]) assert.ok(iconIds.includes(id), `${id} is an icon`);
+    assert.equal(look(buildAvatar({ emote: "none" })), look(buildAvatar({})));
+    assert.equal(resolveAvatarConfig({ emote: "bogus" }).emote, "none");
+});

@@ -92,6 +92,18 @@ function paintedExtent({ width, height, px }: Raster) {
     return { x: minX, y: minY, width: maxX - minX + 1, height: maxY - minY + 1 };
 }
 
+/**
+ * The layers of an icon at a place of the caller's own, for drawing it as part of something else (an avatar's emote) in the same picture: the icon's
+ * own parts, in order, each moved by (x, y), with no centring or padding.
+ */
+export function iconLayers(id: IconId, x: number, y: number): Layer[] {
+    if (!iconParts[id] || isIdleKey(id)) throw new Error(`Unknown icon: ${String(id)}`);
+    return iconParts[id].map((part) => {
+        const l = layerOf(part);
+        return { ...l, x: l.x + x, y: l.y + y };
+    });
+}
+
 const built = new Map<string, Raster>();
 
 /** Returns the (memoised) coloured, shaded raster for an icon. Colours come from fixed ramps. */

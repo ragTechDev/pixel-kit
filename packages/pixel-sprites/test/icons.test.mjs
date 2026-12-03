@@ -8,7 +8,7 @@ test("the icon set has the like, comment and message icons", () => {
     assert.deepEqual(
         [...iconIds].sort(),
         [
-            "almanac", "basket", "battery", "bird_letter", "bird_perch", "bookmark", "brick", "cog", "comment", "copy", "cottage", "cottage_row", "dice", "envelope", "heart", "heart_empty", "jar", "mailbox", "money", "newspaper", "note_ribbon", "notice_board", "olive", "olive_leaf", "part_slot", "pinned_note", "quest_marker", "quill", "rain", "reset", "rubble", "sapling", "save", "sun", "water_drop", "willage_map", "winged_letter"
+            "almanac", "anger", "basket", "battery", "bird_letter", "bird_perch", "bookmark", "brick", "cog", "comment", "copy", "cottage", "cottage_row", "dice", "dizzy", "envelope", "exclamation", "eye_flame", "gloom", "heart", "heart_empty", "idea", "jar", "love", "mailbox", "money", "newspaper", "note_ribbon", "notice_board", "olive", "olive_leaf", "part_slot", "pinned_note", "quest_marker", "question", "quill", "rain", "reset", "rubble", "sapling", "save", "sparkle", "sun", "sweatdrop", "tear", "water_drop", "willage_map", "winged_letter", "zzz"
         ]
     );
 });
@@ -41,7 +41,8 @@ test("every icon is a small coloured raster with some pixels filled", () => {
         assert.equal(icon.width, ICON_SIZE, `${id} width`);
         assert.equal(icon.height, ICON_SIZE, `${id} height`);
         assert.ok(icon.px.some((p) => p !== 0), `${id} is empty`);
-        assert.ok(icon.colors.length > 3, `${id} should be shaded, not flat`);
+        // The emotes are a few flat pixels on purpose, small enough to sit on an avatar's face.
+        if (!iconCategories.emotes.includes(id)) assert.ok(icon.colors.length > 3, `${id} should be shaded, not flat`);
     }
 });
 

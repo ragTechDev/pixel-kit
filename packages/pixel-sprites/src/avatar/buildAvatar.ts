@@ -1,3 +1,4 @@
+import { allEmoteLayers, emoteLayers, emotes, type Emote } from "./emotes";
 import { armSides, gestureFigure, gestureRoom, gesturePoses, isGesturePose, oneArmGestures, type ArmSide, type PlacedMask } from "./armGestures";
 import { composeSprites, layerBounds, type Layer, type Raster } from "../core/compose";
 import { configKey } from "../core/cache";
@@ -121,6 +122,8 @@ export interface AvatarConfig {
     armPose?: ArmPose;
     /** Which arm a one-arm gesture (`wave`, `drink`, `point`) uses. Ignored by every other pose. */
     armSide?: ArmSide;
+    /** A small mark on the head that shows a feeling: a sweatdrop, tears, an anger mark, flames in the eyes, dizzy stars and more. */
+    emote?: Emote;
     legPose?: LegPose;
     /** The eyes `open`, `closed` in a line (a blink or a sleep), `happy` (small arcs) or in a `wink`. */
     eyePose?: EyePose;
@@ -172,6 +175,7 @@ export const defaultAvatarConfig: Readonly<Required<Omit<AvatarConfig, PieceColo
     shoeStyle: "boots",
     armPose: "down",
     armSide: "both",
+    emote: "none",
     legPose: "neutral",
     eyePose: "open",
     expression: "neutral",
@@ -213,6 +217,7 @@ const allowed: { [K in Exclude<keyof AvatarConfig, PieceColorField>]-?: object }
     shoeStyle: shoeStyles,
     armPose: ARM_POSES,
     armSide: armSides,
+    emote: emotes,
     legPose: legPoses,
     eyePose: eyePoses,
     expression: expressions,
@@ -554,7 +559,9 @@ function composeAvatar(config: AvatarConfig): { raster: Raster; hands: AvatarHan
         ...(gesture?.overHead ? gestureArm : []),
         ...garmentsAt("overlay"),
         ...moved(hairAt("top")),
-        ...(scarf ? [scarfAt(c.legPose)] : [])
+        ...(scarf ? [scarfAt(c.legPose)] : []),
+        // An emote is over everything, set about the head as it is (a lowered head takes it down too).
+        ...moved(settled(emoteLayers(c.emote, o)))
     ];
 
     // Bounds include every candidate layer (even pose-hidden ones) and the front-view body, so the
@@ -576,6 +583,7 @@ function composeAvatar(config: AvatarConfig): { raster: Raster; hands: AvatarHan
     const bounds = layerBounds([
         ...faceRoom,
         ...gestureRoomLayers,
+        ...(c.emote !== "none" ? moved(settled(allEmoteLayers(o)), still) : []),
         layer(maskForView(legsFrames.neutral, "front"), skin, ANCHOR.legs.x, ANCHOR.legs.y, false, "front"),
         layer(maskForView(torsoMasks, "front"), skin, ANCHOR.torso.x, ANCHOR.torso.y, false, "front"),
         layer(maskForView(armsFrames.neutral, "front"), skin, ANCHOR.arms.x, ANCHOR.arms.y, false, "front"),

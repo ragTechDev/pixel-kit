@@ -44,6 +44,7 @@ import {
     gestures,
     expressions,
     blushes,
+    emotes,
     eyePoses,
     gesturePoses,
     type AvatarConfig,
@@ -122,7 +123,8 @@ const TABS: Tab[] = [
     { id: "face", label: "Face", crop: "head", sections: [
         { field: "expression", title: "Expression", hint: "The mouth. An open mouth (eating, laughing) takes its place.", options: keys(expressions), crop: "head" },
         { field: "eyePose", title: "Eyes", hint: "Happy eyes are closed arcs, and a wink shuts one.", options: keys(eyePoses), crop: "head" },
-        { field: "blush", title: "Blush", options: keys(blushes), crop: "head" }
+        { field: "blush", title: "Blush", options: keys(blushes), crop: "head" },
+        { field: "emote", title: "Emote", hint: "A small mark that shows a feeling: a sweatdrop, tears, an anger mark, flames or stars in the eyes, dizzy stars, sleep, a question, an idea. They are icons too (see Icons), and gestures play some of them.", options: keys(emotes), crop: "body" }
     ] },
     { id: "arms", label: "Arms", crop: "body", sections: [
         { field: "armPose", title: "Arms", hint: "Raise, cheer, hold out, reach to receive, carry, drink, wave, point or work. Turn the character to see each from the side and the back.", options: ["down", ...keys(gesturePoses)], crop: "body" },
@@ -158,7 +160,11 @@ const MOODS = {
     cheer: { label: "Cheer", stop: "Stop cheering", cycle: gestures.cheer, ms: 330 },
     drink: { label: "Drink", stop: "Stop drinking", cycle: gestures.drink, ms: 500 },
     receive: { label: "Receive", stop: "Stop receiving", cycle: gestures.receive, ms: 500 },
-    laugh: { label: "Laugh", stop: "Stop laughing", cycle: gestures.laugh, ms: 220 }
+    laugh: { label: "Laugh", stop: "Stop laughing", cycle: gestures.laugh, ms: 220 },
+    cry: { label: "Cry", stop: "Stop crying", cycle: gestures.cry, ms: 450 },
+    angry: { label: "Angry", stop: "Calm down", cycle: gestures.angry, ms: 350 },
+    dizzy: { label: "Dizzy", stop: "Stop being dizzy", cycle: gestures.dizzy, ms: 400 },
+    panic: { label: "Panic", stop: "Calm down", cycle: gestures.panic, ms: 300 }
 } as const;
 type Mood = keyof typeof MOODS;
 /** An avatar blinks now and then: this many milliseconds between ticks of a counter, and a blink on one tick in `BLINK_EVERY`. */
@@ -269,7 +275,8 @@ const everything = (r: Raster) => r.colors.slice(1);
 function elementArt(look: ResolvedAvatarConfig, element: Element): Raster | null {
     // Always from the front, so a part is never hidden by the way the character is facing.
     // The close-ups crop fixed rows, so they are drawn at the adult's height, whatever the stage.
-    const front: ResolvedAvatarConfig = { ...look, headOrientation: "front", growthStage: "adult" };
+    // An emote makes the picture taller above the head, which would move every row these close-ups crop, so only the cards for the emote itself show one.
+    const front: ResolvedAvatarConfig = { ...look, headOrientation: "front", growthStage: "adult", ...(element === "arms" ? {} : { emote: "none" as const }) };
     return iconCache.get(`${avatarKey(front)}|${element}`, () => {
         switch (element) {
             case "skin": {
@@ -343,7 +350,8 @@ const ELEMENT_OF: Partial<Record<Field, Element>> = {
     eyePose: "face",
     blush: "face",
     armPose: "arms",
-    armSide: "arms"
+    armSide: "arms",
+    emote: "arms"
 };
 
 /** Steps through options that are in order, one stop per option. */
