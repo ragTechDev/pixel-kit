@@ -10,6 +10,15 @@ To draft the next entry from the commit history, run `pnpm changelog pixel-sprit
 
 <!-- next-release -->
 
+## [0.23.0] - 2026-12-03
+
+### Added
+- **Avatar `bodyPose`** (`bodyPoses`: `stand`, `sit`, `sitFloor`, `lie`): `stand` is the avatar as it has always been, `sit` is on a seat (a stool, a chair, the edge of a bed), `sitFloor` is on the ground and `lie` is on the back, drawn from above with the face up. Each is made from the avatar's own hair, face, skin, clothes and growth stage, so every look has all four, in every view, and expressions, emotes and gestures still work (a lying avatar's emote is set upright above its head).
+- **`legs`** (`floorLegs`: `crossed`, `tucked`) for `sitFloor`, and **`lieSide`** (`left`, `right`) for `lie`. Cross-legged rests on the legs, with a one-pixel foot at the end of each; tucked has the legs up. Each is one height in every view.
+- **`avatarSeat(config)`** gives the point of the picture that rests on the surface (the hips of a sitting avatar, the ground under a floor-sitter, the middle of a lying one, the feet of a standing one), so a game can set it on a stool, a rug or a bed. `avatarHands` follows the pose.
+- The studio's Avatars page has a Pose tab.
+
+
 ## [0.22.0] - 2026-12-03
 
 ### Added
