@@ -277,7 +277,7 @@ export function poseAvatar(standing: Raster, o: PoseOptions): Posed {
     const folded = foreshortened(standing, o, o.legRows > 3 ? 2 : 1);
     const wide = broadened(folded, o.hipTop, 2);
     const bare = o.shoes ? unshod(wide.raster, o.shoes) : wide.raster;
-    const flat = toRaster(flatBottom(toGrid(bare), bare.colors, o.legOutline, 2), bare.colors, bare.width);
+    const flat = toRaster(flatBottom(toGrid(bare), bare.colors, o.legOutline, 3), bare.colors, bare.width);
     const raster = o.shoes ? crossedFeet(flat, o.shoes, "both") : flat;
     const grown = (raster.width - flat.width) / 2;
     return { raster, at: (q) => ({ x: wide.at(q).x + grown, y: wide.at(q).y }), seat: { x: wide.seat.x + grown, y: raster.height } };
