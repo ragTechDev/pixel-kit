@@ -1,3 +1,4 @@
+import { bodyPoses, floorLegs, lieSides, poseAvatar, withMark, type BodyPose, type FloorLegs, type LieSide, type Point } from "./bodyPoses";
 import { allEmoteLayers, emoteLayers, emotes, type Emote } from "./emotes";
 import { armSides, gestureFigure, gestureRoom, gesturePoses, isGesturePose, oneArmGestures, type ArmSide, type PlacedMask } from "./armGestures";
 import { composeSprites, layerBounds, type Layer, type Raster } from "../core/compose";
@@ -124,6 +125,12 @@ export interface AvatarConfig {
     armSide?: ArmSide;
     /** A small mark on the head that shows a feeling: a sweatdrop, tears, an anger mark, flames in the eyes, dizzy stars and more. */
     emote?: Emote;
+    /** How the body is held: `stand` (the default), `sit` on a seat, `sitFloor` on the ground or `lie` down on the back. */
+    bodyPose?: BodyPose;
+    /** How the legs are when sitting on the floor: `crossed` or out `forward`. Only `sitFloor` has one. */
+    legs?: FloorLegs;
+    /** Which end the head is at when lying down. Only `lie` has one. */
+    lieSide?: LieSide;
     legPose?: LegPose;
     /** The eyes `open`, `closed` in a line (a blink or a sleep), `happy` (small arcs) or in a `wink`. */
     eyePose?: EyePose;
@@ -176,6 +183,9 @@ export const defaultAvatarConfig: Readonly<Required<Omit<AvatarConfig, PieceColo
     armPose: "down",
     armSide: "both",
     emote: "none",
+    bodyPose: "stand",
+    legs: "crossed",
+    lieSide: "right",
     legPose: "neutral",
     eyePose: "open",
     expression: "neutral",
@@ -218,6 +228,9 @@ const allowed: { [K in Exclude<keyof AvatarConfig, PieceColorField>]-?: object }
     armPose: ARM_POSES,
     armSide: armSides,
     emote: emotes,
+    bodyPose: bodyPoses,
+    legs: floorLegs,
+    lieSide: lieSides,
     legPose: legPoses,
     eyePose: eyePoses,
     expression: expressions,
@@ -252,6 +265,10 @@ export function resolveAvatarConfig(config: AvatarConfig = {}): ResolvedAvatarCo
     // Only a gesture of one arm has a side.
     if (!isGesturePose(out.armPose) || !oneArmGestures.has(out.armPose)) out.armSide = defaultAvatarConfig.armSide;
     else if (out.armSide === "both") out.armSide = "right";
+    // Only sitting on the floor has a way to sit the legs, and only lying down has a side, so equivalent configs match. A body that is not standing is not mid-step.
+    if (out.bodyPose !== "sitFloor") out.legs = defaultAvatarConfig.legs;
+    if (out.bodyPose !== "lie") out.lieSide = defaultAvatarConfig.lieSide;
+    if (out.bodyPose !== "stand") out.legPose = defaultAvatarConfig.legPose;
     // Hair too short to tie up can only be loose.
     if (!backHairStylesFor(out.hairLength as HairLength).includes(out.backHairStyle as BackHairStyle)) out.backHairStyle = "looseBlunt";
     // Hair above the shoulders has no choice to make, so equivalent configs match.
@@ -373,7 +390,16 @@ export function avatarHands(config: AvatarConfig = {}): AvatarHands {
     return composeAvatar(config).hands;
 }
 
-function composeAvatar(config: AvatarConfig): { raster: Raster; hands: AvatarHands } {
+/**
+ * Where an avatar rests on what it sits or lies on, in pixels from its picture's top-left corner: the seat of a sitting avatar (the hips, on a stool
+ * or the edge of a bed, or the ground a floor-sitter is on), the middle of a lying one, the feet of a standing one. A game sets the picture so this point
+ * is on the surface.
+ */
+export function avatarSeat(config: AvatarConfig = {}): Point {
+    return composeAvatar(config).seat;
+}
+
+function composeAvatar(config: AvatarConfig): { raster: Raster; hands: AvatarHands; seat: Point } {
     const c = resolveAvatarConfig(config);
     const o = c.headOrientation;
     const skin = rampSlots(skinPalettes[c.skinTone]);
@@ -542,6 +568,8 @@ function composeAvatar(config: AvatarConfig): { raster: Raster; hands: AvatarHan
     const sleeveSlots = clothesSlots(c.topColor);
     const gestureArm = gesture ? [...gestureAt(gesture.arm, skin), ...gestureAt(sleeveOf, sleeveSlots), ...gestureAt(gesture.hand, skin)] : [];
 
+    // Lying down, an emote is not turned with the body: it is set upright above the head afterwards.
+    const lyingDown = c.bodyPose === "lie";
     const layers: Layer[] = [
         ...hairAt("behindBody"),
         ...garmentsAt("behindBody"),
@@ -561,7 +589,7 @@ function composeAvatar(config: AvatarConfig): { raster: Raster; hands: AvatarHan
         ...moved(hairAt("top")),
         ...(scarf ? [scarfAt(c.legPose)] : []),
         // An emote is over everything, set about the head as it is (a lowered head takes it down too).
-        ...moved(settled(emoteLayers(c.emote, o)))
+        ...(lyingDown ? [] : moved(settled(emoteLayers(c.emote, o))))
     ];
 
     // Bounds include every candidate layer (even pose-hidden ones) and the front-view body, so the
@@ -583,7 +611,7 @@ function composeAvatar(config: AvatarConfig): { raster: Raster; hands: AvatarHan
     const bounds = layerBounds([
         ...faceRoom,
         ...gestureRoomLayers,
-        ...(c.emote !== "none" ? moved(settled(allEmoteLayers(o)), still) : []),
+        ...(c.emote !== "none" && !lyingDown ? moved(settled(allEmoteLayers(o)), still) : []),
         layer(maskForView(legsFrames.neutral, "front"), skin, ANCHOR.legs.x, ANCHOR.legs.y, false, "front"),
         layer(maskForView(torsoMasks, "front"), skin, ANCHOR.torso.x, ANCHOR.torso.y, false, "front"),
         layer(maskForView(armsFrames.neutral, "front"), skin, ANCHOR.arms.x, ANCHOR.arms.y, false, "front"),
@@ -604,5 +632,40 @@ function composeAvatar(config: AvatarConfig): { raster: Raster; hands: AvatarHan
             if (at) handsAt[side] = { x: ANCHOR.arms.x + at[0] - bounds.x, y: shiftedRow(GESTURE_Y + at[1], droppedRows[stage]) - bounds.y };
         }
     }
-    return { raster: composeSprites(layers, bounds), hands: handsAt };
+    const standing = composeSprites(layers, bounds);
+    const cutLegs = droppedRows[stage].filter((row) => row >= ANCHOR.legs.y && row <= ANCHOR.legs.y + 3).length;
+    // The columns the legs fill: the legs themselves and the pieces worn from the hips down (shoes, pants, skirt).
+    const lowerLayers = [legs, ...[...piece(garmentLayersFor(bottomDefinition, o), c.bottomColor), ...shoes].map((g) => layer(g.poses?.[c.legPose] ?? g.mask, g.slots, g.offsetX, g.offsetY))];
+    const lowerOnly = composeSprites(lowerLayers, bounds);
+    const filledAt = (x: number, y: number) => lowerOnly.px[y * lowerOnly.width + x] !== 0;
+    const columnsFilled = [...Array(lowerOnly.width).keys()].filter((x) => [...Array(lowerOnly.height).keys()].some((y) => filledAt(x, y)));
+    const firstRowFilled = [...Array(lowerOnly.height).keys()].find((y) => [...Array(lowerOnly.width).keys()].some((x) => filledAt(x, y))) ?? 0;
+    const posed = poseAvatar(standing, {
+        hipTop: firstRowFilled,
+        legColumns: [columnsFilled[0] ?? 0, columnsFilled[columnsFilled.length - 1] ?? 0],
+        pose: c.bodyPose,
+        legs: c.legs,
+        lieSide: c.lieSide,
+        profile: o,
+        legsTop: shiftedRow(ANCHOR.legs.y, droppedRows[stage]) - bounds.y,
+        legRows: 4 - cutLegs
+    });
+    for (const side of ["left", "right"] as const) {
+        const at = handsAt[side];
+        if (at) handsAt[side] = posed.at(at);
+    }
+    if (lyingDown && c.emote !== "none") {
+        const mark = settled(emoteLayers(c.emote, o));
+        const markBounds = layerBounds(mark);
+        const markRaster = composeSprites(mark, markBounds);
+        // The head's middle in the picture of the body lying down; the mark's bottom is set a head's height above it.
+        const headMiddle = posed.at({ x: Math.round(head.x + head.sprite.originX + head.sprite.width / 2 - bounds.x), y: Math.round(head.y + head.sprite.originY + head.sprite.height / 2 - bounds.y) });
+        const marked = withMark(posed.raster, markRaster, headMiddle.x, headMiddle.y - Math.ceil(head.sprite.width / 2));
+        for (const side of ["left", "right"] as const) {
+            const at = handsAt[side];
+            if (at) handsAt[side] = marked.at(at);
+        }
+        return { raster: marked.raster, hands: handsAt, seat: marked.at(posed.seat) };
+    }
+    return { raster: posed.raster, hands: handsAt, seat: posed.seat };
 }

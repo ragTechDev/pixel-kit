@@ -1,0 +1,213 @@
+import type { Raster } from "../core/compose";
+
+/**
+ * How the body is held. `stand` is the avatar as it is drawn, on its feet. `sit` is on a seat (a stool, a chair, the edge of a bed): the thighs run
+ * toward the viewer, so from the front they are short and the lower legs hang below. `sitFloor` is on the ground, with the legs `crossed` or out
+ * `forward`. `lie` is on the back, seen from above, with the head to the `left` or the `right`.
+ *
+ * A pose is made from the avatar itself, once its hair, face, skin and clothes are drawn, so every look, outfit and growth stage has all of them.
+ */
+export const bodyPoses = { stand: 1, sit: 1, sitFloor: 1, lie: 1 } as const;
+export type BodyPose = keyof typeof bodyPoses;
+
+/** How the legs are when sitting on the floor. */
+export const floorLegs = { crossed: 1, forward: 1 } as const;
+export type FloorLegs = keyof typeof floorLegs;
+
+/** Which end of the avatar the head is at when lying down. */
+export const lieSides = { left: 1, right: 1 } as const;
+export type LieSide = keyof typeof lieSides;
+
+/** Where something is in a picture, in pixels from its top-left corner. */
+export type Point = { x: number; y: number };
+
+/** A picture after a pose has been made of it, and where its parts went. */
+export interface Posed {
+    readonly raster: Raster;
+    /** Where a point of the standing picture is in this one. */
+    readonly at: (p: Point) => Point;
+    /** The point that rests on what the avatar sits or lies on: the seat of a sitting avatar, the middle of a lying one, the feet of a standing one. */
+    readonly seat: Point;
+}
+
+type Grid = number[][];
+
+const toGrid = (r: Raster): Grid => Array.from({ length: r.height }, (_, y) => Array.from(r.px.slice(y * r.width, (y + 1) * r.width)));
+const toRaster = (grid: Grid, colors: readonly string[], width: number): Raster => {
+    const height = grid.length;
+    const px = new Uint8Array(width * height);
+    grid.forEach((row, y) => row.forEach((v, x) => (px[y * width + x] = v)));
+    return { width, height, colors, px };
+};
+const blank = (width: number, height: number): Grid => Array.from({ length: height }, () => Array(width).fill(0));
+const mirrored = (g: Grid): Grid => g.map((row) => [...row].reverse());
+/** Turns a grid a quarter turn: clockwise puts the top on the right; counter-clockwise puts the top on the left. */
+const turned = (g: Grid, clockwise: boolean): Grid => {
+    const h = g.length;
+    const w = g[0]?.length ?? 0;
+    return Array.from({ length: w }, (_, y) => Array.from({ length: h }, (_, x) => (clockwise ? g[h - 1 - x][y] : g[x][w - 1 - y])));
+};
+/** Sets `part` down on `grid` at (x, y), growing the grid to the left and right as it needs; returns where the left edge went. */
+function blit(grid: Grid, part: Grid, x: number, y: number): void {
+    part.forEach((row, py) =>
+        row.forEach((v, px) => {
+            if (v && grid[y + py] && x + px >= 0 && x + px < grid[0].length) grid[y + py][x + px] = v;
+        })
+    );
+}
+const columnsOf = (g: Grid): [number, number] => {
+    let lo = Infinity;
+    let hi = -Infinity;
+    for (const row of g) row.forEach((v, x) => (v ? ((lo = Math.min(lo, x)), (hi = Math.max(hi, x))) : 0));
+    return [lo, hi];
+};
+
+export interface PoseOptions {
+    readonly pose: BodyPose;
+    readonly legs: FloorLegs;
+    readonly lieSide: LieSide;
+    readonly profile: "front" | "back" | "left" | "right";
+    /** The first row of the legs in the standing picture, and how many rows of them the growth stage left. */
+    readonly legsTop: number;
+    readonly legRows: number;
+    /** The first row of anything worn from the hips down (a pair of pants, a skirt) or of the legs, whichever is higher. */
+    readonly hipTop: number;
+    /** The first and last column the legs, and anything worn on them, fill in the standing picture. */
+    readonly legColumns: readonly [number, number];
+}
+
+const identity = (p: Point) => p;
+
+/** Takes `count` rows out of the legs, just below the first one, so the lower leg and the foot stay whole. Points below them move up. */
+function foreshortened(r: Raster, o: PoseOptions, count: number): Posed {
+    const grid = toGrid(r);
+    const cut = Math.max(0, Math.min(count, o.legRows - 1));
+    const rows = grid.filter((_, y) => y < o.legsTop + 1 || y >= o.legsTop + 1 + cut);
+    const raster = toRaster(rows, r.colors, r.width);
+    const [lo, hi] = columnsOf(rows);
+    return {
+        raster,
+        at: (p) => ({ x: p.x, y: p.y >= o.legsTop + 1 + cut ? p.y - cut : p.y }),
+        seat: { x: (lo + hi + 1) / 2, y: o.legsTop }
+    };
+}
+
+/** Stretches the legs wider from their middle, so crossed legs and the knees reach out to each side. */
+function broadened(p: Posed, from: number, by: number): Posed {
+    const grid = toGrid(p.raster);
+    const w = grid[0].length + by * 2;
+    const out = grid.map((row, y) => {
+        if (y < from) return [...Array(by).fill(0), ...row, ...Array(by).fill(0)];
+        const [lo, hi] = columnsOf([row]);
+        if (!Number.isFinite(lo)) return Array(w).fill(0);
+        const mid = Math.floor((lo + hi) / 2);
+        const left = row.slice(lo, mid + 1);
+        const right = row.slice(mid + 1, hi + 1);
+        const next = Array(w).fill(0);
+        const start = lo + by - by;
+        [...left, ...Array(by * 2).fill(row[mid]), ...right].forEach((v, i) => (next[start + i] = v));
+        return next;
+    });
+    return { raster: toRaster(out, p.raster.colors, w), at: (q) => ({ x: p.at(q).x + by, y: p.at(q).y }), seat: { x: p.seat.x + by, y: p.seat.y } };
+}
+
+/**
+ * Sitting in profile: the legs are short, as they are from the front, and the lower leg and the foot are moved forward of the hip, a row at a time,
+ * so the knee is bent toward the way the avatar faces. On the floor the legs reach out in front, by more.
+ */
+function sittingInProfile(r: Raster, o: PoseOptions, onFloor: boolean): Posed {
+    const facingRight = o.profile !== "left";
+    const short = onFloor ? o.legRows - 1 : o.legRows > 3 ? 2 : 1;
+    const folded = foreshortened(r, o, short);
+    const base = facingRight ? toGrid(folded.raster) : mirrored(toGrid(folded.raster));
+    // The rows from the first leg row down step forward: one column for the lower leg, two for the foot, and more on the floor.
+    const steps = onFloor ? [1, 2, 3, 4] : [1, 1, 2];
+    const legStart = o.legsTop + 1;
+    const lowest = base.length - 1;
+    const reach = Math.max(...steps.slice(0, Math.min(steps.length, base.length - legStart)), 0);
+    const w = folded.raster.width + reach;
+    const grid = base.map((row) => [...row, ...Array(reach).fill(0)]);
+    for (let y = legStart; y <= lowest; y += 1) {
+        const from = lowest - y; // counted up from the foot
+        const step = steps[Math.min(steps.length - 1, steps.length - 1 - from)] ?? 0;
+        const moved = Array(w).fill(0);
+        base[y].forEach((v, x) => v && (moved[x + Math.max(0, step)] = v));
+        grid[y] = moved;
+    }
+    const final = facingRight ? grid : mirrored(grid);
+    const shift = facingRight ? 0 : reach;
+    const seatX = facingRight ? folded.seat.x : folded.seat.x + reach;
+    return {
+        raster: toRaster(final, r.colors, w),
+        at: (p) => ({ x: p.x + shift, y: folded.at(p).y }),
+        seat: { x: seatX, y: onFloor ? final.length : o.legsTop }
+    };
+}
+
+/** Lying on the back, seen from above: the whole avatar, turned a quarter, so the head is to one side and the face is up. */
+function lying(r: Raster, o: PoseOptions): Posed {
+    const clockwise = o.lieSide === "right";
+    // From the side the face looks the way the avatar faces, so it is flipped, if need be, to look up once turned.
+    const flip = (o.profile === "right" && clockwise) || (o.profile === "left" && !clockwise);
+    const base = flip ? mirrored(toGrid(r)) : toGrid(r);
+    const out = turned(base, clockwise);
+    const h = r.height;
+    const w = r.width;
+    return {
+        raster: toRaster(out, r.colors, h),
+        at: (p) => {
+            const x = flip ? w - 1 - p.x : p.x;
+            return clockwise ? { x: h - 1 - p.y, y: x } : { x: p.y, y: w - 1 - x };
+        },
+        seat: { x: h / 2, y: w / 2 }
+    };
+}
+
+/**
+ * Puts an avatar in a body pose. The standing picture comes in, and so do the row where its legs begin and how many rows they have, since a
+ * younger avatar has fewer. Standing is the picture as it is.
+ */
+export function poseAvatar(standing: Raster, o: PoseOptions): Posed {
+    const feet = { x: standing.width / 2, y: standing.height };
+    if (o.pose === "stand") return { raster: standing, at: identity, seat: feet };
+    if (o.pose === "lie") return lying(standing, o);
+    const inProfile = o.profile === "left" || o.profile === "right";
+    if (o.pose === "sit") {
+        if (inProfile) return sittingInProfile(standing, o, false);
+        return foreshortened(standing, o, o.legRows > 3 ? 2 : 1);
+    }
+    // On the floor.
+    if (inProfile) return sittingInProfile(standing, o, true);
+    if (o.legs === "forward") return foreshortened(standing, o, o.legRows - 1);
+    const folded = foreshortened(standing, o, o.legRows > 3 ? 2 : 1);
+    const wide = broadened(folded, o.hipTop, 2);
+    return { ...wide, seat: { x: wide.seat.x, y: wide.raster.height } };
+}
+
+/**
+ * Sets a small picture (an emote) down on a picture with its bottom-middle at (x, y), growing the picture upward, left or right if it hangs over.
+ * The two have their own colours, which are joined. Returns the picture and where a point of the old one is in it.
+ */
+export function withMark(r: Raster, mark: Raster, x: number, y: number): { raster: Raster; at: (p: Point) => Point } {
+    const left = Math.round(x - mark.width / 2);
+    const top = Math.round(y - mark.height);
+    const padLeft = Math.max(0, -left);
+    const padTop = Math.max(0, -top);
+    const width = Math.max(r.width + padLeft, left + padLeft + mark.width);
+    const height = r.height + padTop;
+    const colors = [...r.colors];
+    const index = (c: string) => {
+        const found = colors.indexOf(c);
+        if (found >= 0) return found;
+        colors.push(c);
+        return colors.length - 1;
+    };
+    const px = new Uint8Array(width * height);
+    for (let yy = 0; yy < r.height; yy += 1) for (let xx = 0; xx < r.width; xx += 1) px[(yy + padTop) * width + xx + padLeft] = r.px[yy * r.width + xx];
+    for (let yy = 0; yy < mark.height; yy += 1)
+        for (let xx = 0; xx < mark.width; xx += 1) {
+            const v = mark.px[yy * mark.width + xx];
+            if (v) px[(top + padTop + yy) * width + left + padLeft + xx] = index(mark.colors[v]);
+        }
+    return { raster: { width, height, colors, px }, at: (p) => ({ x: p.x + padLeft, y: p.y + padTop }) };
+}

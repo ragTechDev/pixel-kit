@@ -6,6 +6,7 @@ export { expressions, blushes, type Expression, type Blush } from "./avatar/face
 export { emotes, type Emote } from "./avatar/emotes";
 export { gestures, type GestureName, type GestureFrame } from "./avatar/gestures";
 export { gesturePoses, armSides, type GesturePose, type ArmSide } from "./avatar/armGestures";
+export { bodyPoses, floorLegs, lieSides, type BodyPose, type FloorLegs, type LieSide } from "./avatar/bodyPoses";
 export { avatarBlinkCycle, avatarEatCycle, avatarSleepCycle, type AvatarFrame } from "./avatar/cycles";
 export {
     buildAnimal, buildAnimalParts, animalKey, animalSize, animalCoatsFor, animalChoices, resolveAnimalConfig, defaultAnimalConfig,
@@ -20,6 +21,7 @@ export * from "./core/palette";
 export {
     buildAvatar,
     avatarHands,
+    avatarSeat,
     type AvatarHands,
     avatarKey,
     resolveAvatarConfig,

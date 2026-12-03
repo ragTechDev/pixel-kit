@@ -45,6 +45,9 @@ import {
     expressions,
     blushes,
     emotes,
+    bodyPoses,
+    floorLegs,
+    lieSides,
     eyePoses,
     gesturePoses,
     type AvatarConfig,
@@ -76,7 +79,7 @@ interface Section {
 }
 
 /** What a tab's icon zooms in on. */
-type Element = "skin" | "face" | "arms" | "eyes" | "hair" | "top" | "bottom" | "shoes";
+type Element = "skin" | "face" | "arms" | "pose" | "eyes" | "hair" | "top" | "bottom" | "shoes";
 
 interface Tab {
     id: Element;
@@ -129,6 +132,11 @@ const TABS: Tab[] = [
     { id: "arms", label: "Arms", crop: "body", sections: [
         { field: "armPose", title: "Arms", hint: "Raise, cheer, hold out, reach to receive, carry, drink, wave, point or work. Turn the character to see each from the side and the back.", options: ["down", ...keys(gesturePoses)], crop: "body" },
         { field: "armSide", title: "Which arm", hint: "Waving, drinking and pointing use one arm: the character's own right or left.", options: ["right", "left"], crop: "body" }
+    ] },
+    { id: "pose", label: "Pose", crop: "body", sections: [
+        { field: "bodyPose", title: "Pose", hint: "Stand, sit on a seat (a stool, a chair, the edge of a bed), sit on the floor, or lie down on the back. The picture is made from the character's own hair, face and clothes, so every look has all four. Turn the character to see each from the side and the back.", options: keys(bodyPoses), crop: "body" },
+        { field: "legs", title: "Legs on the floor", hint: "Sitting on the floor: legs crossed, or out in front.", options: keys(floorLegs), crop: "body" },
+        { field: "lieSide", title: "Head at", hint: "Lying down: the head to the left or the right.", options: keys(lieSides), crop: "body" }
     ] },
     { id: "shoes", label: "Shoes", crop: "feet", sections: [
         { field: "shoeStyle", title: "Shoes", options: keys(shoeStyles), crop: "feet" },
@@ -276,7 +284,7 @@ function elementArt(look: ResolvedAvatarConfig, element: Element): Raster | null
     // Always from the front, so a part is never hidden by the way the character is facing.
     // The close-ups crop fixed rows, so they are drawn at the adult's height, whatever the stage.
     // An emote makes the picture taller above the head, which would move every row these close-ups crop, so only the cards for the emote itself show one.
-    const front: ResolvedAvatarConfig = { ...look, headOrientation: "front", growthStage: "adult", ...(element === "arms" ? {} : { emote: "none" as const }) };
+    const front: ResolvedAvatarConfig = { ...look, headOrientation: "front", growthStage: "adult", ...(element === "arms" ? {} : { emote: "none" as const }), ...(element === "pose" ? {} : { bodyPose: "stand" as const }) };
     return iconCache.get(`${avatarKey(front)}|${element}`, () => {
         switch (element) {
             case "skin": {
@@ -286,6 +294,11 @@ function elementArt(look: ResolvedAvatarConfig, element: Element): Raster | null
             case "face": {
                 const r = buildAvatar(front);
                 return isolate(r, everything(r), ROWS.head);
+            }
+            case "pose": {
+                // The whole figure, in the pose, with the hair kept short so the body is the point.
+                const r = buildAvatar({ ...front, backHairStyle: "looseBlunt", hairLength: "ear" });
+                return isolate(r, everything(r), [0, r.height]);
             }
             case "arms": {
                 // Hair kept short so the arms are the point; the whole figure, since a raised hand reaches the head.
@@ -351,7 +364,10 @@ const ELEMENT_OF: Partial<Record<Field, Element>> = {
     blush: "face",
     armPose: "arms",
     armSide: "arms",
-    emote: "arms"
+    emote: "arms",
+    bodyPose: "pose",
+    legs: "pose",
+    lieSide: "pose"
 };
 
 /** Steps through options that are in order, one stop per option. */
@@ -553,7 +569,7 @@ export function AvatarsPage({ route }: { route: Route }) {
                             </button>
                         ))}
                     </div>
-                    {tab.sections.filter((section) => !(look.hairLength === "bald" && (section.field === "frontHairStyle" || section.field === "backHairStyle" || section.field === "hairTexture")) && !(section.field === "hairDrape" && (!hairDrapeApplies(look.hairLength) || isMiddlePonytail(look.backHairStyle))) && !(section.field === "hairAccessoryColor" && look.hairAccessory === "none") && !(section.field === "headscarfStyle" && look.hairAccessory !== "headscarf") && !((section.field === "topLength" || section.field === "sleeveLength" || section.field === "collar") && look.topStyle !== "top") && !(section.field === "sleeveLength" && !collarHasSleeves(look.collar)) && !(section.field === "armSide" && !(look.armPose === "wave" || look.armPose === "drink" || look.armPose === "point")) && !(section.field === "tuck" && (look.topStyle !== "top" || look.bottomStyle === "none")) && !(section.field === "bottomColor" && look.tuck === "onePiece") && !(section.field === "skirtShape" && look.bottomStyle !== "skirt") && !(section.field === "bottomLength" && (look.bottomStyle !== "skirt" && look.bottomStyle !== "pants"))).map((section) => {
+                    {tab.sections.filter((section) => !(look.hairLength === "bald" && (section.field === "frontHairStyle" || section.field === "backHairStyle" || section.field === "hairTexture")) && !(section.field === "hairDrape" && (!hairDrapeApplies(look.hairLength) || isMiddlePonytail(look.backHairStyle))) && !(section.field === "hairAccessoryColor" && look.hairAccessory === "none") && !(section.field === "headscarfStyle" && look.hairAccessory !== "headscarf") && !((section.field === "topLength" || section.field === "sleeveLength" || section.field === "collar") && look.topStyle !== "top") && !(section.field === "sleeveLength" && !collarHasSleeves(look.collar)) && !(section.field === "armSide" && !(look.armPose === "wave" || look.armPose === "drink" || look.armPose === "point")) && !(section.field === "legs" && look.bodyPose !== "sitFloor") && !(section.field === "lieSide" && look.bodyPose !== "lie") && !(section.field === "tuck" && (look.topStyle !== "top" || look.bottomStyle === "none")) && !(section.field === "bottomColor" && look.tuck === "onePiece") && !(section.field === "skirtShape" && look.bottomStyle !== "skirt") && !(section.field === "bottomLength" && (look.bottomStyle !== "skirt" && look.bottomStyle !== "pants"))).map((section) => {
                         // Tying accessories need tied hair; a headscarf goes with any.
                         const options = section.field === "hairAccessory" && !hairAccessoryApplies(look.hairLength, look.backHairStyle) ? section.options.filter((id) => id === "none" || id === "headscarf") : section.options;
                         // A piece without a colour of its own shows the clothes colour.
