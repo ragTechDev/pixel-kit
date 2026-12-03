@@ -146,6 +146,27 @@ function flatBottom(grid: Grid, colors: readonly string[], outlineColor?: string
 }
 
 /**
+ * Brings the hands in. Spreading the legs moved the hands out with the rows they are in, so they are now beyond the arms; this puts each back, `by`
+ * pixels nearer the body: whatever is outside the legs' edge in the rows above the feet, which is the hand, is moved in over the leg.
+ */
+function handsIn(grid: Grid, by: number): Grid {
+    let last = grid.length - 1;
+    while (last > 0 && grid[last].every((v) => !v)) last -= 1;
+    const [lo, hi] = columnsOf([grid[last]]);
+    const out = grid.map((row) => [...row]);
+    for (let y = Math.max(0, last - 3); y <= last - 2; y += 1) {
+        const row = grid[y];
+        const [rowLo, rowHi] = columnsOf([row]);
+        if (!Number.isFinite(rowLo)) continue;
+        for (let x = rowLo; x <= lo; x += 1) out[y][x] = 0;
+        for (let x = hi; x <= rowHi; x += 1) out[y][x] = 0;
+        for (let x = rowLo; x <= lo; x += 1) if (row[x]) out[y][x + by] = row[x];
+        for (let x = hi; x <= rowHi; x += 1) if (row[x]) out[y][x - by] = row[x];
+    }
+    return out;
+}
+
+/**
  * Cross-legged, the feet are not under the legs: each is a flat shoe in line with the leg, on the floor, sticking out at the end of it. The shoes
  * that were drawn (square, under the legs) are painted over with the colour of the legs next to them, then a new shoe is put on each end of the
  * lowest row: one at each side from the front or the back, and one in front in profile.
@@ -277,7 +298,7 @@ export function poseAvatar(standing: Raster, o: PoseOptions): Posed {
     const folded = foreshortened(standing, o, o.legRows > 3 ? 2 : 1);
     const wide = broadened(folded, o.hipTop, 2);
     const bare = o.shoes ? unshod(wide.raster, o.shoes) : wide.raster;
-    const flat = toRaster(flatBottom(toGrid(bare), bare.colors, o.legOutline, 3), bare.colors, bare.width);
+    const flat = toRaster(handsIn(flatBottom(toGrid(bare), bare.colors, o.legOutline, 3), 2), bare.colors, bare.width);
     const raster = o.shoes ? crossedFeet(flat, o.shoes, "both") : flat;
     const grown = (raster.width - flat.width) / 2;
     return { raster, at: (q) => ({ x: wide.at(q).x + grown, y: wide.at(q).y }), seat: { x: wide.seat.x + grown, y: raster.height } };
