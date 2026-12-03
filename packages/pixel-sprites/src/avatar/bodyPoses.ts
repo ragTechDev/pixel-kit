@@ -169,6 +169,27 @@ function handsIn(grid: Grid, by: number): Grid {
 }
 
 /**
+ * Tucked: the legs are a row longer at the top, where they meet the body, and the hands a row higher. The row of the legs' top is repeated in the
+ * columns of the legs, which moves the legs down; what is outside them, the hands, is moved up a row instead.
+ */
+function longerLegs(p: Posed, o: PoseOptions, handsUp: boolean): Posed {
+    const g = toGrid(p.raster);
+    const y0 = Math.min(o.hipTop, g.length - 1);
+    // The row repeated is the first of the leg's fill, under the row of outline at its top.
+    const ys = Math.min(y0 + 1, g.length - 1);
+    const a = o.legColumns[0] + 1;
+    const b = o.legColumns[1] - 1;
+    const out = blank(p.raster.width, g.length + 1);
+    for (let y = 0; y < out.length; y += 1)
+        for (let x = 0; x < p.raster.width; x += 1) {
+            const inLegs = !handsUp || (x >= a && x <= b);
+            const from = inLegs ? (y <= ys ? y : y - 1) : y < y0 - 1 ? y : y + 1;
+            out[y][x] = g[from]?.[x] ?? 0;
+        }
+    return { raster: toRaster(out, p.raster.colors, p.raster.width), at: (q) => ({ x: p.at(q).x, y: p.at(q).y + (p.at(q).y > ys ? 1 : 0) }), seat: { x: p.seat.x, y: p.raster.height + 1 } };
+}
+
+/**
  * Cross-legged, the feet are not under the legs: each is a flat shoe in line with the leg, on the floor, sticking out at the end of it. The shoes
  * that were drawn (square, under the legs) are painted over with the colour of the legs next to them, then a new shoe is put on each end of the
  * lowest row: one at each side from the front or the back, and one in front in profile.
@@ -225,10 +246,11 @@ function sittingInProfile(r: Raster, o: PoseOptions, onFloor: boolean): Posed {
     const facingRight = o.profile !== "left";
     const crossed = onFloor && o.legs === "crossed";
     const short = onFloor && !crossed ? o.legRows - 1 : o.legRows > 3 ? 2 : 1;
-    const folded = foreshortened(r, o, short, onFloor && !crossed);
+    const shortened = foreshortened(r, o, short, onFloor && !crossed);
+    const folded = onFloor && !crossed ? longerLegs(shortened, o, false) : shortened;
     const base = facingRight ? toGrid(folded.raster) : mirrored(toGrid(folded.raster));
     // The rows from the first leg row down step forward: one column for the lower leg, two for the foot, and more on the floor.
-    const steps = onFloor ? [1, 2, 3, 4] : [1, 1, 2];
+    const steps = onFloor && !crossed ? [1, 1, 1] : onFloor ? [1, 2, 3, 4] : [1, 1, 2];
     const legStart = o.legsTop + 1;
     const lowest = base.length - 1;
     const reach = Math.max(...steps.slice(0, Math.min(steps.length, base.length - legStart)), 0);
@@ -296,7 +318,7 @@ export function poseAvatar(standing: Raster, o: PoseOptions): Posed {
     }
     // On the floor.
     if (inProfile) return sittingInProfile(standing, o, true);
-    if (o.legs === "tucked") return foreshortened(standing, o, o.legRows - 1, true);
+    if (o.legs === "tucked") return longerLegs(foreshortened(standing, o, o.legRows - 1, true), o, true);
     const folded = foreshortened(standing, o, o.legRows > 3 ? 2 : 1);
     const wide = broadened(folded, o.hipTop, 2);
     const bare = o.shoes ? unshod(wide.raster, o.shoes) : wide.raster;
