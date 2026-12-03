@@ -148,7 +148,7 @@ function expressionLayers(expression: Expression, orientation: HeadOrientation):
     const right = orientation === "right";
     const frontMasks = { smile: mouthFrontSmileMask, grin: mouthFrontGrinMask, frown: mouthFrontFrownMask, surprised: mouthFrontSurprisedMask } as const;
     const sideMasks = { smile: mouthSideSmileMask, grin: mouthSideMask, frown: mouthSideFrownMask, surprised: mouthSideSurprisedMask } as const;
-    if (front) return [part(frontMasks[expression], faceInk.mouth, expression === "surprised" ? MIDDLE : MIDDLE - 2, 4)];
+    if (front) return [part(frontMasks[expression], faceInk.mouth, expression === "surprised" ? MIDDLE : expression === "smile" ? MIDDLE - 1 : MIDDLE - 2, 4)];
     const mask = sideMasks[expression];
     const x = expression === "surprised" ? MOUTH_SIDE_X + 1 : MOUTH_SIDE_X;
     return [part(mask, faceInk.mouth, right ? x : across(x, mask[0].length), 3)];
