@@ -155,6 +155,11 @@ function unshod(r: Raster, shoes: NonNullable<PoseOptions["shoes"]>): Raster {
             return 0;
         });
     });
+    // The legs are solid: a gap left in a row between its two ends takes what is above it, or what is beside it.
+    for (let y = Math.max(1, last - 3); y < last; y += 1) {
+        const [lo, hi] = columnsOf([out[y]]);
+        for (let x = lo; x <= hi; x += 1) if (!out[y][x]) out[y][x] = out[y - 1][x] || out[y][x - 1] || out[y][x + 1];
+    }
     return toRaster(out, r.colors, r.width);
 }
 
@@ -170,23 +175,16 @@ function crossedFeet(r: Raster, shoes: NonNullable<PoseOptions["shoes"]>, sides:
     let last = grid.length - 1;
     while (last > 0 && grid[last].every((v) => !v)) last -= 1;
     const [lo, hi] = columnsOf([grid[last]]);
-    const reach = 3;
-    const extra = sides === "both" ? reach : 0;
-    const width = grid[0].length + reach + extra;
-    const shifted = grid.map((row) => [...Array(extra).fill(0), ...row, ...Array(width - row.length - extra).fill(0)]);
-    const [out, base, shade] = [index(shoes.outline), index(shoes.base), index(shoes.shadow)];
-    // A shoe is three rows (an outline above and below a row of the shoe) and `reach` columns, with its outer end closed.
-    const shoe = (from: number, towardsRight: boolean) => {
-        for (let i = 0; i < reach; i += 1) {
-            const x = from + (towardsRight ? i : -i);
-            const end = i === reach - 1;
-            shifted[last - 2][x] = out;
-            shifted[last - 1][x] = end ? out : i === 0 ? shade : base;
-            shifted[last][x] = out;
-        }
-    };
-    shoe(hi + extra + 1, true);
-    if (sides === "both") shoe(lo + extra - 1, false);
+    // A foot is one pixel of shoe at the end of a leg, in the last row of the leg above the floor edge. From the front it is just outside the leg
+    // at each end; in profile it is the end of the leg itself, one pixel in from there, so it is nearer the body.
+    const extra = sides === "both" ? 1 : 0;
+    const width = grid[0].length + extra * 2;
+    const shifted = grid.map((row) => [...Array(extra).fill(0), ...row, ...Array(extra).fill(0)]);
+    const base = index(shoes.base);
+    if (sides === "both") {
+        shifted[last - 1][lo + extra - 1] = base;
+        shifted[last - 1][hi + extra + 1] = base;
+    } else shifted[last - 1][hi] = base;
     return { width, height: r.height, colors, px: Uint8Array.from(shifted.flat()) };
 }
 
