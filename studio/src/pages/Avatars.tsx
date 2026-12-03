@@ -135,7 +135,7 @@ const TABS: Tab[] = [
     ] },
     { id: "pose", label: "Pose", crop: "body", sections: [
         { field: "bodyPose", title: "Pose", hint: "Stand, sit on a seat (a stool, a chair, the edge of a bed), sit on the floor, or lie down on the back. The picture is made from the character's own hair, face and clothes, so every look has all four. Turn the character to see each from the side and the back.", options: keys(bodyPoses), crop: "body" },
-        { field: "legs", title: "Legs on the floor", hint: "Sitting on the floor: legs crossed, or out in front.", options: keys(floorLegs), crop: "body" },
+        { field: "legs", title: "Legs on the floor", hint: "Sitting on the floor: legs crossed, or tucked up.", options: keys(floorLegs), crop: "body" },
         { field: "lieSide", title: "Head at", hint: "Lying down: the head to the left or the right.", options: keys(lieSides), crop: "body" }
     ] },
     { id: "shoes", label: "Shoes", crop: "feet", sections: [

@@ -127,7 +127,7 @@ export interface AvatarConfig {
     emote?: Emote;
     /** How the body is held: `stand` (the default), `sit` on a seat, `sitFloor` on the ground or `lie` down on the back. */
     bodyPose?: BodyPose;
-    /** How the legs are when sitting on the floor: `crossed` or out `forward`. Only `sitFloor` has one. */
+    /** How the legs are when sitting on the floor: `crossed` or `tucked`. Only `sitFloor` has one. */
     legs?: FloorLegs;
     /** Which end the head is at when lying down. Only `lie` has one. */
     lieSide?: LieSide;

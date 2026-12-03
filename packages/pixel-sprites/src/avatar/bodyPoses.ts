@@ -3,7 +3,7 @@ import type { Raster } from "../core/compose";
 /**
  * How the body is held. `stand` is the avatar as it is drawn, on its feet. `sit` is on a seat (a stool, a chair, the edge of a bed): the thighs run
  * toward the viewer, so from the front they are short and the lower legs hang below. `sitFloor` is on the ground, with the legs `crossed` or out
- * `forward`. `lie` is on the back, seen from above, with the head to the `left` or the `right`.
+ * `tucked`. `lie` is on the back, seen from above, with the head to the `left` or the `right`.
  *
  * A pose is made from the avatar itself, once its hair, face, skin and clothes are drawn, so every look, outfit and growth stage has all of them.
  */
@@ -11,7 +11,7 @@ export const bodyPoses = { stand: 1, sit: 1, sitFloor: 1, lie: 1 } as const;
 export type BodyPose = keyof typeof bodyPoses;
 
 /** How the legs are when sitting on the floor. */
-export const floorLegs = { crossed: 1, forward: 1 } as const;
+export const floorLegs = { crossed: 1, tucked: 1 } as const;
 export type FloorLegs = keyof typeof floorLegs;
 
 /** Which end of the avatar the head is at when lying down. */
@@ -83,15 +83,17 @@ export interface PoseOptions {
 const identity = (p: Point) => p;
 
 /** Takes `count` rows out of the legs, just below the first one, so the lower leg and the foot stay whole. Points below them move up. */
-function foreshortened(r: Raster, o: PoseOptions, count: number): Posed {
+function foreshortened(r: Raster, o: PoseOptions, count: number, lift = false): Posed {
     const grid = toGrid(r);
     const cut = Math.max(0, Math.min(count, o.legRows - 1));
-    const rows = grid.filter((_, y) => y < o.legsTop + 1 || y >= o.legsTop + 1 + cut);
+    // `lift` also takes out the row above the legs, so the legs and feet end a pixel higher.
+    const up = lift ? 1 : 0;
+    const rows = grid.filter((_, y) => (y < o.legsTop + 1 && !(lift && y === o.legsTop)) || y >= o.legsTop + 1 + cut);
     const raster = toRaster(rows, r.colors, r.width);
     const [lo, hi] = columnsOf(rows);
     return {
         raster,
-        at: (p) => ({ x: p.x, y: p.y >= o.legsTop + 1 + cut ? p.y - cut : p.y }),
+        at: (p) => ({ x: p.x, y: p.y >= o.legsTop + 1 + cut ? p.y - cut - up : p.y }),
         seat: { x: (lo + hi + 1) / 2, y: o.legsTop }
     };
 }
@@ -223,7 +225,7 @@ function sittingInProfile(r: Raster, o: PoseOptions, onFloor: boolean): Posed {
     const facingRight = o.profile !== "left";
     const crossed = onFloor && o.legs === "crossed";
     const short = onFloor && !crossed ? o.legRows - 1 : o.legRows > 3 ? 2 : 1;
-    const folded = foreshortened(r, o, short);
+    const folded = foreshortened(r, o, short, onFloor && !crossed);
     const base = facingRight ? toGrid(folded.raster) : mirrored(toGrid(folded.raster));
     // The rows from the first leg row down step forward: one column for the lower leg, two for the foot, and more on the floor.
     const steps = onFloor ? [1, 2, 3, 4] : [1, 1, 2];
@@ -294,7 +296,7 @@ export function poseAvatar(standing: Raster, o: PoseOptions): Posed {
     }
     // On the floor.
     if (inProfile) return sittingInProfile(standing, o, true);
-    if (o.legs === "forward") return foreshortened(standing, o, o.legRows - 1);
+    if (o.legs === "tucked") return foreshortened(standing, o, o.legRows - 1, true);
     const folded = foreshortened(standing, o, o.legRows > 3 ? 2 : 1);
     const wide = broadened(folded, o.hipTop, 2);
     const bare = o.shoes ? unshod(wide.raster, o.shoes) : wide.raster;

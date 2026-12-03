@@ -9,11 +9,11 @@ const stages = ["child", "teen", "adult"];
 test("standing is the avatar as it was, and a body pose only keeps the choices that mean something", () => {
     assert.equal(resolveAvatarConfig({}).bodyPose, "stand");
     assert.deepEqual(Object.keys(bodyPoses), ["stand", "sit", "sitFloor", "lie"]);
-    assert.deepEqual(Object.keys(floorLegs), ["crossed", "forward"]);
+    assert.deepEqual(Object.keys(floorLegs), ["crossed", "tucked"]);
     assert.deepEqual(Object.keys(lieSides), ["left", "right"]);
     assert.equal(resolveAvatarConfig({ bodyPose: "bogus" }).bodyPose, "stand");
-    assert.equal(resolveAvatarConfig({ bodyPose: "sit", legs: "forward" }).legs, "crossed", "only sitting on the floor has a way to sit the legs");
-    assert.equal(resolveAvatarConfig({ bodyPose: "sitFloor", legs: "forward" }).legs, "forward");
+    assert.equal(resolveAvatarConfig({ bodyPose: "sit", legs: "tucked" }).legs, "crossed", "only sitting on the floor has a way to sit the legs");
+    assert.equal(resolveAvatarConfig({ bodyPose: "sitFloor", legs: "tucked" }).legs, "tucked");
     assert.equal(resolveAvatarConfig({ bodyPose: "sit", lieSide: "left" }).lieSide, "right", "only lying down has a side");
     assert.equal(resolveAvatarConfig({ bodyPose: "lie", lieSide: "left" }).lieSide, "left");
     assert.equal(look(buildAvatar({ bodyPose: "stand" })), look(buildAvatar({})));
@@ -36,7 +36,7 @@ test("every pose builds in every view and at every growth stage, and differs fro
 test("sitting is lower than standing, and lying is wider than it is tall, head to the chosen side", () => {
     const standing = buildAvatar({});
     assert.ok(buildAvatar({ bodyPose: "sit" }).height < standing.height);
-    assert.ok(buildAvatar({ bodyPose: "sitFloor", legs: "forward" }).height < buildAvatar({ bodyPose: "sit" }).height + 1);
+    assert.ok(buildAvatar({ bodyPose: "sitFloor", legs: "tucked" }).height < buildAvatar({ bodyPose: "sit" }).height + 1);
     const lying = buildAvatar({ bodyPose: "lie" });
     assert.ok(lying.width > lying.height);
     assert.notEqual(look(buildAvatar({ bodyPose: "lie", lieSide: "left" })), look(buildAvatar({ bodyPose: "lie", lieSide: "right" })));
