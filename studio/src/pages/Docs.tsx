@@ -62,6 +62,19 @@ buildIcon("cottage", { idle: true });`} />
 // or, without React, and for a random look
 buildAvatar({ growthStage: "child" });
 randomAvatar(7, "teen");`} />
+            <h2>On a map, and shaking hands</h2>
+            <p>
+                <code>placeAvatar</code> gives the picture for a way of facing (<code>"up"</code>, <code>"down"</code>, <code>"left"</code> or <code>"right"</code>) and a frame of the walk, with the offset from the tile the character stands on: the feet at the foot of the tile, and an emote's extra size shifted away so the body does not jump. <code>avatarHandPoint</code> says where the hands are on that tile, for a cup or a kettle (<code>buildHeldObject</code> is an object at avatar scale, trimmed, to hold), and <code>avatarPortrait</code> cuts a head and shoulders for beside words.
+                <code>buildHandshake</code> sets two avatars facing each other with the hands meeting.
+            </p>
+            <CodeBlock code={`import { avatarHandPoint, avatarPortrait, buildHandshake, buildHeldObject, placeAvatar } from "@ragtechdev/pixel-sprites";
+
+const look = { skinTone: "medium", hairColor: "black" };
+const { raster, x, y } = placeAvatar(look, "left", "neutral");   // draw at tile.x + x, tile.y + y
+const hand = avatarHandPoint(look, "left");                       // where a cup goes, on the tile
+const cup = buildHeldObject("cup");
+const portrait = avatarPortrait(look);
+const photo = buildHandshake(look, { ...look, hairColor: "grey" });`} />
         </>
     ),
     worlds: () => (
@@ -122,6 +135,26 @@ buildBuilding({ wall: "stone", damage: "ruin" });
 buildObject("window", undefined, undefined, "half");   // season, colour, then damage
 
 defineMap(townTileset, Array(4).fill("gggg"), [{ id: "tree", x: 1, y: 1, damage: "ruin" }]);`} />
+            <h2>Fires, washing and the inside of a tent</h2>
+            <p>
+                A <code>brick_stove</code> and a <code>lantern</code> take a <code>fire</code> frame, and <code>flameAt(object, seconds)</code> gives the one a placed object is on, each a little out of step with its neighbour, so a camp's fires flicker. A <code>laundry</code> garment is <em>overhead</em>: it hangs on the same tile as a <code>clothesline</code> piece, above a walker's head.
+                An even-width tent has two door cells, so a walker can enter from either side of the door. <code>buildTentWalls</code> draws the inside of a tent, the tarp walls round a room of your size, as a <code>back</code> and a <code>front</code> picture to draw either side of whoever is inside, with a gap in the near wall for the way out.
+            </p>
+            <CodeBlock code={`import { burningObjects, buildTentWalls, defineMap, flameAt, townTileset } from "@ragtechdev/pixel-sprites";
+
+const map = defineMap(townTileset, ["gggg", "gggg"], [
+    { id: "brick_stove", x: 0, y: 0 },
+    { id: "clothesline", x: 2, y: 1, params: { piece: "line" } },
+    { id: "laundry", x: 2, y: 1, params: { garment: "shirt" } }
+]);
+
+// Each frame: draw the flame over the stove, in step with the rest.
+for (const object of burningObjects(map)) {
+    const flame = flameAt(object, seconds);   // { raster, x, y, sortY }
+}
+
+const room = { width: 128, height: 96, wall: 28, side: 9, gapFrom: 48, gapTo: 80 };
+const { back, front } = buildTentWalls({ ...room, color: "blue" });`} />
         </>
     ),
     variants: () => (
@@ -173,6 +206,14 @@ const retro = toVariant(buildTile("grass"), { size: 8, bits: 1 });`} />
                 <li><strong><code>size</code> fits each asset into its own box</strong>, so the shrink factor differs: a 20 pixel icon at <code>size=&#123;8&#125;</code> shrinks by 0.4, a tile by 0.5 and an avatar by about 0.33. Mixed kinds at one <code>size</code> end up with different effective pixel sizes. Use <code>size</code> to pick a tier within one kind, such as all icons at 16x16.</li>
                 <li><strong><code>bits</code> is safe to mix</strong>, because a 1 or 2-bit palette is the same for every kind.</li>
             </ul>
+            <h2>Setting pictures on one another</h2>
+            <p>
+                <code>stampRasters</code> sets pictures on a new one, the later over the earlier, for an icon made of other pictures. <code>buildLeaf</code> is an olive leaf at any angle, clean at the pixel size, in the colours of the <code>olive_leaf</code> icon.
+            </p>
+            <CodeBlock code={`import { buildIcon, buildLeaf, stampRasters, trimRaster } from "@ragtechdev/pixel-sprites";
+
+const leaf = buildLeaf({ width: 16, height: 16, x: 9, y: 7, angle: 160, length: 10, half: 2.6 });
+const tabIcon = stampRasters(16, 16, [{ raster: leaf, x: 0, y: 0 }, { raster: trimRaster(buildIcon("olive")), x: 7, y: 3 }]);`} />
         </>
     ),
     colours: () => (
@@ -369,6 +410,21 @@ input.heldDirection();      // "up", "down", "left", "right" or undefined; the l
 
 attachKeyboard(canvas, game.input, { ...defaultKeymap, KeyJ: "a", KeyK: "b" });`} />
             <p>For a touch screen, call <code>input.press("left")</code> and <code>input.release("left")</code> from your own buttons. The Play page does this for its on-screen pad.</p>
+            <p>
+                For a touch screen, <code>attachCross</code> turns an element into a four-way pad (a thumb can slide from arm to arm without lifting) and <code>attachHoldButton</code> into a button that holds an action while it is pressed. The look is yours: they take an element and an input, and tell you what changed so you can light it.
+            </p>
+            <CodeBlock code={`import { attachCross, attachHoldButton } from "@ragtechdev/pixel-engine/dom";
+
+attachCross(padElement, game.input, { onChange: (direction) => light(direction) });   // direction is undefined when let go
+attachHoldButton(runButton, game.input, "b", (down) => runButton.classList.toggle("down", down));`} />
+            <h2>Filling the window</h2>
+            <p>
+                <code>fitWindow</code> picks a whole-number zoom and a picture size that fills the window at it, so a wider window shows more of the world and not bars, and every pixel stays square.
+            </p>
+            <CodeBlock code={`import { fitWindow } from "@ragtechdev/pixel-engine";
+
+const { scale, view } = fitWindow({ width: innerWidth, height: innerHeight });
+start(game, canvas, { width: view.width, height: view.height, scale });`} />
             <h2>The camera</h2>
             <p>
                 A camera follows a point and stays inside the world. Its origin is always a whole number, so pixels never smear, and a world smaller than the view is centred instead of pinned to a corner.
@@ -491,6 +547,35 @@ import { legPoseOf } from "@ragtechdev/pixel-engine";
 
 // Each render. Cache by orientation and pose: there are only a few of each.
 const frame = buildAvatar({ headOrientation: "front", legPose: legPoseOf(hero) });`} />
+            <h2>Strolling, running and walking to a point</h2>
+            <p>
+                <code>createWanderer</code> is someone who strolls between cells of an area and rests between walks; give a faster speed and shorter rests and they run. The engine has no randomness of its own, so you give it a function (a seeded one makes a camp wander the same way each time) and a test for where they can stand. <code>stepToward</code> takes one step toward a point, across first and then up or down, for a scripted walk.
+            </p>
+            <CodeBlock code={`import { createWanderer, stepToward } from "@ragtechdev/pixel-engine";
+
+const child = createWanderer({ area: { x: 1, y: 9, width: 4, height: 6 }, cell: 16, speed: 44, random: Math.random, rest: [0.3, 1.2] });
+// Each update: the wanderer says where they are now, given where they were and whether they can stand at the next place.
+let at = { x: 16, y: 144 };
+at = child.update(dt, at, (next) => open(next));
+const frame = legPoseOf({ ...at, facing: child.facing, moving: child.moving });
+
+const step = stepToward(at, { x: 96, y: 64 }, 34 * dt);   // { x, y, facing, arrived }`} />
+            <h2>Handing something over, and moving between places</h2>
+            <p>
+                <code>createToss</code> carries an item from one point to another in a small arc, landing on someone who moves when the target is a function. <code>createTransition</code> is a soft cut: it fades out, runs your move while the screen is covered, then fades in. Both draw nothing; you draw the item at <code>flight</code> and a colour over the picture at <code>alpha</code>.
+            </p>
+            <CodeBlock code={`import { createToss, createTransition } from "@ragtechdev/pixel-engine";
+
+const toss = createToss({ duration: 0.9, arc: 10 });
+toss.start("kettle", { x: huda.x, y: huda.y }, () => ({ x: hero.x, y: hero.y }));
+toss.update(dt);
+if (toss.flight) draw(toss.flight.item, toss.flight.x, toss.flight.y);
+
+const fade = createTransition({ out: 0.22, in: 0.22 });
+fade.start(() => enterTent());           // runs once the screen is covered
+fade.update(dt);
+ctx.fillStyle = \`rgba(43, 29, 18, \${fade.alpha})\`;   // paint it over the picture
+if (fade.leaving) hero.stop();         // the player waits while the screen fades out`} />
             <h2>Talking, and telling the time</h2>
             <p>
                 <code>createDialogue</code> holds a conversation: lines that appear letter by letter, and choices. It draws nothing. You draw the box from <code>line</code>, <code>shown</code> and <code>choice</code>, and the value of each choice is whatever you want to hear back. <code>createClock</code> keeps a day number and an hour, and <code>update</code> says how many days ended, so you do the day's work (things grow, the weather changes) when it is not 0.
