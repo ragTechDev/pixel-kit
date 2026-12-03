@@ -10,6 +10,11 @@ To draft the next entry from the commit history, run `pnpm changelog create-pixe
 
 <!-- next-release -->
 
+## [0.1.8] - 2026-12-03
+
+### Changed
+- **The starter depends on `@ragtechdev/pixel-sprites` `^0.20.0`.** It adds child and teen growth stages for avatars (`growthStage`), softer borders between kinds of ground (`{ edges }` on `buildMap`) and `olive` and `olive_leaf` icons. A game made from the starter gets them with no other change; avatars it already draws are unchanged.
+
 ## [0.1.7] - 2026-12-02
 
 ### Changed
