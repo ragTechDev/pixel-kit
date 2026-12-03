@@ -10,6 +10,15 @@ To draft the next entry from the commit history, run `pnpm changelog pixel-sprit
 
 <!-- next-release -->
 
+## [0.22.0] - 2026-12-03
+
+### Added
+- **Emote icons.** Twelve small marks in a new `emotes` icon category: `sweatdrop`, `tear`, `anger`, `eye_flame`, `dizzy`, `sparkle`, `zzz`, `question`, `exclamation`, `idea`, `gloom` and `love`, a few pixels each. They are in the studio's Icons library.
+- **Avatar `emote`** (`emotes`: `none`, `sweatdrop`, `tears`, `anger`, `fire_eyes`, `dizzy`, `sparkle_eyes`, `sleepy`, `question`, `exclamation`, `idea`, `gloom`, `love`) draws those icons on the head, by the eyes, at the temple or above the head, in every view (mirrored for left, and the marks on the face left out from behind). The picture is one size whichever emote it shows. `emote` is also a field of `AvatarFrame`. New gestures: `cry`, `angry`, `dizzy` and `panic`. The studio's Face tab has an Emote section and play buttons for the new gestures.
+
+### Changed
+- The front smile is a small v and the front frown a small upside-down v, a pixel higher. Tears are one straight stream directly below each eye.
+
 ## [0.21.0] - 2026-12-03
 
 ### Added
