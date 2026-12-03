@@ -28,6 +28,8 @@ export const iconRamps = {
     water: { outline: "#1F4E7A", base: "#4A9AD8", shadow: "#3478B0", highlight: "#8CC8F0" },
     soil: { outline: "#3E2A1C", base: "#7A5434", shadow: "#5A3C24", highlight: "#9A7048" },
     steel: { outline: "#3C4046", base: "#C3C8CE", shadow: "#8E949C", highlight: "#E8EBEE" },
+    olive: { outline: "#2E3A1C", base: "#6B7A2E", shadow: "#4F5C22", highlight: "#97A64F" },
+    olive_leaf: { outline: "#3B4A32", base: "#8FA582", shadow: "#6F8765", highlight: "#B9CBAE" },
     cream_idle: { outline: "#8A8478", base: "#EFEBDD", shadow: "#DCD6C4", highlight: "#FAF8F1" }
 } as const satisfies Record<string, Ramp>;
 
@@ -44,6 +46,8 @@ export const iconInk = {
     river: "#6FA3C7",
     path: "#B8996D",
     shine: "#FFFFFF",
+    olive_shine: "#C5D186",
+    olive_vein: "#D6E2CC",
     ray: "#E8A93A",
     bolt: "#F2CC3A"
 } as const;

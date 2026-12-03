@@ -8,7 +8,7 @@ test("the icon set has the like, comment and message icons", () => {
     assert.deepEqual(
         [...iconIds].sort(),
         [
-            "almanac", "basket", "battery", "bird_letter", "bird_perch", "bookmark", "brick", "cog", "comment", "copy", "cottage", "cottage_row", "dice", "envelope", "heart", "heart_empty", "jar", "mailbox", "money", "note_ribbon", "notice_board", "part_slot", "pinned_note", "quest_marker", "quill", "rain", "reset", "rubble", "sapling", "save", "sun", "water_drop", "willage_map", "winged_letter"
+            "almanac", "basket", "battery", "bird_letter", "bird_perch", "bookmark", "brick", "cog", "comment", "copy", "cottage", "cottage_row", "dice", "envelope", "heart", "heart_empty", "jar", "mailbox", "money", "note_ribbon", "notice_board", "olive", "olive_leaf", "part_slot", "pinned_note", "quest_marker", "quill", "rain", "reset", "rubble", "sapling", "save", "sun", "water_drop", "willage_map", "winged_letter"
         ]
     );
 });

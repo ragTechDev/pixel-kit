@@ -29,6 +29,8 @@ export const iconKeywords: Record<IconId, string> = {
     rubble: "debris ruins broken stone clear clean demolish wreckage heap pile damage",
     brick: "building construction wall material rebuild red block",
     water_drop: "water drink rain liquid drop wet clean",
+    olive: "fruit olive tree food mediterranean branch peace oil",
+    olive_leaf: "leaf olive branch tree plant peace nature",
     sapling: "plant tree seedling grow garden orchard young sprout",
     sun: "sunny day weather light solar daytime hot summer",
     rain: "weather cloud rainy wet drops storm day",
