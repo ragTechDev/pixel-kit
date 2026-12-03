@@ -10,6 +10,19 @@ To draft the next entry from the commit history, run `pnpm changelog pixel-sprit
 
 <!-- next-release -->
 
+## [0.21.0] - 2026-12-03
+
+### Added
+- **Avatar expressions and blush.** `expression` (`expressions`: `neutral`, `smile`, `grin`, `frown`, `surprised`), `blush` (`blushes`: `none`, `flushed`) and the eye poses `happy` and `wink`.
+- **Avatar arm gestures.** `armPose` gains `raised`, `cheer`, `out`, `reach`, `carry`, `drink`, `wave`, `point` and `work` (`gesturePoses`), in the front, side and back views, with sleeves cut from the top's own. `armSide` (`armSides`) picks the arm for `wave`, `drink` and `point`; the other arm rests.
+- **`avatarHands(config)`** gives the middle of each hand in the avatar's picture, to draw a cup, newspaper or brick in it, and **`gestures`** has named loops (`wave`, `cheer`, `drink`, `receive`, `laugh`). The studio's Avatars page has Face and Arms tabs and buttons to play each gesture.
+- **Objects with parameters.** One item per kind, with choices that change its form (`PlacedObject.params`, `objectInfoOf`, `defaultParams`): rug, mattress, stool, table, shelf, crate, cup, bowl, plate, tray, jar, can, packet, laundry, trees and more. Furniture and food are separate items to combine: a bare workbench, crate, shelf and market table, with tools, jars, dishes and food as their own items. New camp and tent items (stove, pot, teapot, water bottle, gas cylinder, clothes line, many trees, cacti and shrubs) and `newspaper` icon.
+- The studio's Objects library has categories, parameter controls and example scenes showing combinations.
+
+### Changed
+- **Breaking:** object ids that were variants are now one item with parameters (for example `bookshelf` is `shelf`, `laptop_off` is `laptop` with a state, and the `plate_*` ids are `plate` with a dish). Object source files moved into category folders.
+
+
 ## [0.20.0] - 2026-12-03
 
 ### Added
