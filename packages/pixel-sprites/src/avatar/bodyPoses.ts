@@ -119,7 +119,7 @@ function broadened(p: Posed, from: number, by: number): Posed {
  * Makes the lowest row a flat edge as wide as the legs above it, so the legs, not the feet, are what touches the floor: a cross-legged avatar has its feet
  * tucked in. The row is in the outline colour, which is the colour of the old lowest row.
  */
-function flatBottom(grid: Grid, colors: readonly string[], outlineColor?: string): Grid {
+function flatBottom(grid: Grid, colors: readonly string[], outlineColor?: string, inset = 1): Grid {
     let last = grid.length - 1;
     while (last > 0 && grid[last].every((v) => !v)) last -= 1;
     if (last < 1) return grid;
@@ -130,8 +130,8 @@ function flatBottom(grid: Grid, colors: readonly string[], outlineColor?: string
     if (!outline) return grid;
     // The legs are a pixel narrower than the widest thing near them (the hands), at each side.
     const [wide0, wide1] = columnsOf(grid.slice(Math.max(0, last - 2), last));
-    const lo = wide0 + 1;
-    const hi = wide1 - 1;
+    const lo = wide0 + inset;
+    const hi = wide1 - inset;
     const out = grid.slice(0, last + 1).map((row) => [...row]);
     out[last] = out[last].map((_, x) => (x >= lo && x <= hi ? outline : 0));
     // Anything of the legs beyond that is cut, and no gap is left inside them: a pixel with nothing takes what is above it, or beside it.
@@ -277,7 +277,7 @@ export function poseAvatar(standing: Raster, o: PoseOptions): Posed {
     const folded = foreshortened(standing, o, o.legRows > 3 ? 2 : 1);
     const wide = broadened(folded, o.hipTop, 2);
     const bare = o.shoes ? unshod(wide.raster, o.shoes) : wide.raster;
-    const flat = toRaster(flatBottom(toGrid(bare), bare.colors, o.legOutline), bare.colors, bare.width);
+    const flat = toRaster(flatBottom(toGrid(bare), bare.colors, o.legOutline, 2), bare.colors, bare.width);
     const raster = o.shoes ? crossedFeet(flat, o.shoes, "both") : flat;
     const grown = (raster.width - flat.width) / 2;
     return { raster, at: (q) => ({ x: wide.at(q).x + grown, y: wide.at(q).y }), seat: { x: wide.seat.x + grown, y: raster.height } };
