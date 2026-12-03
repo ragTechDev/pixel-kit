@@ -10,6 +10,13 @@ To draft the next entry from the commit history, run `pnpm changelog pixel-sprit
 
 <!-- next-release -->
 
+## [0.20.0] - 2026-12-03
+
+### Added
+- **`olive` and `olive_leaf` icons.** A dark green olive on its stem and a long silvery olive leaf, drawn to sit together as an olive branch, with new `olive` and `olive_leaf` icon ramps. They are in the studio's Icons library.
+- **Softer borders between kinds of ground.** `buildMap` and `mapDrawables` take a last argument `{ edges }` (`tileEdges`: `hard`, the default and today's picture, `dither`, `round` and `soft`). `dither` mixes the two colours in a checkerboard two pixels deep either side of a border, `round` cuts the outer corner of a patch of ground and `soft` does both. Only plain ground changes (not walls, roofs, water, shores, objects, buildings or tents), only pixels in the tile's base colour, and the result is the same every time. `<World edges="dither" />` takes it too. Exports `tileEdges`, `resolveTileEdges`, `TileEdges` and `MapDrawOptions`. The studio's Worlds page has a Borders control.
+- **Growth stages for avatars.** `AvatarConfig.growthStage` (`growthStages`: `child`, `teen`, `adult`, the default) sets the proportions: a teen has an adult's head on a shorter torso, arms and legs, and a child has a smaller head too, two rows shorter and two columns narrower, on a narrower body (a 7-wide torso and 2-wide arms from the front), with its eyes a pixel lower and, from the front and the back, cheeks that round out instead of an adult's jaw that curves in (a teen is 22 rows tall, a child 19, an adult 24). Clothes, hair, poses, views and walks all work at every stage, since a stage is the adult art with rows and columns left out (the child's front and back head is one mask of its own). A `child` is dressed modestly: `resolveAvatarConfig` replaces a `crop` top, the `plunge`, `sweetheart`, `halter`, `offShoulder`, `oneShoulder`, `straps` and `strapless` collars, and the one-row `short` bottom length with plainer ones. `randomAvatar(seed, growthStage)` takes the stage. Exports `growthStages` and `GrowthStage`. Adult avatars are unchanged, pixel for pixel. The studio's Avatars customizer has an Age control.
+
 ## [0.19.0] - 2026-12-02
 
 ### Added
