@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { createGame, createInput } from "../dist/index.js";
-import { attachKeyboard, defaultKeymap, start } from "../dist/dom.js";
+import { attachCross, attachHoldButton, attachKeyboard, crossDirection, defaultKeymap, start } from "../dist/dom.js";
 
 const key = (type, code, extra = {}) => Object.assign(new Event(type, { cancelable: true }), { code }, extra);
 
@@ -131,4 +131,50 @@ test("start refuses a size or scale that would blur or fail", () => {
     }
     assert.throws(() => start(game, { ...canvas, getContext: () => null }, { width: 16, height: 16, ...frames }), /2D canvas/);
     assert.equal(frames.queue.size, 0, "nothing was scheduled by a refused start");
+});
+
+const pad = () => Object.assign(new EventTarget(), { getBoundingClientRect: () => ({ left: 0, top: 0, width: 100, height: 100 }), setPointerCapture() {} });
+const pointer = (type, clientX, clientY) => Object.assign(new Event(type, { cancelable: true }), { clientX, clientY, pointerId: 1 });
+
+test("crossDirection reads the arm of a pad and nothing inside the dead zone", () => {
+    assert.equal(crossDirection(0, 0, 100), undefined);
+    assert.equal(crossDirection(30, 5, 100), "right");
+    assert.equal(crossDirection(-30, 5, 100), "left");
+    assert.equal(crossDirection(5, -30, 100), "up");
+    assert.equal(crossDirection(5, 30, 100), "down");
+});
+
+test("a cross holds the arm under the thumb, slides between arms and lets go", () => {
+    const element = pad();
+    const input = createInput();
+    const seen = [];
+    const detach = attachCross(element, input, { onChange: (d) => seen.push(d) });
+    element.dispatchEvent(pointer("pointerdown", 90, 50));
+    assert.ok(input.isDown("right"));
+    input.endFrame(); // an update has run: a press shorter than that would still count
+    element.dispatchEvent(pointer("pointermove", 50, 10));
+    assert.ok(!input.isDown("right") && input.isDown("up"));
+    input.endFrame();
+    element.dispatchEvent(pointer("pointerup", 50, 10));
+    assert.ok(!input.isDown("up"));
+    assert.deepEqual(seen, ["right", "up", undefined]);
+    element.dispatchEvent(pointer("pointermove", 90, 50)); // not touching: ignored
+    assert.ok(!input.isDown("right"));
+    element.dispatchEvent(pointer("pointerdown", 10, 50));
+    input.endFrame();
+    detach();
+    assert.ok(!input.isDown("left"));
+});
+
+test("a hold button presses its action while it is down", () => {
+    const element = pad();
+    const input = createInput();
+    const seen = [];
+    attachHoldButton(element, input, "b", (down) => seen.push(down));
+    element.dispatchEvent(pointer("pointerdown", 0, 0));
+    assert.ok(input.isDown("b"));
+    input.endFrame();
+    element.dispatchEvent(pointer("pointercancel", 0, 0));
+    assert.ok(!input.isDown("b"));
+    assert.deepEqual(seen, [true, false]);
 });

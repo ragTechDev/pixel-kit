@@ -1,4 +1,4 @@
-import { isAction, type Action, type Game, type Input } from "../index";
+import { isAction, type Action, type Direction, type Game, type Input } from "../index";
 
 /** Maps `KeyboardEvent.code` values to actions. Arrows or WASD to move, Space or Z for A, X or Escape for B, Enter for start. */
 export const defaultKeymap: Readonly<Record<string, Action>> = {
@@ -60,6 +60,97 @@ export function attachKeyboard(target: KeyTarget, input: Input, keymap: Readonly
         target.removeEventListener("keydown", down);
         target.removeEventListener("keyup", up);
         target.removeEventListener("blur", blur);
+    };
+}
+
+/** What the pad code needs of an element: pointer events and, to read where a touch is, its box. */
+export interface PadElement extends KeyTarget {
+    getBoundingClientRect(): { left: number; top: number; width: number; height: number };
+    setPointerCapture?(pointerId: number): void;
+}
+
+/** Which arm of a four-way pad a touch at (`x`, `y`) from its middle is on, or undefined inside the dead zone (a fraction of `size`, default 0.12). */
+export function crossDirection(x: number, y: number, size: number, deadZone = 0.12): Direction | undefined {
+    if (Math.hypot(x, y) < size * deadZone) return undefined;
+    return Math.abs(x) > Math.abs(y) ? (x < 0 ? "left" : "right") : y < 0 ? "up" : "down";
+}
+
+export interface CrossOptions {
+    /** Fraction of the pad's width from its middle where a touch is on no arm. Default 0.12. */
+    readonly deadZone?: number;
+    /** Called when the arm held changes (undefined: none), so the page can light it. */
+    readonly onChange?: (direction: Direction | undefined) => void;
+}
+
+type PointerLike = { clientX: number; clientY: number; pointerId: number; preventDefault(): void };
+
+/**
+ * Makes an element a four-way pad: a touch holds the arm it is on, and a thumb can slide from arm to arm without lifting. The element's look is
+ * yours. Returns a function that detaches it and releases the arm.
+ */
+export function attachCross(element: PadElement, input: Input, { deadZone, onChange }: CrossOptions = {}): () => void {
+    let held: Direction | undefined;
+    let touching = false;
+    const set = (next: Direction | undefined) => {
+        if (held === next) return;
+        if (held) input.release(held);
+        if (next) input.press(next);
+        held = next;
+        onChange?.(next);
+    };
+    const read = (event: PointerLike) => {
+        const rect = element.getBoundingClientRect();
+        return crossDirection(event.clientX - (rect.left + rect.width / 2), event.clientY - (rect.top + rect.height / 2), rect.width, deadZone);
+    };
+    const down = (event: Event) => {
+        const pointer = event as unknown as PointerLike;
+        pointer.preventDefault();
+        element.setPointerCapture?.(pointer.pointerId);
+        touching = true;
+        set(read(pointer));
+    };
+    const move = (event: Event) => {
+        if (touching) set(read(event as unknown as PointerLike));
+    };
+    const end = () => {
+        touching = false;
+        set(undefined);
+    };
+    const quiet = (event: Event) => event.preventDefault();
+    const events: [string, (event: Event) => void][] = [["pointerdown", down], ["pointermove", move], ["pointerup", end], ["pointercancel", end], ["lostpointercapture", end], ["contextmenu", quiet]];
+    for (const [type, handler] of events) element.addEventListener(type, handler);
+    return () => {
+        for (const [type, handler] of events) element.removeEventListener(type, handler);
+        end();
+    };
+}
+
+/**
+ * Makes an element a button that holds `action` while it is pressed. `onChange` is called with true and false as it goes down and up, so the page
+ * can show it. Returns a function that detaches it and lets go.
+ */
+export function attachHoldButton(element: PadElement, input: Input, action: Action, onChange?: (down: boolean) => void): () => void {
+    let down = false;
+    const set = (next: boolean) => {
+        if (down === next) return;
+        down = next;
+        if (next) input.press(action);
+        else input.release(action);
+        onChange?.(next);
+    };
+    const press = (event: Event) => {
+        const pointer = event as unknown as PointerLike;
+        pointer.preventDefault();
+        element.setPointerCapture?.(pointer.pointerId);
+        set(true);
+    };
+    const release = () => set(false);
+    const quiet = (event: Event) => event.preventDefault();
+    const events: [string, (event: Event) => void][] = [["pointerdown", press], ["pointerup", release], ["pointercancel", release], ["lostpointercapture", release], ["contextmenu", quiet]];
+    for (const [type, handler] of events) element.addEventListener(type, handler);
+    return () => {
+        for (const [type, handler] of events) element.removeEventListener(type, handler);
+        release();
     };
 }
 

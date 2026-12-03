@@ -7,12 +7,13 @@ import * as react from "../dist/react.js";
 // The published surface. Adding or removing an export should be a deliberate change to this list.
 test("the core entry exports exactly the documented API", () => {
     assert.deepEqual(Object.keys(core).sort(), [
-        "actions", "cameraOrigin", "createCamera", "createCarry", "createClock", "createDialogue", "createGame", "createInput", "createLoop",
-        "createMover", "createPopups", "createScenes", "createWalker", "directions", "isAction", "isOpen", "isWalkable", "legPoseOf", "neighbor", "overlaps"
+        "TARGET_HEIGHT", "actions", "cameraOrigin", "createCamera", "createCarry", "createClock", "createDialogue", "createGame", "createInput", "createLoop",
+        "createMover", "createPopups", "createScenes", "createToss", "createTransition", "createWalker", "createWanderer", "directions", "fitWindow", "isAction", "isOpen",
+        "isWalkable", "legPoseOf", "neighbor", "overlaps", "stepToward"
     ]);
 });
 
 test("the dom and react entries export exactly the documented API", () => {
-    assert.deepEqual(Object.keys(dom).sort(), ["attachKeyboard", "defaultKeymap", "start"]);
+    assert.deepEqual(Object.keys(dom).sort(), ["attachCross", "attachHoldButton", "attachKeyboard", "crossDirection", "defaultKeymap", "start"]);
     assert.deepEqual(Object.keys(react).sort(), ["GameView", "useGame"]);
 });

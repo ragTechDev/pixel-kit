@@ -11,3 +11,8 @@ export { createDialogue, type AdvanceResult, type Choice, type Dialogue, type Di
 export { createClock, type Clock, type ClockOptions } from "./clock";
 export { createScenes, type Scene, type SceneStack } from "./scenes";
 export { createGame, type Game, type GameOptions } from "./game";
+export { stepToward, type Point, type Step } from "./steer";
+export { createWanderer, type Wanderer, type WandererOptions } from "./wander";
+export { createTransition, type Transition, type TransitionOptions } from "./transition";
+export { createToss, type Flight, type Toss, type TossOptions } from "./toss";
+export { fitWindow, TARGET_HEIGHT } from "./fit";

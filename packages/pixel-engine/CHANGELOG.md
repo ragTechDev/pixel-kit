@@ -10,6 +10,16 @@ To draft the next entry from the commit history, run `pnpm changelog pixel-engin
 
 <!-- next-release -->
 
+## [Unreleased]
+
+### Added
+- **`stepToward`** takes one step toward a point, across first and then up or down, and says whether it has arrived. It checks nothing in the world.
+- **`createWanderer`** is someone who strolls or runs between cells of an area and rests between walks. It takes a random function and a test for where they can stand, and says where they are, whether they move and which way they face.
+- **`createTransition`** is a soft cut between two places: it fades out, runs the move while the screen is covered, then fades in, and says how covered the screen is.
+- **`createToss`** hands an item from one point to another in a small arc, landing on someone who moves if the target is a function.
+- **`attachCross`, `attachHoldButton` and `crossDirection`** (in `/dom`) turn any element into a four-way touch pad or a hold button that drive an input, for phones with no keyboard. The look is the game's.
+- **`fitWindow`** and `TARGET_HEIGHT` give a whole-number zoom and the view that fills a window at it.
+
 ## [0.4.0] - 2026-12-02
 
 ### Added

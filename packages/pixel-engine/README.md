@@ -92,12 +92,17 @@ function Town() {
 | core | `createMover`, `isOpen`, `overlaps` | Free movement: a pixel at a time, stopping flush against walls (a building's drawn outline, not the edge of its tiles), with the roof rows open so it can walk behind. `isOpen` checks a box against the map's `solidBoxes`. |
 | core | `legPoseOf` | The legs of a walking character for this frame, as an avatar's `legPose`, worked out from how far it has travelled so the feet match the ground (and run backwards walking left or up). Works with a walker or a mover; `"neutral"` when standing still. |
 | core | `createCarry` | An avatar picking an object up and holding on to it. It counts the time (bend, lift overhead, show, then carry) and says where the object and the avatar go on each frame, so it carries any picture. It draws nothing. |
+| core | `stepToward` | One step toward a point, across first and then up or down, and whether it has arrived. It checks nothing in the world, so the game decides if the step is allowed. Use it to walk a list of points. |
+| core | `createWanderer` | Someone who strolls or runs between cells of an area, resting between walks. It takes a random function (the engine has none) and a test for where they can stand, and it gives where they are, whether they are moving and which way they face. |
+| core | `createTransition` | A soft cut between two places: fade out, run the move while the screen is covered, fade in. It says how covered the screen is; the game paints it. |
+| core | `createToss` | An item handed from one point to another in a little arc, landing on a person who moves if `to` is a function. It draws nothing and takes any item. |
+| core | `fitWindow` | A whole-number zoom and the view size that fills a window at it, so a wide window shows more of the world, not bars. |
 | core | `createPopups` | A picture that appears on top of something else for a moment, such as a heart over a character. It keeps the time and says where each popup is on every frame (centred above a rectangle, or above a function that follows something that moves), floating up and fading out. It draws nothing and takes any item: an icon, an object or an avatar. |
 | core | `createDialogue` | A conversation: lines that appear letter by letter, with choices. It holds the state (the line, the text shown so far, the highlighted choice, the values picked) and draws nothing; you draw the box and decide what the words and picks mean. |
 | core | `createClock` | A day number and an hour that advance with the game's time. `update` returns how many days ended, so daily work (growth, weather, a new quest step) happens when it is not 0. |
 | core | `createScenes` | A stack of scenes. Only the top one updates and renders. |
 | core | `createGame` | The loop, the input and a scene stack together. |
-| `/dom` | `attachKeyboard`, `defaultKeymap`, `start` | Keys to actions (by position, so any keyboard layout works), and a `requestAnimationFrame` runner. |
+| `/dom` | `attachKeyboard`, `defaultKeymap`, `attachCross`, `attachHoldButton`, `crossDirection`, `start` | Keys to actions (by position, so any keyboard layout works), touch controls (`attachCross` makes an element a four-way pad a thumb can slide across, `attachHoldButton` a button that holds an action; their look is yours), and a `requestAnimationFrame` runner. |
 | `/react` | `GameView`, `useGame` | The component and a hook. |
 
 A few details that are easy to miss:
