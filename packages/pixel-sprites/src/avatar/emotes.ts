@@ -27,7 +27,7 @@ const MIDDLE = 6;
 
 const PLACEMENTS: Record<Exclude<Emote, "none">, Placement> = {
     sweatdrop: { icon: "sweatdrop", width: 3, front: [[10, -3]], back: true },
-    tears: { icon: "tear", width: 2, front: [[3, 3], [9, 3]], side: [[9, 3]] },
+    tears: { icon: "tear", width: 1, front: [[4, 3], [8, 3]], side: [[8, 3]] },
     anger: { icon: "anger", width: 5, front: [[10, -6]], back: true },
     fire_eyes: { icon: "eye_flame", width: 3, front: [[3, 0], [7, 0]], side: [[8, 0]] },
     dizzy: { icon: "dizzy", width: 11, front: [[1, -9]], back: true },

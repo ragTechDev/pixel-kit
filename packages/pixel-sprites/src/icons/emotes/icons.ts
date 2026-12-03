@@ -2,7 +2,7 @@ import type { IconParts } from "../parts";
 import { iconInk, iconRamps } from "../ramps";
 import {
     angerMask, dizzyMask, exclamationMask, flameCore, flameMask, gloomMask, ideaBase, ideaBulb, loveMask, questionMask, sparkleMask, sweatdropMask, sweatdropShine,
-    tearMask, zzzBig, zzzSmall
+    tearMask, tearShine, zzzBig, zzzSmall
 } from "./emotes.mask";
 
 /**
@@ -11,7 +11,7 @@ import {
  */
 export const emotesIcons = {
     sweatdrop: [{ flat: sweatdropMask, color: iconInk.drop, x: 0, y: 0 }, { flat: sweatdropShine, color: iconInk.drop_shine, x: 1, y: 0 }],
-    tear: [{ flat: tearMask, color: iconInk.drop, x: 0, y: 0 }],
+    tear: [{ flat: tearMask, color: iconInk.drop, x: 0, y: 0 }, { flat: tearShine, color: iconInk.drop_shine, x: 0, y: 0 }],
     anger: [{ flat: angerMask, color: iconInk.anger, x: 0, y: 0 }],
     eye_flame: [{ flat: flameMask, color: iconInk.flame, x: 0, y: 0 }, { flat: flameCore, color: iconInk.flame_core, x: 1, y: 0 }],
     dizzy: [{ flat: dizzyMask, color: iconInk.star, x: 0, y: 0 }],

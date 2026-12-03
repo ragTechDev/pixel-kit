@@ -3,8 +3,9 @@ import type { PixelMask } from "../../core/maskUtils";
 /** A bead of sweat. */
 export const sweatdropMask: PixelMask = ["010", "010", "111", "111", "010"];
 export const sweatdropShine: PixelMask = ["0", "0", "0", "1", "0"];
-/** A single tear. */
-export const tearMask: PixelMask = ["01", "11", "11"];
+/** A tear: one straight stream, a pixel wide. */
+export const tearMask: PixelMask = ["1", "1", "1", "1"];
+export const tearShine: PixelMask = ["1", "0", "0", "0"];
 /** The cross-shaped vein of anger. */
 export const angerMask: PixelMask = ["11011", "11011", "00000", "11011", "11011"];
 /** A flame, to burn in an eye. */
