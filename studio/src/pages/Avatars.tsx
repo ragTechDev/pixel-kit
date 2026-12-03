@@ -25,6 +25,7 @@ import {
     hairPalettes,
     pieceColorFields,
     randomAvatar,
+    growthStages,
     resolveAvatarConfig,
     shoeStyles,
     skinPalettes,
@@ -82,6 +83,7 @@ const keys = (table: object) => Object.keys(table);
 
 const TABS: Tab[] = [
     { id: "skin", label: "Skin", crop: "head", sections: [
+        { field: "growthStage", title: "Age", hint: "Child, teen or adult: a teen is a little shorter than an adult, and a child has a smaller head and a smaller, narrower body. A child is dressed modestly, so a cropped top, bare-shouldered necklines and the shortest bottoms become plainer ones.", options: keys(growthStages), crop: "body" },
         { field: "skinTone", title: "Skin tone", options: keys(skinPalettes), crop: "head", colors: skinPalettes }
     ] },
     { id: "eyes", label: "Eyes", crop: "head", sections: [
@@ -215,7 +217,7 @@ function prepare(look: ResolvedAvatarConfig, custom: Custom): { render: Resolved
 }
 
 /** A random look, keeping the way the avatar faces. */
-const shuffled = (current: AvatarConfig): AvatarConfig => ({ ...randomAvatar(), headOrientation: current.headOrientation ?? "front" });
+const shuffled = (current: AvatarConfig): AvatarConfig => ({ ...randomAvatar(undefined, current.growthStage), headOrientation: current.headOrientation ?? "front" });
 
 const CROP_ROWS = { head: 14, feet: 9 } as const;
 
@@ -247,7 +249,8 @@ const everything = (r: Raster) => r.colors.slice(1);
  */
 function elementArt(look: ResolvedAvatarConfig, element: Element): Raster | null {
     // Always from the front, so a part is never hidden by the way the character is facing.
-    const front: ResolvedAvatarConfig = { ...look, headOrientation: "front" };
+    // The close-ups crop fixed rows, so they are drawn at the adult's height, whatever the stage.
+    const front: ResolvedAvatarConfig = { ...look, headOrientation: "front", growthStage: "adult" };
     return iconCache.get(`${avatarKey(front)}|${element}`, () => {
         switch (element) {
             case "skin": {
@@ -346,7 +349,7 @@ function OptionGrid({ section, look, current, choose }: {
     // Pants at the shortest length are short pants, so their card shows them at ankle length.
     const shown = section.field === "skirtShape" && look.bottomLength === "short" ? { bottomLength: "calf" as const } : {};
     const arts = options.map((id) =>
-        element && id !== "none"
+        section.field === "growthStage" ? buildAvatar({ ...look, headOrientation: "front", growthStage: id as ResolvedAvatarConfig["growthStage"] }) : element && id !== "none"
             ? elementArt(resolveAvatarConfig({ ...look, ...shown, ...(section.field === "bottomStyle" && id === "pants" && look.bottomLength === "short" ? { bottomLength: "ankle" as const } : {}), [section.field]: id }), element)
             : null
     );
@@ -377,7 +380,8 @@ export function AvatarsPage({ route }: { route: Route }) {
     const [copied, setCopied] = useState(false);
     const [custom, setCustom] = useState<Custom>(loadCustom);
     const [userMap, setUserMap] = useState<ColorMap>({});
-    const phone = useMediaQuery("(max-width: 720px)");
+    // The same width as the stylesheet's, where the scene shrinks to 190px, so the avatar is sized for the scene it is in.
+    const compactScene = useMediaQuery("(max-width: 900px)");
     // The walk is only for looking: it is not saved with the look or put in the copied code.
     const [walking, setWalking] = useState(false);
     const [frame, setFrame] = useState(0);
@@ -435,9 +439,10 @@ export function AvatarsPage({ route }: { route: Route }) {
     const shown = toVariant(recolor(parted, userMap), variant);
     const hasCustom = Object.keys(custom).length > 0 || Object.keys(userMap).length > 0;
     // Sized from the same avatar without hair, so the scale stays the same however much hair sticks out; a tall
-    // style just rises higher in the scene instead of shrinking everything.
-    const bare = toVariant(buildAvatar({ ...look, hairLength: "bald" }), variant);
-    const px = Math.max(1, Math.floor((phone ? 130 : 230) / Math.max(bare.width, bare.height)));
+    // style just rises higher in the scene instead of shrinking everything. It is the adult's size, whatever the stage, so a
+    // child or teen stands smaller beside the adult instead of being zoomed up to fill the scene.
+    const bare = toVariant(buildAvatar({ ...look, hairLength: "bald", growthStage: "adult" }), variant);
+    const px = Math.max(1, Math.floor((compactScene ? 130 : 230) / Math.max(bare.width, bare.height)));
     const facing = FACING.indexOf(look.headOrientation as (typeof FACING)[number]);
 
     const choose = (field: Field, value: string) => {

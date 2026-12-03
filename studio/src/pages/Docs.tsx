@@ -50,6 +50,18 @@ buildIcon("cottage", { idle: true });`} />
             <p>An avatar is plain data: ids from fixed tables. Unknown values fall back to a default, so configs loaded from storage are always safe.</p>
             <Demo><Avatar pixelSize={4} skinTone="medium" hairColor="black" topStyle="top" /></Demo>
             <CodeBlock code={`<Avatar skinTone="medium" hairColor="black" topStyle="top" pixelSize={4} />`} />
+            <h3>Growth stages</h3>
+            <p>
+                <code>growthStage</code> is <code>child</code>, <code>teen</code> or <code>adult</code> (the default). A teen is a little shorter than an adult, and a child has a smaller head and a smaller, narrower body, so every top, bottom, hairstyle and walk works at every stage.
+                A child is dressed modestly: a cropped top, bare-shouldered necklines and the one-row bottom length are replaced with plainer ones.
+            </p>
+            <Demo>{(["child", "teen", "adult"] as const).map((growthStage) => <Avatar key={growthStage} growthStage={growthStage} pixelSize={4} />)}</Demo>
+            <CodeBlock code={`<Avatar growthStage="child" />
+<Avatar growthStage="teen" />
+
+// or, without React, and for a random look
+buildAvatar({ growthStage: "child" });
+randomAvatar(7, "teen");`} />
         </>
     ),
     worlds: () => (
@@ -423,6 +435,10 @@ const things = [
 ].sort((a, b) => a.sortY - b.sortY);
 for (const t of things) drawRaster(ctx, t.raster, t.x - camera.x, t.y - camera.y);`} />
             <p>
+                Where two kinds of ground meet, the tile edge is a straight staircase. Pass <code>{`{ edges }`}</code> as the last argument of <code>buildMap</code> or <code>mapDrawables</code> to soften it: <code>"dither"</code> mixes the two colours in a checkerboard a couple of pixels deep, <code>"round"</code> cuts the outer corner of a patch and <code>"soft"</code> does both. <code>"hard"</code> is the default. Walls, roofs, water, shores, objects and buildings are not touched.
+            </p>
+            <CodeBlock code={`const raster = buildMap(map, "summer", undefined, { edges: "dither" });`} />
+            <p>
                 A door is a box too: <code>doorBoxes(map)</code> lists them, and when the mover's <code>feet</code> overlap one (<code>overlaps(a, b)</code>), it is the moment to warp.
             </p>
             <h2>Picking things up</h2>
@@ -434,10 +450,6 @@ for (const t of things) drawRaster(ctx, t.raster, t.x - camera.x, t.y - camera.y
 
 const carry = createCarry();
 
-            <p>
-                Where two kinds of ground meet, the tile edge is a straight staircase. Pass <code>{`{ edges }`}</code> as the last argument of <code>buildMap</code> or <code>mapDrawables</code> to soften it: <code>"dither"</code> mixes the two colours in a checkerboard a couple of pixels deep, <code>"round"</code> cuts the outer corner of a patch and <code>"soft"</code> does both. <code>"hard"</code> is the default. Walls, roofs, water, shores, objects and buildings are not touched.
-            </p>
-            <CodeBlock code={`const raster = buildMap(map, "summer", undefined, { edges: "dither" });`} />
 // Pick it up from where it lies: the object's top-left, relative to the avatar's.
 carry.pickUp("fruit_apple", { x: 6, y: 24 });
 

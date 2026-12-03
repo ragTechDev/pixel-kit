@@ -124,13 +124,14 @@ body:has(dialog[open]) { overflow: hidden; }
 
 .foot { border-top: 3px solid var(--border); padding: 14px 16px; font-size: 11px; color: var(--muted); letter-spacing: 0.08em; display: flex; gap: 16px; flex-wrap: wrap; justify-content: space-between; }
 
-/* The avatar creator: a stage with the character, and the things to dress them in. */
+/* The avatar creator: a stage with the character, and the things to dress them in. The gaps under the character are pixels, not
+   percentages: a percentage margin follows the scene's width, so a wide, short scene pushed the character out of its top. */
 .creator { display: grid; grid-template-columns: minmax(300px, 420px) minmax(0, 1fr); gap: 16px; align-items: start; }
 .stage-col { position: sticky; top: calc(var(--head) + 8px); display: flex; flex-direction: column; gap: 12px; }
 .stage-card { padding: 0; overflow: hidden; }
 .scene { position: relative; height: 320px; background: linear-gradient(var(--sky) 0 62%, var(--grass) 62% 100%); display: flex; align-items: flex-end; justify-content: center; }
-.scene-avatar { position: relative; z-index: 1; margin-bottom: 14%; display: flex; animation: bob 1.4s steps(1) infinite; }
-.scene-shadow { position: absolute; bottom: calc(14% - 6px); left: 50%; width: 96px; height: 12px; margin-left: -48px; background: #00000030; }
+.scene-avatar { position: relative; z-index: 1; margin-bottom: 58px; display: flex; animation: bob 1.4s steps(1) infinite; }
+.scene-shadow { position: absolute; bottom: 52px; left: 50%; width: 96px; height: 12px; margin-left: -48px; background: #00000030; }
 .scene .turn { position: absolute; top: 50%; margin-top: -16px; z-index: 2; min-width: 40px; }
 .turn-left { left: 10px; }
 .turn-right { right: 10px; }
@@ -187,8 +188,8 @@ body:has(dialog[open]) { overflow: hidden; }
   .save-menu .menu .btn { flex: 1; min-height: 44px; font-size: 13px; padding: 10px; }
   .stage-card { position: sticky; top: 0; z-index: 8; }
   .scene { height: 190px; }
-  .scene-avatar { margin-bottom: 12%; }
-  .scene-shadow { width: 64px; margin-left: -32px; bottom: calc(12% - 5px); }
+  .scene-avatar { margin-bottom: 40px; }
+  .scene-shadow { width: 64px; margin-left: -32px; bottom: 35px; }
 }
 @media (max-width: 1100px) {
   .browse { grid-template-columns: 180px minmax(0, 1fr); }
