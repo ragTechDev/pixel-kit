@@ -5,6 +5,9 @@ import { almanacLabel } from "./almanac/label.mask";
 import { almanacLines } from "./almanac/lines.mask";
 import { almanacPages } from "./almanac/pages.mask";
 import { bookmarkMask } from "./bookmark.mask";
+import { newspaperColumns } from "./newspaper/columns.mask";
+import { newspaperMasthead } from "./newspaper/masthead.mask";
+import { newspaperPaper } from "./newspaper/paper.mask";
 import { noteMask } from "./note-ribbon/note.mask";
 import { ribbonBand } from "./note-ribbon/ribbonBand.mask";
 import { ribbonKnot } from "./note-ribbon/ribbonKnot.mask";
@@ -19,6 +22,12 @@ export const filesIcons = {
         { shaded: almanacCover, ramp: iconRamps.cloth_green, x: 1, y: 0 },
         { shaded: almanacLabel, ramp: iconRamps.cream, x: 4, y: 3 },
         { flat: almanacLines, color: iconInk.dark, x: 5, y: 4 }
+    ],
+    // A folded newspaper or pamphlet: a dark masthead over two columns of print.
+    newspaper: [
+        { shaded: newspaperPaper, ramp: iconRamps.cream, x: 3, y: 4 },
+        { flat: newspaperMasthead, color: iconInk.dark, x: 5, y: 6 },
+        { flat: newspaperColumns, color: iconInk.flap, x: 5, y: 9 }
     ],
     note_ribbon: [
         { shaded: noteMask, ramp: iconRamps.cream, x: 0, y: 0 },
