@@ -643,6 +643,7 @@ function composeAvatar(config: AvatarConfig): { raster: Raster; hands: AvatarHan
     const firstRowFilled = [...Array(lowerOnly.height).keys()].find((y) => [...Array(lowerOnly.width).keys()].some((x) => filledAt(x, y))) ?? 0;
     const posed = poseAvatar(standing, {
         shoes: coversFeet ? undefined : { outline: shoeInk[SLOT.outline], base: shoeInk[SLOT.base], shadow: shoeInk[SLOT.shadow], highlight: shoeInk[SLOT.highlight] },
+        hands: gesture ? undefined : (() => { const h = composeSprites([...handsUnder, hands], bounds); return { width: h.width, px: h.px }; })(),
         legOutline: clothesSlots(c.tuck === "onePiece" ? c.topColor : c.bottomColor)[SLOT.outline],
         hipTop: firstRowFilled,
         legColumns: [columnsFilled[0] ?? 0, columnsFilled[columnsFilled.length - 1] ?? 0],

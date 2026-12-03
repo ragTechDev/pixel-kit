@@ -73,6 +73,8 @@ export interface PoseOptions {
     /** The first row of anything worn from the hips down (a pair of pants, a skirt) or of the legs, whichever is higher. */
     readonly hipTop: number;
     /** The colours of the shoes, or none when the clothes cover the feet. Cross-legged, the feet stick out flat at the ends of the legs. */
+    /** Where the hands are in the standing picture, which has a filled pixel for each pixel of hand. */
+    readonly hands?: { readonly width: number; readonly px: Uint8Array };
     /** The outline colour of what is worn on the legs, for the edge they rest on. */
     readonly legOutline?: string;
     readonly shoes?: { readonly outline: string; readonly base: string; readonly shadow: string; readonly highlight: string };
@@ -169,24 +171,26 @@ function handsIn(grid: Grid, by: number): Grid {
 }
 
 /**
- * Tucked: the legs are a row longer at the top, where they meet the body, and the hands a row higher. The row of the legs' top is repeated in the
- * columns of the legs, which moves the legs down; what is outside them, the hands, is moved up a row instead.
+ * Tucked: the legs are a row longer at the top, where they meet the body, and the legs and feet end a row higher. In the columns of the legs the first
+ * row of fill is repeated and the legs begin a row higher, which takes up the row they were lowered by. The hands do not move, in any view, so they
+ * are put back over the legs where they were.
  */
-function longerLegs(p: Posed, o: PoseOptions, handsUp: boolean): Posed {
+function raisedLegs(p: Posed, o: PoseOptions): Posed {
     const g = toGrid(p.raster);
     const y0 = Math.min(o.hipTop, g.length - 1);
-    // The row repeated is the first of the leg's fill, under the row of outline at its top.
     const ys = Math.min(y0 + 1, g.length - 1);
-    const a = o.legColumns[0] + 1;
-    const b = o.legColumns[1] - 1;
-    const out = blank(p.raster.width, g.length + 1);
-    for (let y = 0; y < out.length; y += 1)
-        for (let x = 0; x < p.raster.width; x += 1) {
-            const inLegs = !handsUp || (x >= a && x <= b);
-            const from = inLegs ? (y <= ys ? y : y - 1) : y < y0 - 1 ? y : y + 1;
-            out[y][x] = g[from]?.[x] ?? 0;
+    const [a, b] = o.legColumns;
+    const out = g.map((row) => [...row]);
+    for (let x = a; x <= b; x += 1)
+        for (let y = 1; y < g.length; y += 1) {
+            const from = y < y0 - 1 ? y : y === y0 - 1 ? y0 : y <= ys ? ys : y;
+            if (y >= y0 - 1) out[y][x] = g[from]?.[x] ?? 0;
         }
-    return { raster: toRaster(out, p.raster.colors, p.raster.width), at: (q) => ({ x: p.at(q).x, y: p.at(q).y + (p.at(q).y > ys ? 1 : 0) }), seat: { x: p.seat.x, y: p.raster.height + 1 } };
+    const hands = o.hands;
+    if (hands)
+        for (let y = 0; y < g.length; y += 1)
+            for (let x = 0; x < p.raster.width; x += 1) if (hands.px[y * hands.width + x]) out[y][x] = g[y][x];
+    return { raster: toRaster(out, p.raster.colors, p.raster.width), at: p.at, seat: p.seat };
 }
 
 /**
@@ -247,7 +251,7 @@ function sittingInProfile(r: Raster, o: PoseOptions, onFloor: boolean): Posed {
     const crossed = onFloor && o.legs === "crossed";
     const short = onFloor && !crossed ? o.legRows - 1 : o.legRows > 3 ? 2 : 1;
     const shortened = foreshortened(r, o, short, onFloor && !crossed);
-    const folded = onFloor && !crossed ? longerLegs(shortened, o, false) : shortened;
+    const folded = onFloor && !crossed ? raisedLegs(shortened, o) : shortened;
     const base = facingRight ? toGrid(folded.raster) : mirrored(toGrid(folded.raster));
     // The rows from the first leg row down step forward: one column for the lower leg, two for the foot, and more on the floor.
     const steps = onFloor && !crossed ? [1, 1, 1] : onFloor ? [1, 2, 3, 4] : [1, 1, 2];
@@ -318,7 +322,7 @@ export function poseAvatar(standing: Raster, o: PoseOptions): Posed {
     }
     // On the floor.
     if (inProfile) return sittingInProfile(standing, o, true);
-    if (o.legs === "tucked") return longerLegs(foreshortened(standing, o, o.legRows - 1, true), o, true);
+    if (o.legs === "tucked") return raisedLegs(foreshortened(standing, o, o.legRows - 1, true), o);
     const folded = foreshortened(standing, o, o.legRows > 3 ? 2 : 1);
     const wide = broadened(folded, o.hipTop, 2);
     const bare = o.shoes ? unshod(wide.raster, o.shoes) : wide.raster;
