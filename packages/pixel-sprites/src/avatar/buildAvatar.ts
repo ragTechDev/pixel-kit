@@ -636,11 +636,14 @@ function composeAvatar(config: AvatarConfig): { raster: Raster; hands: AvatarHan
     const cutLegs = droppedRows[stage].filter((row) => row >= ANCHOR.legs.y && row <= ANCHOR.legs.y + 3).length;
     // The columns the legs fill: the legs themselves and the pieces worn from the hips down (shoes, pants, skirt).
     const lowerLayers = [legs, ...[...piece(garmentLayersFor(bottomDefinition, o), c.bottomColor), ...shoes].map((g) => layer(g.poses?.[c.legPose] ?? g.mask, g.slots, g.offsetX, g.offsetY))];
+    const shoeInk = clothesSlots(c.shoeColor);
     const lowerOnly = composeSprites(lowerLayers, bounds);
     const filledAt = (x: number, y: number) => lowerOnly.px[y * lowerOnly.width + x] !== 0;
     const columnsFilled = [...Array(lowerOnly.width).keys()].filter((x) => [...Array(lowerOnly.height).keys()].some((y) => filledAt(x, y)));
     const firstRowFilled = [...Array(lowerOnly.height).keys()].find((y) => [...Array(lowerOnly.width).keys()].some((x) => filledAt(x, y))) ?? 0;
     const posed = poseAvatar(standing, {
+        shoes: coversFeet ? undefined : { outline: shoeInk[SLOT.outline], base: shoeInk[SLOT.base], shadow: shoeInk[SLOT.shadow], highlight: shoeInk[SLOT.highlight] },
+        legOutline: clothesSlots(c.tuck === "onePiece" ? c.topColor : c.bottomColor)[SLOT.outline],
         hipTop: firstRowFilled,
         legColumns: [columnsFilled[0] ?? 0, columnsFilled[columnsFilled.length - 1] ?? 0],
         pose: c.bodyPose,

@@ -72,6 +72,10 @@ export interface PoseOptions {
     readonly legRows: number;
     /** The first row of anything worn from the hips down (a pair of pants, a skirt) or of the legs, whichever is higher. */
     readonly hipTop: number;
+    /** The colours of the shoes, or none when the clothes cover the feet. Cross-legged, the feet stick out flat at the ends of the legs. */
+    /** The outline colour of what is worn on the legs, for the edge they rest on. */
+    readonly legOutline?: string;
+    readonly shoes?: { readonly outline: string; readonly base: string; readonly shadow: string; readonly highlight: string };
     /** The first and last column the legs, and anything worn on them, fill in the standing picture. */
     readonly legColumns: readonly [number, number];
 }
@@ -115,18 +119,75 @@ function broadened(p: Posed, from: number, by: number): Posed {
  * Makes the lowest row a flat edge as wide as the legs above it, so the legs, not the feet, are what touches the floor: a cross-legged avatar has its feet
  * tucked in. The row is in the outline colour, which is the colour of the old lowest row.
  */
-function flatBottom(grid: Grid): Grid {
+function flatBottom(grid: Grid, colors: readonly string[], outlineColor?: string): Grid {
     let last = grid.length - 1;
     while (last > 0 && grid[last].every((v) => !v)) last -= 1;
     if (last < 1) return grid;
     const counts = new Map<number, number>();
     for (const v of grid[last]) if (v) counts.set(v, (counts.get(v) ?? 0) + 1);
-    const outline = [...counts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0];
+    const given = outlineColor ? colors.indexOf(outlineColor) : -1;
+    const outline = given > 0 ? given : [...counts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0];
     if (!outline) return grid;
     const [lo, hi] = columnsOf(grid.slice(Math.max(0, last - 2), last));
     const out = grid.map((row) => [...row]);
     out[last] = out[last].map((_, x) => (x >= lo && x <= hi ? outline : 0));
     return out;
+}
+
+/**
+ * Cross-legged, the feet are not under the legs: each is a flat shoe in line with the leg, on the floor, sticking out at the end of it. The shoes
+ * that were drawn (square, under the legs) are painted over with the colour of the legs next to them, then a new shoe is put on each end of the
+ * lowest row: one at each side from the front or the back, and one in front in profile.
+ */
+function unshod(r: Raster, shoes: NonNullable<PoseOptions["shoes"]>): Raster {
+    const old = new Set([shoes.outline, shoes.base, shoes.shadow, shoes.highlight].map((c) => r.colors.indexOf(c)).filter((i) => i > 0));
+    const grid = toGrid(r);
+    let last = grid.length - 1;
+    while (last > 0 && grid[last].every((v) => !v)) last -= 1;
+    const out = grid.map((row, y) => {
+        if (y < last - 3) return row;
+        const [lo, hi] = columnsOf([row]);
+        const mid = Math.floor((lo + hi) / 2);
+        // Each old shoe pixel takes what is next to it, nearer the middle of the row, which is the leg.
+        return row.map((v, x) => {
+            if (!old.has(v)) return v;
+            for (let i = x; i !== mid; i += x < mid ? 1 : -1) if (row[i] && !old.has(row[i])) return row[i];
+            return 0;
+        });
+    });
+    return toRaster(out, r.colors, r.width);
+}
+
+function crossedFeet(r: Raster, shoes: NonNullable<PoseOptions["shoes"]>, sides: "both" | "right"): Raster {
+    const colors = [...r.colors];
+    const index = (c: string) => {
+        const found = colors.indexOf(c);
+        if (found >= 0) return found;
+        colors.push(c);
+        return colors.length - 1;
+    };
+    let grid = toGrid(r);
+    let last = grid.length - 1;
+    while (last > 0 && grid[last].every((v) => !v)) last -= 1;
+    const [lo, hi] = columnsOf([grid[last]]);
+    const reach = 3;
+    const extra = sides === "both" ? reach : 0;
+    const width = grid[0].length + reach + extra;
+    const shifted = grid.map((row) => [...Array(extra).fill(0), ...row, ...Array(width - row.length - extra).fill(0)]);
+    const [out, base, shade] = [index(shoes.outline), index(shoes.base), index(shoes.shadow)];
+    // A shoe is three rows (an outline above and below a row of the shoe) and `reach` columns, with its outer end closed.
+    const shoe = (from: number, towardsRight: boolean) => {
+        for (let i = 0; i < reach; i += 1) {
+            const x = from + (towardsRight ? i : -i);
+            const end = i === reach - 1;
+            shifted[last - 2][x] = out;
+            shifted[last - 1][x] = end ? out : i === 0 ? shade : base;
+            shifted[last][x] = out;
+        }
+    };
+    shoe(hi + extra + 1, true);
+    if (sides === "both") shoe(lo + extra - 1, false);
+    return { width, height: r.height, colors, px: Uint8Array.from(shifted.flat()) };
 }
 
 /**
@@ -153,14 +214,24 @@ function sittingInProfile(r: Raster, o: PoseOptions, onFloor: boolean): Posed {
         base[y].forEach((v, x) => v && (moved[x + Math.max(0, step)] = v));
         grid[y] = moved;
     }
-    const flat = crossed ? flatBottom(grid) : grid;
+    const stepped = crossed && o.shoes ? toGrid(unshod(toRaster(grid, r.colors, w), o.shoes)) : grid;
+    const flat = crossed ? flatBottom(stepped, r.colors, o.legOutline) : grid;
     const final = facingRight ? flat : mirrored(flat);
     const shift = facingRight ? 0 : reach;
     const seatX = facingRight ? folded.seat.x : folded.seat.x + reach;
+    let raster = toRaster(final, r.colors, w);
+    let extra = 0;
+    if (crossed && o.shoes) {
+        // The foot goes on the end that faces front: the right, or the left once flipped back.
+        const turnedRight = facingRight ? raster : toRaster(mirrored(toGrid(raster)), raster.colors, raster.width);
+        const footed = crossedFeet(turnedRight, o.shoes, "right");
+        extra = footed.width - raster.width;
+        raster = facingRight ? footed : toRaster(mirrored(toGrid(footed)), footed.colors, footed.width);
+    }
     return {
-        raster: toRaster(final, r.colors, w),
-        at: (p) => ({ x: p.x + shift, y: folded.at(p).y }),
-        seat: { x: seatX, y: onFloor ? final.length : o.legsTop }
+        raster,
+        at: (p) => ({ x: p.x + shift + (facingRight ? 0 : extra), y: folded.at(p).y }),
+        seat: { x: seatX + (facingRight ? 0 : extra), y: onFloor ? final.length : o.legsTop }
     };
 }
 
@@ -201,8 +272,11 @@ export function poseAvatar(standing: Raster, o: PoseOptions): Posed {
     if (o.legs === "forward") return foreshortened(standing, o, o.legRows - 1);
     const folded = foreshortened(standing, o, o.legRows > 3 ? 2 : 1);
     const wide = broadened(folded, o.hipTop, 2);
-    const raster = toRaster(flatBottom(toGrid(wide.raster)), wide.raster.colors, wide.raster.width);
-    return { ...wide, raster, seat: { x: wide.seat.x, y: raster.height } };
+    const bare = o.shoes ? unshod(wide.raster, o.shoes) : wide.raster;
+    const flat = toRaster(flatBottom(toGrid(bare), bare.colors, o.legOutline), bare.colors, bare.width);
+    const raster = o.shoes ? crossedFeet(flat, o.shoes, "both") : flat;
+    const grown = (raster.width - flat.width) / 2;
+    return { raster, at: (q) => ({ x: wide.at(q).x + grown, y: wide.at(q).y }), seat: { x: wide.seat.x + grown, y: raster.height } };
 }
 
 /**
