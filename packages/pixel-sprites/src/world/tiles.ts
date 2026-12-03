@@ -60,3 +60,9 @@ export function buildTile(id: TileId, theme?: string, colors?: TileColors): Rast
     }
     return raster;
 }
+
+/** Internal: the colour (in `slots`) a plain ground tile is mostly painted in, or `undefined` for an edge tile. */
+export function tileBaseColor(id: TileId, slots: readonly string[]): string | undefined {
+    const def = tileDefs[id];
+    return "base" in def ? slots[colorSlot.get(def.base) as number] : undefined;
+}

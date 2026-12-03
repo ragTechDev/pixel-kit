@@ -434,6 +434,10 @@ for (const t of things) drawRaster(ctx, t.raster, t.x - camera.x, t.y - camera.y
 
 const carry = createCarry();
 
+            <p>
+                Where two kinds of ground meet, the tile edge is a straight staircase. Pass <code>{`{ edges }`}</code> as the last argument of <code>buildMap</code> or <code>mapDrawables</code> to soften it: <code>"dither"</code> mixes the two colours in a checkerboard a couple of pixels deep, <code>"round"</code> cuts the outer corner of a patch and <code>"soft"</code> does both. <code>"hard"</code> is the default. Walls, roofs, water, shores, objects and buildings are not touched.
+            </p>
+            <CodeBlock code={`const raster = buildMap(map, "summer", undefined, { edges: "dither" });`} />
 // Pick it up from where it lies: the object's top-left, relative to the avatar's.
 carry.pickUp("fruit_apple", { x: 6, y: 24 });
 

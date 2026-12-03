@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import type { TileEdges } from "../index";
 import { animalKey, avatarKey, buildAnimal, buildAvatar, buildBuilding, buildTent, buildIcon, buildMap, buildObject, buildTile, createCache, toMapVariant, toSvgPaths, toVariant } from "../index";
 import type { AnimalConfig, AvatarConfig, BuildingConfig, TentConfig, ColorName, FruitTreeOptions, HexColor, IconId, IconOptions, ObjectDamage, ObjectId, Raster, TileId, TileMap, TileColors, TileTheme, VariantOptions } from "../index";
 
@@ -61,8 +62,8 @@ export function WorldObject({ id, theme, color, damage, stage, bearing, crop, co
  * A whole map. `buildMap` memoises per map object, so keep the `map` reference stable.
  * `size` is the pixels per tile (8 or 16), not the size of the whole map.
  */
-export function World({ map, theme, colors, size, bits, palette, ...rest }: ImageProps & { map: TileMap; theme?: TileTheme; colors?: TileColors }) {
-    return <PixelImage raster={toMapVariant(buildMap(map, theme, colors), { size, bits, palette })} {...rest} />;
+export function World({ map, theme, colors, edges, size, bits, palette, ...rest }: ImageProps & { map: TileMap; theme?: TileTheme; colors?: TileColors; edges?: TileEdges }) {
+    return <PixelImage raster={toMapVariant(buildMap(map, theme, colors, { edges }), { size, bits, palette })} {...rest} />;
 }
 
 /** A building, drawn from its choices (`BuildingConfig`). It is a whole number of tiles wide and tall at 16 px per tile. */

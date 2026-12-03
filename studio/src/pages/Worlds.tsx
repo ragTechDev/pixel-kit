@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { PixelImage } from "@ragtechdev/pixel-sprites/react";
-import { TILE_SIZE, defaultTileTheme, buildMap, defineMap, mapTileSize, toMapVariant } from "@ragtechdev/pixel-sprites";
+import { TILE_SIZE, defaultTileTheme, tileEdges, type TileEdges, buildMap, defineMap, mapTileSize, toMapVariant } from "@ragtechdev/pixel-sprites";
 import { useWidth } from "../hooks";
 import { damageOf, themeOf, tileColorsOf, variantOf, type Route } from "../router";
 import { CustomColours } from "../CustomColours";
@@ -14,6 +14,7 @@ export function WorldsPage({ route }: { route: Route }) {
     const [name, setName] = useState<WorldName>("Town");
     // undefined means "fit": the biggest whole number of screen pixels per art pixel that fits the screen.
     const [zoom, setZoom] = useState<number | undefined>(undefined);
+    const [edges, setEdges] = useState<TileEdges>("hard");
     const [stage, stageWidth] = useWidth<HTMLDivElement>();
     const theme = themeOf(route);
     const variant = variantOf(route);
@@ -25,7 +26,7 @@ export function WorldsPage({ route }: { route: Route }) {
         [whole, damage]
     );
     const colors = tileColorsOf(route);
-    const full = buildMap(map, theme, colors);
+    const full = buildMap(map, theme, colors, { edges });
     const mapped = toMapVariant(full, variant);
     // These pickers recolour the picture and what you save; the code above only has the tile colours and seasons.
     const [custom, setCustom] = useState<ColorMap>({});
@@ -38,7 +39,7 @@ export function WorldsPage({ route }: { route: Route }) {
     const fitted = Math.max(1, Math.min(MAX_FIT, Math.floor(stageWidth / full.width)));
     const pixelSize = (zoom ?? fitted) * coarseness;
     const overflows = pixelSize * raster.width > stageWidth && stageWidth > 0;
-    const options = [variant.size && `size={${variant.size}}`, variant.bits && `bits={${variant.bits}}`, variant.palette && `palette="${variant.palette}"`].filter(Boolean) as string[];
+    const options = [edges !== "hard" && `edges="${edges}"`, variant.size && `size={${variant.size}}`, variant.bits && `bits={${variant.bits}}`, variant.palette && `palette="${variant.palette}"`].filter(Boolean) as string[];
 
     return (
         <div className="stack">
@@ -53,6 +54,9 @@ export function WorldsPage({ route }: { route: Route }) {
                     <Chips label="Map" value={name} options={Object.keys(worlds) as WorldName[]} onPick={(n) => n && setName(n)} nativeLabel={false} />
                 </div>
                 <VariantBar route={route} themes damage native={{ width: 16, height: 16 }} sizeLabel="Pixels per tile" />
+                <div className="tools" style={{ marginBottom: 8 }}>
+                    <Chips label="Borders" value={edges === "hard" ? undefined : edges} options={tileEdges.filter((e) => e !== "hard")} onPick={(e) => setEdges(e ?? "hard")} nativeLabel="Hard" />
+                </div>
                 <TileColours route={route} />
                 <div className="tools" style={{ marginBottom: 0 }}>
                     <Chips label="Zoom" value={zoom} options={[1, 2, 3, 4] as const} show={(z) => `${z}x`} nativeLabel={`Fit (${fitted}x)`} onPick={setZoom} />

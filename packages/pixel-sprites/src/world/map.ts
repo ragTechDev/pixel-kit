@@ -6,6 +6,7 @@ import { resolveBuildingConfig, type BuildingConfig } from "./buildings/config";
 import { resolveTentConfig, tentBox, tentFootprint, tentLayers, type TentConfig } from "./buildings/tent";
 import { objectColors, objectDamage, objectIds, objectInfo, objectLayers, type ObjectDamage } from "./objects/objects";
 import { TILE_SIZE } from "./size";
+import { resolveTileEdges, softenTiles, type TileEdges } from "./softEdges";
 import { themeSlots, tileSprite } from "./tiles";
 import { resolveTheme, tileColorsKey, type TileColors } from "./tiles/palettes";
 import type { TileSet } from "./tileset";
@@ -268,6 +269,35 @@ export function queryCell(map: TileMap, tx: number, ty: number): CellInfo | unde
     };
 }
 
+/** Options for drawing a map. */
+export interface MapDrawOptions {
+    /** How the border between two kinds of ground looks (`tileEdges`). Default `"hard"`, the plain tile edge. */
+    readonly edges?: TileEdges;
+}
+
+/** The ground tiles of a map as one raster layer, with the borders softened when asked to. */
+function terrainLayers(map: TileMap, slots: readonly string[], edges: TileEdges): Layer[] {
+    const size = map.tileset.blockSize;
+    const ids: TileId[][] = [];
+    const layers: Layer[] = [];
+    for (let by = 0; by < map.height; by += 1) {
+        for (let ty = 0; ty < size; ty += 1) ids.push([]);
+        for (let bx = 0; bx < map.width; bx += 1) {
+            const block = map.tileset.blocks[map.rows[by][bx]];
+            for (let ty = 0; ty < size; ty += 1) {
+                for (let tx = 0; tx < size; tx += 1) {
+                    ids[by * size + ty].push(block[ty][tx]);
+                    layers.push({ sprite: tileSprite(block[ty][tx]), slots, x: (bx * size + tx) * TILE_SIZE, y: (by * size + ty) * TILE_SIZE });
+                }
+            }
+        }
+    }
+    if (edges === "hard") return layers;
+    const { width, height } = mapTileSize(map);
+    const ground = softenTiles(composeSprites(layers, { x: 0, y: 0, width: width * TILE_SIZE, height: height * TILE_SIZE }), ids, map.tileset, slots, edges);
+    return [{ sprite: { width: ground.width, height: ground.height, originX: 0, originY: 0, px: ground.px }, slots: ground.colors, x: 0, y: 0 }];
+}
+
 const rendered = new WeakMap<TileMap, Map<string, Raster>>();
 
 /**
@@ -276,10 +306,11 @@ const rendered = new WeakMap<TileMap, Map<string, Raster>>();
  * back to summer. Seasonal objects (trees, flowers) change with it. `colors` recolours
  * groups of the palette with hex colours (`tileColorGroups`).
  */
-export function buildMap(map: TileMap, theme?: string, colors?: TileColors): Raster {
+export function buildMap(map: TileMap, theme?: string, colors?: TileColors, options?: MapDrawOptions): Raster {
     const resolved = resolveTheme(theme);
     const custom = tileColorsKey(colors);
-    const cacheKey = `${resolved}|${custom}`;
+    const edges = resolveTileEdges(options?.edges);
+    const cacheKey = `${resolved}|${custom}|${edges}`;
     let byTheme = rendered.get(map);
     if (!byTheme) {
         byTheme = new Map();
@@ -288,23 +319,7 @@ export function buildMap(map: TileMap, theme?: string, colors?: TileColors): Ras
     let raster = byTheme.get(cacheKey);
     if (!raster) {
         const slots = themeSlots(resolved, colors);
-        const size = map.tileset.blockSize;
-        const layers: Layer[] = [];
-        for (let by = 0; by < map.height; by += 1) {
-            for (let bx = 0; bx < map.width; bx += 1) {
-                const block = map.tileset.blocks[map.rows[by][bx]];
-                for (let ty = 0; ty < size; ty += 1) {
-                    for (let tx = 0; tx < size; tx += 1) {
-                        layers.push({
-                            sprite: tileSprite(block[ty][tx]),
-                            slots,
-                            x: (bx * size + tx) * TILE_SIZE,
-                            y: (by * size + ty) * TILE_SIZE
-                        });
-                    }
-                }
-            }
-        }
+        const layers = terrainLayers(map, slots, edges);
         // Ground objects first, then standing ones and buildings from back to front so that a
         // tall object (a tree, a house) covers whatever stands behind it.
         const drawables = [
@@ -345,11 +360,12 @@ const drawablesCache = new WeakMap<TileMap, Map<string, MapDrawables>>();
 /**
  * The map split for drawing with walkers between its parts: the ground, then each standing object and building as its
  * own raster with the row it sorts on. Drawn in this order with nothing between them it looks the same as `buildMap`.
- * Memoised per map, palette and colours.
+ * Memoised per map, palette, colours and edges.
  */
-export function mapDrawables(map: TileMap, theme?: string, colors?: TileColors): MapDrawables {
+export function mapDrawables(map: TileMap, theme?: string, colors?: TileColors, options?: MapDrawOptions): MapDrawables {
     const resolved = resolveTheme(theme);
-    const cacheKey = `${resolved}|${tileColorsKey(colors)}`;
+    const edges = resolveTileEdges(options?.edges);
+    const cacheKey = `${resolved}|${tileColorsKey(colors)}|${edges}`;
     let byTheme = drawablesCache.get(map);
     if (!byTheme) {
         byTheme = new Map();
@@ -358,18 +374,7 @@ export function mapDrawables(map: TileMap, theme?: string, colors?: TileColors):
     let found = byTheme.get(cacheKey);
     if (!found) {
         const slots = themeSlots(resolved, colors);
-        const size = map.tileset.blockSize;
-        const layers: Layer[] = [];
-        for (let by = 0; by < map.height; by += 1) {
-            for (let bx = 0; bx < map.width; bx += 1) {
-                const block = map.tileset.blocks[map.rows[by][bx]];
-                for (let ty = 0; ty < size; ty += 1) {
-                    for (let tx = 0; tx < size; tx += 1) {
-                        layers.push({ sprite: tileSprite(block[ty][tx]), slots, x: (bx * size + tx) * TILE_SIZE, y: (by * size + ty) * TILE_SIZE });
-                    }
-                }
-            }
-        }
+        const layers = terrainLayers(map, slots, edges);
         const standing: (MapDrawable & { readonly x0: number })[] = [];
         for (const o of map.objects) {
             const info = objectInfo[o.id];
