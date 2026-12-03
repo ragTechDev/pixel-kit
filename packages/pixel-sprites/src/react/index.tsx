@@ -1,5 +1,6 @@
 import { useMemo } from "react";
 import type { TileEdges } from "../index";
+import type { ObjectParams } from "../world/objects/params";
 import { animalKey, avatarKey, buildAnimal, buildAvatar, buildBuilding, buildTent, buildIcon, buildMap, buildObject, buildTile, createCache, toMapVariant, toSvgPaths, toVariant } from "../index";
 import type { AnimalConfig, AvatarConfig, BuildingConfig, TentConfig, ColorName, FruitTreeOptions, HexColor, IconId, IconOptions, ObjectDamage, ObjectId, Raster, TileId, TileMap, TileColors, TileTheme, VariantOptions } from "../index";
 
@@ -54,8 +55,8 @@ export function Icon({ id, idle, color, ...rest }: ImageProps & IconOptions & { 
     return <PixelImage raster={buildIcon(id, { idle, color })} {...rest} />;
 }
 
-export function WorldObject({ id, theme, color, damage, stage, bearing, crop, count, ...rest }: ImageProps & { id: ObjectId; theme?: TileTheme; color?: ColorName | HexColor; damage?: ObjectDamage } & FruitTreeOptions) {
-    return <PixelImage raster={buildObject(id, theme, color, damage, { stage, bearing, crop, count })} {...rest} />;
+export function WorldObject({ id, theme, color, damage, stage, bearing, crop, count, params, ...rest }: ImageProps & { id: ObjectId; theme?: TileTheme; color?: ColorName | HexColor; damage?: ObjectDamage; params?: ObjectParams } & FruitTreeOptions) {
+    return <PixelImage raster={buildObject(id, theme, color, damage, { stage, bearing, crop, count }, params)} {...rest} />;
 }
 
 /**

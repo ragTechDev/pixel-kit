@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import {
     buildMap, buildObject, buildTile, defineMap, editMap, defineTileSet, solidBoxes, houseTileset, mapTileSize,
-    colorRamps, colorableObjectIds, bushVegetables, produceLimits, cropIds, rootVegetables, treeCrops, treeStages, vegIds, vegetables, objectColors, objectIds, objectInfo, objectRamps, queryCell, seasonalObjectIds, tileAt, defaultTileTheme, tileSeasons, tileIds, tilePalettes, tileThemes, townTileset
+    colorRamps, colorableObjectIds, bushVegetables, produceLimits, cropIds, rootVegetables, treeCrops, treeStages, vegIds, vegetables, objectColors, objectIds, objectInfo, objectInfoOf, objectParams, objectRamps, queryCell, seasonalObjectIds, tileAt, defaultTileTheme, tileSeasons, tileIds, tilePalettes, tileThemes, townTileset
     , OBJECT_FOOT
 } from "../dist/index.js";
 
@@ -53,9 +53,15 @@ test("roof pieces share the shingle pattern and differ at ridge, eave and edges"
     assert.notDeepEqual(buildTile("roof_left").px, roof.px);
 });
 
+/** The objects that come in more than one form, with parameters (src/world/objects/families.ts). */
+const campObjectIds = [
+    "bowl", "bread", "brick_stove", "cactus", "burger", "cake", "camp_table", "clothesline", "conifer", "cooking_pot", "cup", "gas_cylinder", "jerrycan", "lantern",
+    "laundry", "mattress", "noodles", "palm", "pail", "pizza", "plate", "prayer_mat", "sack", "salad", "shade_tree", "shrub", "stool", "succulent", "teapot", "tray", "shelf", "desk", "crate", "laptop", "tools", "circuit_board", "jar", "can", "packet", "washing_tub", "water_jug"
+];
+
 test("objects render at their footprint size using only fixed ramps", () => {
     const rampColors = new Set(Object.values(objectRamps).flatMap((r) => Object.values(r)));
-    assert.deepEqual([...objectIds].sort(), ["battery", "book", "bookshelf", "box", "brick_stack", "cash_register", "chair", "chalkboard", "chicken_coop", "counter", "crop_beet", "crop_cabbage", "crop_carrot", "crop_corn", "crop_pumpkin", "crop_radish", "crop_tomato", "crop_turnip", "desk_laptop", "door", "fence", "fence_corner_ne", "fence_corner_nw", "fence_corner_se", "fence_corner_sw", "fence_side", "flower", "fridge", "fruit_apple", "fruit_cherry", "fruit_lemon", "fruit_olive", "fruit_orange", "fruit_peach", "fruit_pear", "fruit_tree", "grocery_shelf", "kettle", "keyboard", "laptop", "laptop_off", "market_table", "olive_stump", "plate_burger", "plate_cake", "plate_empty", "plate_noodles", "plate_pizza", "plate_salad", "produce_crate", "rain_barrel", "rock", "rock_heap", "rock_pile", "rug", "sink", "solar_panel", "solar_panel_hub", "solar_still", "stick", "stove", "table", "tree", "veg_beet", "veg_cabbage", "veg_carrot", "veg_corn", "veg_pumpkin", "veg_radish", "veg_tomato", "veg_turnip", "wall_shelf", "water_trough", "window", "workbench"]);
+    assert.deepEqual([...objectIds].sort(), [...["battery", "book", "box", "brick_stack", "cash_register", "chair", "chalkboard", "chicken_coop", "counter", "crop_beet", "crop_cabbage", "crop_carrot", "crop_corn", "crop_pumpkin", "crop_radish", "crop_tomato", "crop_turnip", "door", "fence", "fence_corner_ne", "fence_corner_nw", "fence_corner_se", "fence_corner_sw", "fence_side", "flower", "fridge", "fruit_apple", "fruit_cherry", "fruit_lemon", "fruit_olive", "fruit_orange", "fruit_peach", "fruit_pear", "fruit_tree", "kettle", "keyboard", "market_table", "olive_stump", "rain_barrel", "rock", "rock_heap", "rock_pile", "rug", "sink", "solar_panel", "solar_panel_hub", "solar_still", "stick", "stove", "table", "tree", "veg_beet", "veg_cabbage", "veg_carrot", "veg_corn", "veg_pumpkin", "veg_radish", "veg_tomato", "veg_turnip", "wall_shelf", "water_trough", "window", "workbench"], ...campObjectIds].sort());
     for (const id of objectIds) {
         const { width, height, footprint } = objectInfo[id];
         assert.equal(footprint.length, height, id);
@@ -153,7 +159,7 @@ test("a small house is one roof block over one wall block", () => {
 test("interior objects: counters, furniture and open rugs", () => {
     const map = defineMap(houseTileset, ["hhhh", "ffff", "ffff"], [
         { id: "counter", x: 1, y: 3 },
-        { id: "bookshelf", x: 5, y: 2 },
+        { id: "shelf", x: 5, y: 2 },
         { id: "rug", x: 3, y: 4 },
         { id: "door", x: 3, y: 1 }
     ]);
@@ -296,7 +302,7 @@ test("trees and flowers change with the season, in the same shape, and the world
 });
 
 test("objects with a main colour can be shown in their common colours, in the same shape", () => {
-    assert.deepEqual([...colorableObjectIds].sort(), ["bookshelf", "door", "fence", "flower", "rug", "table", "tree", "window"]);
+    assert.deepEqual([...colorableObjectIds].sort(), [..."door fence flower rug table tree window laundry mattress prayer_mat shelf".split(" ")].sort());
     const shape = (r) => Array.from(r.px, (p) => (p === 0 ? 0 : 1)).join("");
     for (const id of colorableObjectIds) {
         const plain = buildObject(id);
@@ -568,7 +574,7 @@ test("editMap checks every change as defineMap does", () => {
 
 test("a kettle and a laptop are low standing objects: only their front 4 pixels block, so a mover can stand just behind them", async () => {
     const { defineMap, townTileset, solidBoxes, queryCell, objectInfo } = await import("../dist/index.js");
-    for (const id of ["kettle", "laptop", "laptop_off"]) {
+    for (const id of ["kettle", "laptop"]) {
         assert.equal(objectInfo[id].layer, "standing", id);
         const map = defineMap(townTileset, ["gggg", "gggg"], [{ id, x: 1, y: 1 }]);
         const boxes = solidBoxes(map);
@@ -577,4 +583,42 @@ test("a kettle and a laptop are low standing objects: only their front 4 pixels 
         assert.equal(boxes[0].y + boxes[0].height <= 32 && boxes[0].y >= 16, true, `${id} is inside its tile`);
         assert.equal(queryCell(map, 1, 1).solid, true, `${id}: a walker on tiles cannot step onto it`);
     }
+});
+
+test("an object with parameters is one item whose form follows its choices, and a missing or unknown choice is the default", () => {
+    for (const id of ["rug", "mattress", "brick_stove", "palm", "laundry", "cup"]) assert.ok(objectParams[id] && Object.keys(objectParams[id]).length, `${id} has parameters`);
+    const plain = buildObject("rug");
+    const seen = (r) => JSON.stringify(r);
+    assert.equal(seen(buildObject("rug", undefined, undefined, undefined, undefined, { pattern: "nonsense", size: "nonsense" })), seen(plain));
+    assert.notEqual(seen(buildObject("rug", undefined, undefined, undefined, undefined, { pattern: "stripe" })), seen(plain));
+    // A larger form covers more tiles.
+    const small = objectInfoOf("rug", { size: "small" });
+    const large = objectInfoOf("rug", { size: "large" });
+    assert.ok(large.width * large.height > small.width * small.height);
+    const raster = buildObject("rug", undefined, undefined, undefined, undefined, { size: "large" });
+    assert.equal(raster.width, large.width * 16);
+    assert.equal(raster.height, large.height * 16);
+    assert.ok(objectParams.mattress.size.length >= 2);
+});
+
+test("every form of every object with parameters renders at its own footprint, and blocks the cells it says", () => {
+    for (const id of Object.keys(objectParams)) {
+        const choices = Object.entries(objectParams[id]);
+        const forms = choices.length ? choices.flatMap(([name, values]) => values.map((value) => ({ [name]: value }))) : [{}];
+        for (const params of forms) {
+            const info = objectInfoOf(id, params);
+            const raster = buildObject(id, undefined, undefined, undefined, undefined, params);
+            assert.equal(raster.width, info.width * 16, `${id} ${JSON.stringify(params)} width`);
+            assert.equal(raster.height, info.height * 16, `${id} ${JSON.stringify(params)} height`);
+            assert.equal(info.footprint.length, info.height);
+        }
+    }
+});
+
+test("a map places an object with parameters, covers the tiles of its form and blocks its footprint", () => {
+    const map = defineMap(houseTileset, ["ffff", "ffff", "ffff"], [{ id: "rug", x: 1, y: 1, params: { size: "large", pattern: "diamond" } }]);
+    const info = objectInfoOf("rug", { size: "large" });
+    assert.equal(queryCell(map, 1, 1).object, "rug");
+    assert.equal(queryCell(map, 1 + info.width - 1, 1 + info.height - 1).object, "rug");
+    assert.throws(() => defineMap(houseTileset, ["ffff"], [{ id: "rug", x: 7, y: 0, params: { size: "large" } }]), /does not fit/);
 });

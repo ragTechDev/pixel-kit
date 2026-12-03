@@ -55,7 +55,19 @@ const memo = (key: string, make: () => Raster) => {
     return found;
 };
 
-export const trimmedObject = (id: ObjectId, theme?: string): Trimmed => memo(`object:${id}:${theme ?? ""}`, () => buildObject(id, theme));
+/**
+ * What an id builds. `serve_<dish>` is the demo's own: a plate with a dish drawn over it, put together here because the kit keeps the plate and the
+ * food as separate items.
+ */
+const built = (id: ObjectId, theme?: string) => {
+    if (!String(id).startsWith("serve_")) return buildObject(id, theme);
+    const plate = buildObject("plate", theme);
+    const food = buildObject(String(id).slice(6) as ObjectId, theme);
+    const offset = plate.colors.length;
+    return { ...plate, colors: [...plate.colors, ...food.colors.slice(1)], px: plate.px.map((p, n) => (food.px[n] ? food.px[n] + offset - 1 : p)) };
+};
+
+export const trimmedObject = (id: ObjectId, theme?: string): Trimmed => memo(`object:${id}:${theme ?? ""}`, () => built(id, theme));
 
 /** An icon, trimmed, at a smaller size than it is made at (or at the size it is made, 20, which keeps a coin round), for popups over a character. */
 export const trimmedIcon = (id: IconId, color?: IconColor, size: 8 | 16 | 20 = 16): Trimmed => memo(`icon:${id}:${color ?? ""}:${size}`, () => (size === 20 ? buildIcon(id, { color }) : toVariant(buildIcon(id, { color }), { size })));
@@ -63,7 +75,7 @@ export const trimmedIcon = (id: IconId, color?: IconColor, size: 8 | 16 | 20 = 1
 /** A plate with a bite out of it: the dish loses a round piece of its upper right, and the plate is left as it was. */
 export const bittenObject = (id: ObjectId, theme?: string): Trimmed =>
     memo(`bitten:${id}:${theme ?? ""}`, () => {
-        const whole = buildObject(id, theme);
+        const whole = built(id, theme);
         const px = whole.px.slice();
         for (let y = 0; y < whole.height; y += 1) {
             for (let x = 0; x < whole.width; x += 1) {

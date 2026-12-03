@@ -41,17 +41,17 @@ export type VegId = `veg_${Vegetable}`;
 /** The dishes a restaurant serves. */
 export type Dish = "burger" | "pizza" | "noodles" | "salad" | "cake";
 
-/** A plate of food on the ground, or an empty plate once it has been eaten. */
-export type PlateId = `plate_${Dish | "empty"}`;
 
 /** The four corners of a fence that turns, such as a pen's: where the front rails and the end rails meet. */
 export type FenceCornerId = `fence_corner_${"nw" | "ne" | "sw" | "se"}`;
 
 /** Things that stand on or sit over the terrain. They are shaded sprites, not tiles. */
 /** Furniture and fittings for a kitchen, a dining room and a grocer's. */
-export type FurnishingId = "table" | "chair" | "stove" | "sink" | "fridge" | "cash_register" | "grocery_shelf" | "produce_crate" | "chalkboard" | "chicken_coop" | "water_trough";
+export type FurnishingId = "table" | "chair" | "stove" | "sink" | "fridge" | "cash_register" | "chalkboard" | "chicken_coop" | "water_trough";
 /** Things for a workshop, a rebuilding street or an off-grid yard. */
-export type WorkshopId = "solar_panel" | "solar_panel_hub" | "battery" | "rain_barrel" | "solar_still" | "brick_stack" | "market_table" | "kettle" | "wall_shelf" | "workbench" | "box" | "olive_stump" | "book" | "keyboard" | "laptop" | "laptop_off" | "desk_laptop";
+export type WorkshopId = "solar_panel" | "solar_panel_hub" | "battery" | "rain_barrel" | "solar_still" | "brick_stack" | "market_table" | "kettle" | "wall_shelf" | "workbench" | "box" | "olive_stump" | "book" | "keyboard";
 /** Stones and sticks, and the piles and heaps built from them. */
 export type RubbleId = "rock" | "stick" | "rock_pile" | "rock_heap";
-export type ObjectId = "tree" | "fruit_tree" | FruitId | CropId | VegId | PlateId | "fence" | "fence_side" | FenceCornerId | "door" | "window" | "counter" | "bookshelf" | "rug" | "flower" | FurnishingId | WorkshopId | RubbleId;
+/** The objects that come in more than one form: rugs, mattresses, stoves, palms and the rest (`src/world/objects/families.ts`). */
+export type FamilyId = import("./objects/families").FamilyId;
+export type ObjectId = FamilyId | "tree" | "fruit_tree" | FruitId | CropId | VegId | "fence" | "fence_side" | FenceCornerId | "door" | "window" | "counter" | "flower" | FurnishingId | WorkshopId | RubbleId;

@@ -165,7 +165,7 @@ save("avatars", sheet(avatarConfigs.map((c) => buildAvatar(c)), { columns: 7, ga
 
 save("tiles", sheet(tileIds.map((id) => buildTile(id)), { columns: 11, gap: 3 }), 3, { png: true });
 
-const backdrop = { door: "wall", window: "wall", counter: "floor", bookshelf: "floor", rug: "floor" };
+const backdrop = { door: "wall", window: "wall", counter: "floor", shelf: "floor", rug: "floor" };
 const objectCards = objectIds.map((id) => {
   const object = buildObject(id);
   const card = canvas(object.width, object.height);

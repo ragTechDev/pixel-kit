@@ -438,3 +438,6 @@ html:has(.play-handheld) { overscroll-behavior-y: none; }
 
 .count-input { display: flex; align-items: center; gap: 8px; }
 .count-input input { width: 64px; padding: 6px 8px; text-align: center; font: inherit; color: inherit; background: var(--panel); border: 2px solid var(--ink); border-radius: 0; }
+
+/* An example scene: a few items stacked at pixel positions over ground tiles. */
+.scene { position: relative; overflow: hidden; image-rendering: pixelated; border: 1px solid var(--line, rgba(0, 0, 0, 0.2)); }

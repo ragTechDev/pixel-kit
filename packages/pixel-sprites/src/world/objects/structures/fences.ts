@@ -1,8 +1,8 @@
-import { fenceCornerPostMask } from "../masks/objects/fenceCorner/post.mask";
-import { fenceCornerRailsMask } from "../masks/objects/fenceCorner/rails.mask";
-import { fenceSideRailMask } from "../masks/objects/fenceSide/rail.mask";
-import type { FenceCornerId } from "../types";
-import type { ObjectPart } from "./objectParts";
+import { fenceCornerPostMask } from "../../masks/objects/fenceCorner/post.mask";
+import { fenceCornerRailsMask } from "../../masks/objects/fenceCorner/rails.mask";
+import { fenceSideRailMask } from "../../masks/objects/fenceSide/rail.mask";
+import type { FenceCornerId } from "../../types";
+import type { ObjectPart } from "../objectParts";
 
 // Where the fence of a pen turns. A corner is a post with the front rails running off to one side and the end rail (as in `fence_side`) to
 // the other way along the picture, so a pen's four sides join up: `nw` is the top left of a pen (rails go right and down), `ne` the top

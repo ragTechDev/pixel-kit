@@ -14,6 +14,7 @@ export const iconKeywords: Record<IconId, string> = {
     quill: "write writing pen edit compose feather draft ink",
     note_ribbon: "note award label tag memo ribbon",
     bookmark: "save saved favourite favorite later flag",
+    newspaper: "news paper pamphlet press headline article read bulletin",
     pinned_note: "pin pinned note memo sticky important",
     basket: "shop shopping cart gather food picnic wicker",
     money: "coin price pay cash currency finance cost shop dollar gold",
@@ -40,7 +41,52 @@ export const iconKeywords: Record<IconId, string> = {
     part_slot: "socket empty slot inventory piece assemble fit hole add"
 };
 
+const campWords: Record<string, string> = {
+    mattress_single: "bed sleep tent camp bedding pillow", mattress_double: "bed sleep tent camp bedding pillows family", pail: "bucket water carry wash tent camp", water_jug: "water bottle drink drinking carry gallon tent camp",
+    gas_cylinder: "gas cooking fuel bottle tent camp", stool: "seat sit tent camp", table_low: "table tray tea low round tent camp", table_plastic: "table folding plastic camp", cup: "mug drink tea coffee drinking",
+    bowl: "dish food eat soup", tea_glass: "tea glass drink small", clothesline: "washing laundry line rope hang dry", clothesline_post_left: "washing laundry line post pole end", clothesline_post_right: "washing laundry line post pole end",
+    laundry_shirt: "washing laundry clothes hang dry", laundry_trousers: "washing laundry clothes trousers pants hang dry", laundry_dress: "washing laundry clothes hang dry", laundry_scarf: "washing laundry clothes headscarf hang dry",
+    laundry_towel: "washing laundry towel hang dry", laundry_socks: "washing laundry clothes hang dry", laundry_blanket: "washing laundry blanket hang dry", jerrycan: "water fuel can carry camp", lantern: "light lamp night camp",
+    cooking_pot: "cook pot food stove camp", teapot: "tea pot drink stove camp", sack: "bag flour grain burlap store", prayer_mat: "prayer mat rug pray", washing_tub: "wash laundry basin tub soap water"
+};
+const plantWords: Record<string, string> = {
+    norfolk_pine: "pine conifer tree evergreen tiered", cypress: "conifer tree evergreen tall narrow", thuja: "conifer tree evergreen arborvitae", monterey_cypress: "conifer tree evergreen wide", date_palm: "palm tree dates fruit desert oasis",
+    fan_palm: "palm tree washingtonia", spanish_dagger: "yucca spiky succulent flower", dracaena: "dragon tree succulent", oleander: "shrub flowers pink", num_num: "carissa shrub flowers fruit thorny", hibiscus: "shrub flowers red",
+    wintersweet: "shrub flowers yellow winter", plumeria: "frangipani tree flowers white", acacia: "tree umbrella savanna", royal_poinciana: "flamboyant tree flowers red shade", lebbeck: "siris tree shade", weeping_wattle: "tree acacia yellow flowers weeping",
+    coral_tree: "erythrina tree flowers red", camel_foot: "bauhinia tree flowers pink purple orchid", rosewood: "tree shade", prickly_pear: "cactus fruit pads desert", columnar_cactus: "cactus tall desert", barrel_cactus: "cactus round desert", cactus_cluster: "cactus small desert"
+};
+/** The words of several items put together, each word once. */
+const words = (...ids: string[]) => [...new Set(ids.flatMap((id) => (campWords[id] ?? plantWords[id] ?? id).split(" ")))].join(" ");
+const campKeywords = {
+    rug: "rug carpet mat floor tent pattern size plain ring stripe diamond border check small wide medium large",
+    mattress: `${words("mattress_single", "mattress_double")} single double size`,
+    stool: words("stool"),
+    camp_table: `${words("table_low", "table_plastic")} tray folding`,
+    prayer_mat: words("prayer_mat"),
+    brick_stove: "stove fire cook cooking brick wire net camp lit flame unlit",
+    cooking_pot: words("cooking_pot"),
+    teapot: words("teapot"),
+    cup: `${words("cup", "tea_glass")} mug glass`,
+    bowl: words("bowl"),
+    pail: words("pail"),
+    water_jug: words("water_jug"),
+    gas_cylinder: words("gas_cylinder"),
+    jerrycan: words("jerrycan"),
+    lantern: words("lantern"),
+    sack: words("sack"),
+    washing_tub: words("washing_tub"),
+    clothesline: `${words("clothesline", "clothesline_post_left", "clothesline_post_right")} post`,
+    laundry: words("laundry_shirt", "laundry_trousers", "laundry_dress", "laundry_scarf", "laundry_towel", "laundry_socks", "laundry_blanket"),
+    palm: `plant tree ${words("date_palm", "fan_palm")}`,
+    conifer: `plant tree ${words("norfolk_pine", "cypress", "thuja", "monterey_cypress")}`,
+    shade_tree: `plant tree ${words("acacia", "royal_poinciana", "lebbeck", "weeping_wattle", "coral_tree", "camel_foot", "rosewood")}`,
+    shrub: `plant ${words("oleander", "num_num", "hibiscus", "wintersweet", "plumeria")}`,
+    succulent: `plant ${words("spanish_dagger", "dracaena")}`,
+    cactus: `plant ${words("prickly_pear", "columnar_cactus", "barrel_cactus", "cactus_cluster")}`
+} as const;
+
 export const objectKeywords: Record<ObjectId, string> = {
+    ...campKeywords,
     tree: "plant forest nature wood leaves",
     fruit_tree: "plant orchard farm grow sapling blossom flowers fruit harvest apple cherry peach pear orange lemon olive",
     fruit_apple: "food fruit harvest farm item pick red",
@@ -66,12 +112,14 @@ export const objectKeywords: Record<ObjectId, string> = {
     veg_tomato: "food vegetable harvest farm item pick vegetable fruit red vine bush",
     crop_corn: "farm field crop grow plant maize cob vegetable yellow tall stalk",
     veg_corn: "food vegetable harvest farm item pick maize cob vegetable yellow tall stalk",
-    plate_burger: "food meal dish plate restaurant order serve eat lunch sandwich",
-    plate_pizza: "food meal dish plate restaurant order serve eat dinner italian",
-    plate_noodles: "food meal dish plate restaurant order serve eat dinner pasta ramen",
-    plate_salad: "food meal dish plate restaurant order serve eat healthy greens vegetables",
-    plate_cake: "food dish plate restaurant order serve eat dessert sweet slice",
-    plate_empty: "dish plate restaurant tableware eaten clean",
+    burger: "food meal dish restaurant order serve eat lunch sandwich",
+    pizza: "food meal dish restaurant order serve eat dinner italian",
+    noodles: "food meal dish restaurant order serve eat dinner pasta ramen",
+    salad: "food meal dish restaurant order serve eat healthy greens vegetables",
+    cake: "food dish restaurant order serve eat dessert sweet slice",
+    bread: "food loaf pita bun bake baker flatbread breakfast",
+    plate: "dish plate restaurant tableware serve empty",
+    tray: "tray serve carry tableware round long",
     fence_corner_nw: "barrier gate border boundary pen corner turn",
     fence_corner_ne: "barrier gate border boundary pen corner turn",
     fence_corner_sw: "barrier gate border boundary pen corner turn",
@@ -83,17 +131,20 @@ export const objectKeywords: Record<ObjectId, string> = {
     door: "entrance exit entry warp enter",
     window: "glass pane house building",
     counter: "shop desk bar stall table store",
-    bookshelf: "books library shelf furniture reading",
-    rug: "carpet mat floor decoration",
     flower: "flowers plant garden petals nature bloom",
     table: "restaurant dining cafe cloth plates furniture eat",
     chair: "seat restaurant dining cafe furniture sit",
     stove: "kitchen cooker range oven cook pot restaurant",
     sink: "kitchen basin tap wash restaurant",
     fridge: "kitchen refrigerator freezer cold food grocer restaurant",
+    shelf: "shelf shelving bookshelf books library pantry grocer store shop goods levels storage",
+    crate: "crate box grocer market stall store fruit vegetables storage wooden",
+    jar: "jar jam honey olives preserves pantry grocer shop glass",
+    can: "can tin food pantry grocer shop",
+    packet: "packet box food pantry grocer shop cereal goods",
+    tools: "tools hammer saw workshop repair fix work",
+    circuit_board: "circuit board electronics chip repair laptop part",
     cash_register: "till shop grocer store checkout pay counter",
-    grocery_shelf: "grocer store shop supermarket jars cans boxes goods shelving",
-    produce_crate: "grocer market fruit vegetables apples oranges greens stall store",
     chalkboard: "menu sign prices board restaurant cafe blackboard",
     solar_panel: "power electricity energy sun photovoltaic off-grid generator charge small",
     solar_panel_hub: "power electricity energy sun photovoltaic off-grid generator charge array roof large",
@@ -113,9 +164,8 @@ export const objectKeywords: Record<ObjectId, string> = {
     olive_stump: "tree cut burnt grove sprout regrow survivor remains",
     book: "read notebook study programming manual page",
     keyboard: "computer typing keys part input",
-    laptop: "computer work screen code remote office",
-    laptop_off: "computer broken dead screen off damaged",
-    desk_laptop: "computer work office remote coding gig table"
+    laptop: "computer work screen on off broken dead remote coding gig",
+    desk: "computer work office desk table drawer study"
 };
 
 const tileBase: Record<string, string> = {

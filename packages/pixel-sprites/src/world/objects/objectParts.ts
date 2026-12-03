@@ -1,6 +1,4 @@
 import type { PixelMask } from "../../core/maskUtils";
-import { bookshelfBooksMask } from "../masks/objects/bookshelf/books.mask";
-import { bookshelfFrameMask } from "../masks/objects/bookshelf/frame.mask";
 import { counterBodyMask } from "../masks/objects/counter/body.mask";
 import { counterTopMask } from "../masks/objects/counter/top.mask";
 import { doorKnobMask } from "../masks/objects/door/knob.mask";
@@ -10,8 +8,6 @@ import { fenceSidePostMask } from "../masks/objects/fenceSide/post.mask";
 import { fenceSideRailMask } from "../masks/objects/fenceSide/rail.mask";
 import { fenceRailsMask } from "../masks/objects/fence/rails.mask";
 import { flowerMask } from "../masks/objects/flower.mask";
-import { rugClothMask } from "../masks/objects/rug/cloth.mask";
-import { rugRingMask } from "../masks/objects/rug/ring.mask";
 import { windowFrameMask } from "../masks/objects/window/frame.mask";
 import { windowGlassMask } from "../masks/objects/window/glass.mask";
 import { treeCanopyMask } from "../masks/objects/tree/canopy.mask";
@@ -31,14 +27,6 @@ import { fridgeBodyMask } from "../masks/objects/fridge/body.mask";
 import { fridgeHandleMask } from "../masks/objects/fridge/handle.mask";
 import { fridgeVentMask } from "../masks/objects/fridge/vent.mask";
 import { fridgeSeamMask } from "../masks/objects/fridge/seam.mask";
-import { groceryShelfBoxesMask } from "../masks/objects/groceryShelf/boxes.mask";
-import { groceryShelfCansMask } from "../masks/objects/groceryShelf/cans.mask";
-import { groceryShelfJarsMask } from "../masks/objects/groceryShelf/jars.mask";
-import { produceCrateApplesMask } from "../masks/objects/produceCrate/apples.mask";
-import { produceCrateCrateMask } from "../masks/objects/produceCrate/crate.mask";
-import { produceCrateGreensMask } from "../masks/objects/produceCrate/greens.mask";
-import { produceCrateOrangesMask } from "../masks/objects/produceCrate/oranges.mask";
-import { produceCrateSlatsMask } from "../masks/objects/produceCrate/slats.mask";
 import { sinkBasinMask } from "../masks/objects/sink/basin.mask";
 import { sinkCabinetMask } from "../masks/objects/sink/cabinet.mask";
 import { sinkFaucetMask } from "../masks/objects/sink/faucet.mask";
@@ -51,12 +39,11 @@ import { stovePotMask } from "../masks/objects/stove/pot.mask";
 import { stoveWindowMask } from "../masks/objects/stove/window.mask";
 import { tableHemMask } from "../masks/objects/table/hem.mask";
 import { tableLegMask } from "../masks/objects/table/leg.mask";
-import { tablePlateMask } from "../masks/objects/table/plate.mask";
 import { tableTopMask } from "../masks/objects/table/top.mask";
 import type { ObjectId } from "../types";
 import type { TileTheme } from "../tiles/palettes";
 import type { ObjectRampId } from "./ramps";
-import { fruitItemParts, fruitTreeParts } from "./fruitTree";
+import { fruitItemParts, fruitTreeParts } from "./farm/fruitTree";
 import { chickenCoopBodyMask } from "../masks/objects/chickenCoop/body.mask";
 import { chickenCoopDoorMask } from "../masks/objects/chickenCoop/door.mask";
 import { chickenCoopNestMask } from "../masks/objects/chickenCoop/nest.mask";
@@ -65,11 +52,12 @@ import { chickenCoopRoofMask } from "../masks/objects/chickenCoop/roof.mask";
 import { waterTroughBodyMask } from "../masks/objects/waterTrough/body.mask";
 import { waterTroughGlintMask } from "../masks/objects/waterTrough/glint.mask";
 import { waterTroughWaterMask } from "../masks/objects/waterTrough/water.mask";
-import { fenceCornerParts } from "./fences";
-import { plateItemParts } from "./plates";
-import { workshopParts } from "./workshop";
-import { rubbleParts } from "./rubble";
-import { cropParts, vegItemParts } from "./vegetables";
+import { fenceCornerParts } from "./structures/fences";
+import { workshopParts } from "./workshop/workshop";
+import { rubbleParts } from "./ruins/rubble";
+import { families, familyIds, type FamilyId } from "./families";
+import { defaultParams } from "./params";
+import { cropParts, vegItemParts } from "./farm/vegetables";
 
 /**
  * One mask of an object, drawn with a fixed ramp. `x` and `y` are the pixel
@@ -98,8 +86,6 @@ export const objectParts: Record<ObjectId, readonly ObjectPart[]> = {
     fruit_tree: fruitTreeParts(),
     // 1×1 tile, sits on the ground. Picked fruit.
     ...fruitItemParts,
-    // 1×1 tile, sits on the ground. A plate of food, or an empty one. See plates.ts.
-    ...plateItemParts,
     // Vegetables: growing in a field (1×1, and corn 1×2) and picked (1×1). See vegetables.ts.
     ...cropParts,
     ...vegItemParts,
@@ -129,26 +115,12 @@ export const objectParts: Record<ObjectId, readonly ObjectPart[]> = {
         { mask: counterBodyMask, ramp: "wood", x: 1, y: 2 },
         { mask: counterTopMask, ramp: "wood_light", x: 1, y: 2 }
     ],
-    // 1×2 tiles (16×32). A frame with three rows of books, one mask in three colours.
-    bookshelf: [
-        { mask: bookshelfFrameMask, ramp: "wood", x: 1, y: 1 },
-        { mask: bookshelfBooksMask, ramp: "book_blue", x: 2, y: 3 },
-        { mask: bookshelfBooksMask, ramp: "book_red", x: 2, y: 12 },
-        { mask: bookshelfBooksMask, ramp: "book_green", x: 2, y: 21 }
-    ],
-    // 2×2 tiles (32×32), sits on the floor. A cloth rug with a gold border ring.
-    rug: [
-        { mask: rugClothMask, ramp: "cloth_red", x: 2, y: 2 },
-        { mask: rugRingMask, ramp: "gold", x: 6, y: 6 }
-    ],
-    // 2×1 tiles (32×16). A cloth over a top, two legs and two plates.
+    // 2×1 tiles (32×16). A cloth over a top and two legs, laid with nothing.
     table: [
         { mask: tableLegMask, ramp: "wood", x: 3, y: 9 },
         { mask: tableLegMask, ramp: "wood", x: 27, y: 9 },
         { mask: tableTopMask, ramp: "cloth_white", x: 1, y: 2 },
-        { mask: tableHemMask, ramp: "cloth_white", tone: "shadow", x: 1, y: 8 },
-        { mask: tablePlateMask, ramp: "gold", tone: "highlight", x: 7, y: 4 },
-        { mask: tablePlateMask, ramp: "gold", tone: "highlight", x: 20, y: 4 }
+        { mask: tableHemMask, ramp: "cloth_white", tone: "shadow", x: 1, y: 8 }
     ],
     // 1×1 tile. A chair seen from the front: a backrest, a seat and two legs.
     chair: [
@@ -204,22 +176,6 @@ export const objectParts: Record<ObjectId, readonly ObjectPart[]> = {
         { mask: cashRegisterScreenMask, ramp: "glass", tone: "highlight", x: 5, y: 2 },
         { mask: cashRegisterKeysMask, ramp: "gold", tone: "highlight", x: 5, y: 4 }
     ],
-    // 1×2 tiles (16×32). The bookshelf's frame with jars, boxes and cans on its three shelves.
-    grocery_shelf: [
-        { mask: bookshelfFrameMask, ramp: "wood", x: 1, y: 1 },
-        { mask: groceryShelfJarsMask, ramp: "gold", x: 2, y: 3 },
-        { mask: groceryShelfBoxesMask, ramp: "fruit_red", x: 2, y: 12 },
-        { mask: groceryShelfCansMask, ramp: "book_green", x: 2, y: 23 }
-    ],
-    // 1×1 tile. A wooden crate heaped with apples, oranges and greens.
-    produce_crate: [
-        { mask: produceCrateCrateMask, ramp: "wood", x: 1, y: 7 },
-        { mask: produceCrateSlatsMask, ramp: "wood", tone: "shadow", x: 1, y: 10 },
-        { mask: produceCrateSlatsMask, ramp: "wood", tone: "shadow", x: 1, y: 13 },
-        { mask: produceCrateApplesMask, ramp: "fruit_red", x: 2, y: 3 },
-        { mask: produceCrateOrangesMask, ramp: "fruit_orange", x: 6, y: 2 },
-        { mask: produceCrateGreensMask, ramp: "veg_cabbage", x: 10, y: 3 }
-    ],
     // 1×1 tile. A framed slate board with chalk writing, meant to hang on a wall.
     chalkboard: [
         { mask: chalkboardFrameMask, ramp: "wood", x: 1, y: 2 },
@@ -230,6 +186,8 @@ export const objectParts: Record<ObjectId, readonly ObjectPart[]> = {
     ...workshopParts,
     // Stones and sticks, and the piles built from them (a pile is drawn from its `count`, see rubble.ts).
     ...rubbleParts,
+    // What a tent is furnished with, the clothes line and the camp's daily things, and the plants of a warm, dry country. See camp/.
+    ...(Object.fromEntries(familyIds.map((id) => [id, families[id].parts(defaultParams(families[id]))])) as unknown as Record<FamilyId, readonly ObjectPart[]>),
     // 1×1 tile, sits on the ground. One flower mask used three times.
     flower: [
         { mask: flowerMask, ramp: "flower_red", seasonal: { spring: "flower_pink", autumn: "flower_orange", winter: "flower_frost", ash: "flower_ash" }, x: 3, y: 3 },

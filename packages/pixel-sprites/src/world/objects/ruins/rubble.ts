@@ -1,16 +1,16 @@
-import type { ObjectInfo } from "./objects";
-import type { ObjectPart } from "./objectParts";
-import type { FruitTreeOptions } from "./fruitTree";
-import { produceCount } from "./fruitTree";
-import type { RubbleId } from "../types";
-import { rubbleRock1Mask } from "../masks/objects/rubble/rock1.mask";
-import { rubbleRock2Mask } from "../masks/objects/rubble/rock2.mask";
-import { rubbleRock3Mask } from "../masks/objects/rubble/rock3.mask";
-import { rubbleRock4Mask } from "../masks/objects/rubble/rock4.mask";
-import { rubblePlankMask } from "../masks/objects/rubble/plank.mask";
-import { rubbleSlantMask } from "../masks/objects/rubble/slant.mask";
-import { rubbleRebarMask } from "../masks/objects/rubble/rebar.mask";
-import { rubbleSpikeMask } from "../masks/objects/rubble/spike.mask";
+import type { ObjectInfo } from "../objects";
+import type { ObjectPart } from "../objectParts";
+import type { FruitTreeOptions } from "../farm/fruitTree";
+import { produceCount } from "../farm/fruitTree";
+import type { RubbleId } from "../../types";
+import { rubbleRock1Mask } from "../../masks/objects/rubble/rock1.mask";
+import { rubbleRock2Mask } from "../../masks/objects/rubble/rock2.mask";
+import { rubbleRock3Mask } from "../../masks/objects/rubble/rock3.mask";
+import { rubbleRock4Mask } from "../../masks/objects/rubble/rock4.mask";
+import { rubblePlankMask } from "../../masks/objects/rubble/plank.mask";
+import { rubbleSlantMask } from "../../masks/objects/rubble/slant.mask";
+import { rubbleRebarMask } from "../../masks/objects/rubble/rebar.mask";
+import { rubbleSpikeMask } from "../../masks/objects/rubble/spike.mask";
 
 /**
  * Rubble: single stones and sticks, and piles built from them. A `rock_pile` (2×2 tiles) and a `rock_heap` (1×1) show the first `count` of

@@ -1,10 +1,10 @@
 import type { Raster } from "../../core/compose";
 import { Canvas, HOLE, bell, crack, cut, edges, heap, hole, ragged, scorch, seeded, walk, type Breaks } from "../damageTools";
-import type { CropId, FenceCornerId, FruitId, FurnishingId, ObjectId, PlateId, RubbleId, VegId, WorkshopId } from "../types";
-import { fruitIds } from "./fruitTree";
-import { fenceCornerIds } from "./fences";
-import { plateIds } from "./plates";
-import { cropIds, vegIds } from "./vegetables";
+import type { CropId, FamilyId, FenceCornerId, FruitId, FurnishingId, ObjectId, RubbleId, VegId, WorkshopId } from "../types";
+import { plantFamilies } from "./nature/plants";
+import { fruitIds } from "./farm/fruitTree";
+import { fenceCornerIds } from "./structures/fences";
+import { cropIds, vegIds } from "./farm/vegetables";
 import { objectRamps } from "./ramps";
 
 // War damage for an object. Like a building's it is a pass over the finished picture, seeded from the object's key, so an
@@ -207,13 +207,12 @@ const smallRecipe: Recipe = (c, rng, breaks, level) => {
     return half(level) ? 0.3 : 0.55;
 };
 
-const base: Record<Exclude<ObjectId, FurnishingId | WorkshopId | RubbleId | "fence_side" | FenceCornerId>, Recipe> = {
+const base: Record<Exclude<ObjectId, FurnishingId | WorkshopId | RubbleId | Exclude<FamilyId, "rug" | "shelf"> | "fence_side" | FenceCornerId>, Recipe> = {
     tree: treeRecipe,
     fruit_tree: fruitTreeRecipe,
     ...(Object.fromEntries(fruitIds.map((id) => [id, smallRecipe])) as unknown as Record<FruitId, Recipe>),
     ...(Object.fromEntries(cropIds.map((id) => [id, smallRecipe])) as unknown as Record<CropId, Recipe>),
     ...(Object.fromEntries(vegIds.map((id) => [id, smallRecipe])) as unknown as Record<VegId, Recipe>),
-    ...(Object.fromEntries(plateIds.map((id) => [id, smallRecipe])) as unknown as Record<PlateId, Recipe>),
     // Planks gone from the middle and a post broken; a ruin is two stumps and the planks in the dirt.
     fence: (c, rng, breaks, level) => {
         const gx = 5 + Math.floor(rng() * 4);
@@ -266,7 +265,7 @@ const base: Record<Exclude<ObjectId, FurnishingId | WorkshopId | RubbleId | "fen
         return 0.4;
     },
     // Books gone from a shelf and a corner broken; a ruin is a low heap of planks and the books on the floor.
-    bookshelf: (c, rng, breaks, level) => {
+    shelf: (c, rng, breaks, level) => {
         if (half(level)) {
             bite(c, rng, breaks, rng() < 0.5 ? 1 : 7, 9, 8);
             const band = 3 + Math.floor(rng() * 18);
@@ -315,8 +314,6 @@ const recipes: Record<ObjectId, Recipe> = {
     chicken_coop: base.door,
     water_trough: base.door,
     cash_register: base.door,
-    grocery_shelf: base.bookshelf,
-    produce_crate: base.door,
     chalkboard: base.door,
     // Wide things break like a counter, small things on the ground like fruit, the rest like a door.
     solar_panel: base.door,
@@ -333,14 +330,17 @@ const recipes: Record<ObjectId, Recipe> = {
     olive_stump: base.door,
     book: smallRecipe,
     keyboard: smallRecipe,
-    laptop: smallRecipe,
-    laptop_off: smallRecipe,
-    desk_laptop: base.counter,
     // Rubble is already broken: a pile, a heap, a stone or a stick wears the small-thing damage.
     rock: smallRecipe,
     stick: smallRecipe,
     rock_pile: smallRecipe,
-    rock_heap: smallRecipe
+    rock_heap: smallRecipe,
+    // The camp: cloth and small things like fruit, what stands like a door, a plant like a door too (bitten, then a stump).
+    ...(Object.fromEntries(["mattress", "prayer_mat", "cup", "bowl", "plate", "tray", "burger", "pizza", "noodles", "salad", "cake", "bread", "laundry", "clothesline", "jerrycan", "lantern", "cooking_pot", "teapot", "laptop", "jar", "can", "packet", "tools", "circuit_board", "sack", "washing_tub", "pail", "water_jug", "stool"].map((id) => [id, smallRecipe])) as unknown as Record<FamilyId, Recipe>),
+    ...(Object.fromEntries(["gas_cylinder", "camp_table", "crate", "brick_stove", ...Object.keys(plantFamilies)].map((id) => [id, base.door])) as unknown as Record<FamilyId, Recipe>),
+    // A desk breaks like a counter, a shelf like the old bookshelf (its goods come off it).
+    desk: base.counter,
+    shelf: base.shelf
 };
 
 /**
@@ -378,7 +378,7 @@ function keepConnected(c: Canvas, root: number) {
 const plain = (id: ObjectId, level: Level) => (id === "tree" || id === "fruit_tree") && level === "half";
 
 /** The ground objects scorch where they are, with no broken top, so they get no edges of lit stone. */
-const ground = new Set<ObjectId>(["rug", "flower", ...fruitIds, ...vegIds, ...plateIds]);
+const ground = new Set<ObjectId>(["rug", "flower", ...fruitIds, ...vegIds, "mattress", "prayer_mat", "cup", "bowl", "plate", "tray", "tools", "circuit_board", "burger", "pizza", "noodles", "salad", "cake", "bread"]);
 
 /**
  * Returns the object's picture, damaged. `key` is the object's cache key, which seeds every choice, and `raster` is the object

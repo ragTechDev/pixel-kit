@@ -3,8 +3,10 @@ import { Icon, PixelImage } from "@ragtechdev/pixel-sprites/react";
 import { colorDepths, colorRamps, paletteNames, produceLimits, treeBearings, treeCrops, treeStages, palettePresets, defaultTileTheme, parseHex, tileColorGroups, tilePalettes, tileThemes, type ColorName, type HexColor, toSvg, toVariant, variantSizes, type Raster, type IconId, type PalettePreset, type VariantOptions } from "@ragtechdev/pixel-sprites";
 import { CustomColours } from "./CustomColours";
 import { useMediaQuery } from "./hooks";
+import { objectParams } from "@ragtechdev/pixel-sprites";
+import { paramLabel, valueLabel } from "./labels";
 import { recolor, type ColorMap } from "./recolor";
-import { damageOf, growOf, idleOf, piecesOf, setQuery, themeOf, tileColorsOf, tileGroupNames, variantOf, type Route } from "./router";
+import { paramsOf, damageOf, growOf, idleOf, piecesOf, setQuery, themeOf, tileColorsOf, tileGroupNames, variantOf, type Route } from "./router";
 
 const BIT_LABEL: Record<number, string> = { 1: "1-bit (2 colours)", 2: "2-bit (4 greys)" };
 
@@ -135,6 +137,24 @@ export function FruitTreeControls({ route }: { route: Route }) {
                 onPick={(n) => n !== undefined && setQuery(route, { count: n === (produceLimits.fruit_tree ?? 8) ? undefined : String(n) })} />
             <Chips label="Crop" value={tree.crop} options={treeCrops} nativeLabel={false}
                 onPick={(c) => c && setQuery(route, { crop: c === "apple" ? undefined : c })} />
+        </div>
+    );
+}
+
+/**
+ * The parameters of an object that is one item in several forms: a rug's pattern and size, a mattress's size, a palm's species. Each is a row of
+ * choices, and the picture, the footprint and the snippets all follow what is picked. They live in the address like the other options.
+ */
+export function ParamControls({ route, id }: { route: Route; id: string }) {
+    const choices = objectParams[id as keyof typeof objectParams];
+    const picked = paramsOf(route, id);
+    if (!choices || !picked) return null;
+    return (
+        <div className="stack">
+            {Object.entries(choices).map(([name, values]) => (
+                <Chips key={name} label={paramLabel(name)} value={picked[name]} options={values} show={valueLabel} nativeLabel={false}
+                    onPick={(v) => v && setQuery(route, { [`p-${name}`]: v === values[0] ? undefined : v })} />
+            ))}
         </div>
     );
 }
@@ -363,7 +383,7 @@ export function Popover({ label, onClose, children }: { label: string; onClose: 
     );
 }
 
-export function Detail({ name, raster: shownRaster, base, facts, snippets, colors, palette, onPalette, idle, onIdle, onClose }: {
+export function Detail({ name, raster: shownRaster, base, facts, snippets, colors, examples, palette, onPalette, idle, onIdle, onClose }: {
     /** The faded idle look, for items that have one. */
     idle?: boolean;
     onIdle?: (idle: boolean) => void;
@@ -373,6 +393,8 @@ export function Detail({ name, raster: shownRaster, base, facts, snippets, color
     name: string;
     /** Extra controls under the facts, such as the item's colour options. */
     colors?: ReactNode;
+    /** Scenes that put the item together with others, under the snippets. */
+    examples?: ReactNode;
     /** The asset at its native size and colours. */
     base: Raster;
     raster: Raster;
@@ -418,6 +440,7 @@ export function Detail({ name, raster: shownRaster, base, facts, snippets, color
                             <CodeBlock code={s.code} />
                         </div>
                     ))}
+                    {examples}
                     <div className="h" style={{ marginTop: 6 }}>All variants</div>
                     <VariantMatrix raster={base} />
                 </div>

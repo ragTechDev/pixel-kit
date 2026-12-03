@@ -14,8 +14,8 @@ export const menu: readonly { readonly dish: Dish; readonly name: string; readon
 
 if (menu.some((m, i) => m.dish !== dishes[i])) throw new Error("the menu lists the dishes in order");
 
-/** The plate a dish is served on. */
-export const plateOf = (dish: Dish): ObjectId => `plate_${dish}`;
+/** What a dish is served as: the plate with the dish drawn over it (the kit keeps them as separate items). */
+export const plateOf = (dish: Dish): ObjectId => `serve_${dish}` as ObjectId;
 
 const ROW = 15;
 const PAD = 4;

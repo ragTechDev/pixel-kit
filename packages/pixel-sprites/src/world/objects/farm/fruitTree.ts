@@ -1,15 +1,15 @@
-import { getMaskHeight, getMaskWidth, type PixelMask } from "../../core/maskUtils";
-import { seeded } from "../damageTools";
-import { fruitCherryMask } from "../masks/objects/fruit/cherry.mask";
-import { fruitLemonMask } from "../masks/objects/fruit/lemon.mask";
-import { fruitOliveMask } from "../masks/objects/fruit/olive.mask";
-import { fruitPearMask } from "../masks/objects/fruit/pear.mask";
-import { fruitRoundMask } from "../masks/objects/fruit/round.mask";
-import { fruitTreeSaplingLeavesMask } from "../masks/objects/fruitTree/saplingLeaves.mask";
-import { fruitTreeSaplingStemMask } from "../masks/objects/fruitTree/saplingStem.mask";
-import type { FruitId, TreeCrop } from "../types";
-import type { ObjectPart } from "./objectParts";
-import type { ObjectRampId } from "./ramps";
+import { getMaskHeight, getMaskWidth, type PixelMask } from "../../../core/maskUtils";
+import { seeded } from "../../damageTools";
+import { fruitCherryMask } from "../../masks/objects/fruit/cherry.mask";
+import { fruitLemonMask } from "../../masks/objects/fruit/lemon.mask";
+import { fruitOliveMask } from "../../masks/objects/fruit/olive.mask";
+import { fruitPearMask } from "../../masks/objects/fruit/pear.mask";
+import { fruitRoundMask } from "../../masks/objects/fruit/round.mask";
+import { fruitTreeSaplingLeavesMask } from "../../masks/objects/fruitTree/saplingLeaves.mask";
+import { fruitTreeSaplingStemMask } from "../../masks/objects/fruitTree/saplingStem.mask";
+import type { FruitId, TreeCrop } from "../../types";
+import type { ObjectPart } from "../objectParts";
+import type { ObjectRampId } from "../ramps";
 
 // A fruit tree is drawn from a few numbers rather than a mask per picture: a crown is a pile of round clumps, and the same pile scaled
 // down is the young tree. The clumps give the crown its shape, the dark crescent under each one and the line where one hides another,

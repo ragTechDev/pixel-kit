@@ -85,7 +85,7 @@ export const houseMap = defineMap(houseTileset, [
     "LFEGSFFR"
 ], [
     ...at("window", [3, 1], [11, 1]),
-    ...at("bookshelf", [1, 2], [2, 2], [13, 2], [14, 2]),
+    ...at("shelf", [1, 2], [2, 2], [13, 2], [14, 2]),
     ...at("counter", [5, 4], [7, 4], [9, 4]),
     ...at("rug", [7, 7])
 ]);

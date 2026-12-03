@@ -1,5 +1,5 @@
 import { composeSprites, layerBounds } from "../core/compose";
-import { OBJECT_FOOT, objectInfo, objectLayers } from "./objects/objects";
+import { OBJECT_FOOT, objectInfoOf, objectLayers } from "./objects/objects";
 import { buildingVolumes } from "./buildings/volumes";
 import { resolveBuildingConfig } from "./buildings/config";
 import { doorColumn } from "./buildings/facade";
@@ -57,7 +57,7 @@ function compute(map: TileMap): Boxes {
 
     // A standing object is solid where it is drawn inside the cells its footprint blocks: a tree trunk is as wide as the trunk, not the tile.
     for (const placed of map.objects) {
-        const info = objectInfo[placed.id];
+        const info = objectInfoOf(placed.id, placed.params);
         if (info.layer !== "standing") continue;
         let minX = Infinity;
         let minY = Infinity;
@@ -74,7 +74,7 @@ function compute(map: TileMap): Boxes {
         });
         if (minX === Infinity) continue;
         const area = { x: (placed.x + minX) * TILE_SIZE, y: (placed.y + minY) * TILE_SIZE, width: (maxX - minX) * TILE_SIZE, height: (maxY - minY) * TILE_SIZE };
-        const layers = objectLayers(placed.id, placed.x * TILE_SIZE, placed.y * TILE_SIZE, undefined, placed.color, "none", placed);
+        const layers = objectLayers(placed.id, placed.x * TILE_SIZE, placed.y * TILE_SIZE, undefined, placed.color, "none", placed, placed.params);
         const bounds = layerBounds(layers);
         const raster = composeSprites(layers, bounds);
         let x0 = Infinity;

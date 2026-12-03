@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from "react";
-import { colorDepths, objectDamage, produceLimits, paletteNames, treeBearings, treeCrops, treeStages, variantSizes, type ColorDepth, type FruitTreeOptions, type ObjectDamage, type PalettePreset, type VariantOptions, type VariantSize } from "@ragtechdev/pixel-sprites";
+import { colorDepths, objectDamage, objectParams, resolveParams, families, familyIds, type ObjectParams, produceLimits, paletteNames, treeBearings, treeCrops, treeStages, variantSizes, type ColorDepth, type FruitTreeOptions, type ObjectDamage, type PalettePreset, type VariantOptions, type VariantSize } from "@ragtechdev/pixel-sprites";
 import { colorRamps, defaultTileTheme, parseHex, tileColorGroups, tileThemes, type ColorName, type HexColor, type TileColorGroup, type TileColors, type TileTheme } from "@ragtechdev/pixel-sprites";
 
 export interface Route {
@@ -32,7 +32,9 @@ export function useRoute(): Route {
 
 /** The view options that stay in the address, so a link shares what you were looking at. */
 export const tileGroupNames = Object.keys(tileColorGroups) as TileColorGroup[];
-const KEPT = ["size", "bits", "palette", "theme", "idle", "color", "damage", "stage", "bearing", "crop", "count", ...tileGroupNames.map((g) => `tile-${g}`)] as const;
+/** Each parameter of an object that comes in more than one form has its own key (`p-size`), so a link keeps the form that was picked. */
+export const paramNames = [...new Set(Object.values(objectParams).flatMap((p) => Object.keys(p)))];
+const KEPT = [...paramNames.map((n) => `p-${n}`), "size", "bits", "palette", "theme", "idle", "color", "damage", "stage", "bearing", "crop", "count", ...tileGroupNames.map((g) => `tile-${g}`)] as const;
 
 export function href(path: string[], from: Route, extra: Record<string, string | undefined> = {}): string {
     const query = new URLSearchParams();
@@ -102,4 +104,11 @@ export function tileColorsOf(from: Route): TileColors | undefined {
         if (hex) colors[group] = hex;
     }
     return Object.keys(colors).length ? colors : undefined;
+}
+
+/** The form picked for an object that has parameters (`?p-size=large`): every parameter has a valid value, the default when the address does not name one. */
+export function paramsOf(from: Route, id: string): ObjectParams | undefined {
+    if (!(familyIds as readonly string[]).includes(id)) return undefined;
+    const given = Object.fromEntries(Object.keys(objectParams[id as keyof typeof objectParams]).map((n) => [n, from.query.get(`p-${n}`) ?? ""]));
+    return resolveParams(families[id as keyof typeof families], given);
 }

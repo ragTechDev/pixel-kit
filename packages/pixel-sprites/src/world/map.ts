@@ -1,16 +1,17 @@
+import type { ObjectParams } from "./objects/params";
 import type { ColorName } from "../core/colors";
 import { composeSprites, layerBounds, type Layer, type Raster } from "../core/compose";
 import { parseHex, type HexColor } from "../core/customColor";
 import { buildingBox, buildingFootprint, buildingLayers } from "./buildings/draw";
 import { resolveBuildingConfig, type BuildingConfig } from "./buildings/config";
 import { resolveTentConfig, tentBox, tentFootprint, tentLayers, type TentConfig } from "./buildings/tent";
-import { objectColors, objectDamage, objectIds, objectInfo, objectLayers, type ObjectDamage } from "./objects/objects";
+import { objectColors, objectDamage, objectIds, objectInfoOf, objectLayers, type ObjectDamage } from "./objects/objects";
 import { TILE_SIZE } from "./size";
 import { resolveTileEdges, softenTiles, type TileEdges } from "./softEdges";
 import { themeSlots, tileSprite } from "./tiles";
 import { resolveTheme, tileColorsKey, type TileColors } from "./tiles/palettes";
 import type { TileSet } from "./tileset";
-import { treeBearings, treeCrops, treeStages, type TreeBearing, type TreeStage } from "./objects/fruitTree";
+import { treeBearings, treeCrops, treeStages, type TreeBearing, type TreeStage } from "./objects/farm/fruitTree";
 import type { ObjectId, TileId, TreeCrop } from "./types";
 
 /** An object placed on a map. `x` and `y` are the tile coordinates of its top-left footprint tile. */
@@ -30,6 +31,8 @@ export interface PlacedObject {
     readonly crop?: TreeCrop;
     /** For a `fruit_tree`, `crop_tomato` or `crop_corn`: how many fruit, flowers, tomatoes or cobs it shows, up to `produceLimits` (the default). */
     readonly count?: number;
+    /** For an object that comes in more than one form (`objectParams`): the choices, such as `{ pattern: "stripe", size: "large" }` for a rug. A missing or unknown value is the default, and a larger form covers more tiles. */
+    readonly params?: ObjectParams;
 }
 
 /**
@@ -113,7 +116,7 @@ export function defineMap(tileset: TileSet, rows: readonly string[], objects: re
     const index = { standing: new Map<number, Occupant>(), ground: new Map<number, Occupant>() };
     for (const placed of objects) {
         if (!objectIds.includes(placed.id)) throw new Error(`Unknown object "${String(placed.id)}"`);
-        const info = objectInfo[placed.id];
+        const info = objectInfoOf(placed.id, placed.params);
         if (
             !Number.isInteger(placed.x) || !Number.isInteger(placed.y) ||
             placed.x < 0 || placed.y < 0 || placed.x + info.width > tilesWide || placed.y + info.height > tilesHigh
@@ -255,7 +258,7 @@ export function queryCell(map: TileMap, tx: number, ty: number): CellInfo | unde
     const key = ty * mapTileSize(map).width + tx;
     const standing = index?.standing.get(key);
     const ground = index?.ground.get(key);
-    const info = standing?.object && objectInfo[standing.object.id];
+    const info = standing?.object && objectInfoOf(standing.object.id, standing.object.params);
     return {
         tile,
         object: (standing ?? ground)?.object?.id,
@@ -323,7 +326,7 @@ export function buildMap(map: TileMap, theme?: string, colors?: TileColors, opti
         // Ground objects first, then standing ones and buildings from back to front so that a
         // tall object (a tree, a house) covers whatever stands behind it.
         const drawables = [
-            ...map.objects.map((o) => ({ standing: objectInfo[o.id].layer === "standing", bottom: o.y + objectInfo[o.id].height, x: o.x, layers: () => objectLayers(o.id, o.x * TILE_SIZE, o.y * TILE_SIZE, resolved, o.color, o.damage, o) })),
+            ...map.objects.map((o) => ({ standing: objectInfoOf(o.id, o.params).layer === "standing", bottom: o.y + objectInfoOf(o.id, o.params).height, x: o.x, layers: () => objectLayers(o.id, o.x * TILE_SIZE, o.y * TILE_SIZE, resolved, o.color, o.damage, o, o.params) })),
             ...map.buildings.map((b) => ({ standing: true, bottom: b.y + buildingBox(b.config).height, x: b.x, layers: () => buildingLayers(b.config, b.x * TILE_SIZE, b.y * TILE_SIZE) })),
             ...map.tents.map((t) => ({ standing: true, bottom: t.y + tentBox(t.config).height, x: t.x, layers: () => tentLayers(t.config, t.x * TILE_SIZE, t.y * TILE_SIZE) }))
         ].sort((a, b) => Number(a.standing) - Number(b.standing) || a.bottom - b.bottom || a.x - b.x);
@@ -377,8 +380,8 @@ export function mapDrawables(map: TileMap, theme?: string, colors?: TileColors, 
         const layers = terrainLayers(map, slots, edges);
         const standing: (MapDrawable & { readonly x0: number })[] = [];
         for (const o of map.objects) {
-            const info = objectInfo[o.id];
-            const objectLayer = objectLayers(o.id, o.x * TILE_SIZE, o.y * TILE_SIZE, resolved, o.color, o.damage, o);
+            const info = objectInfoOf(o.id, o.params);
+            const objectLayer = objectLayers(o.id, o.x * TILE_SIZE, o.y * TILE_SIZE, resolved, o.color, o.damage, o, o.params);
             if (info.layer === "ground") {
                 layers.push(...objectLayer);
                 continue;

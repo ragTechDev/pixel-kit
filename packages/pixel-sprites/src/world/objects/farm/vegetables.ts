@@ -1,22 +1,22 @@
-import { getMaskWidth, type PixelMask } from "../../core/maskUtils";
+import { getMaskWidth, type PixelMask } from "../../../core/maskUtils";
 import { produceCount, type FruitTreeOptions } from "./fruitTree";
-import { fruitRoundMask } from "../masks/objects/fruit/round.mask";
-import { vegetableBushMask } from "../masks/objects/vegetable/bush.mask";
-import { vegetableCabbageMask } from "../masks/objects/vegetable/cabbage.mask";
-import { vegetableCabbageVeinsMask } from "../masks/objects/vegetable/cabbageVeins.mask";
-import { vegetableCarrotMask } from "../masks/objects/vegetable/carrot.mask";
-import { vegetableCobMask } from "../masks/objects/vegetable/cob.mask";
-import { vegetablePumpkinMask } from "../masks/objects/vegetable/pumpkin.mask";
-import { vegetablePumpkinRibsMask } from "../masks/objects/vegetable/pumpkinRibs.mask";
-import { vegetableRadishMask } from "../masks/objects/vegetable/radish.mask";
-import { vegetableStalkMask } from "../masks/objects/vegetable/stalk.mask";
-import { vegetableStemMask } from "../masks/objects/vegetable/stem.mask";
-import { vegetableTomatoMask } from "../masks/objects/vegetable/tomato.mask";
-import { vegetableTurnipMask } from "../masks/objects/vegetable/turnip.mask";
-import { vegetableTuftMask } from "../masks/objects/vegetable/tuft.mask";
-import type { CropId, VegId, Vegetable } from "../types";
-import type { ObjectPart } from "./objectParts";
-import type { ObjectRampId } from "./ramps";
+import { fruitRoundMask } from "../../masks/objects/fruit/round.mask";
+import { vegetableBushMask } from "../../masks/objects/vegetable/bush.mask";
+import { vegetableCabbageMask } from "../../masks/objects/vegetable/cabbage.mask";
+import { vegetableCabbageVeinsMask } from "../../masks/objects/vegetable/cabbageVeins.mask";
+import { vegetableCarrotMask } from "../../masks/objects/vegetable/carrot.mask";
+import { vegetableCobMask } from "../../masks/objects/vegetable/cob.mask";
+import { vegetablePumpkinMask } from "../../masks/objects/vegetable/pumpkin.mask";
+import { vegetablePumpkinRibsMask } from "../../masks/objects/vegetable/pumpkinRibs.mask";
+import { vegetableRadishMask } from "../../masks/objects/vegetable/radish.mask";
+import { vegetableStalkMask } from "../../masks/objects/vegetable/stalk.mask";
+import { vegetableStemMask } from "../../masks/objects/vegetable/stem.mask";
+import { vegetableTomatoMask } from "../../masks/objects/vegetable/tomato.mask";
+import { vegetableTurnipMask } from "../../masks/objects/vegetable/turnip.mask";
+import { vegetableTuftMask } from "../../masks/objects/vegetable/tuft.mask";
+import type { CropId, VegId, Vegetable } from "../../types";
+import type { ObjectPart } from "../objectParts";
+import type { ObjectRampId } from "../ramps";
 
 // Farming art. The soil stages are tiles (untilled, tilled, seeded, sprouting), and a grown vegetable is an object stood on tilled soil, so
 // there is no tile for every vegetable and the soil is not drawn again for each. A vegetable has two pictures that share one mask:

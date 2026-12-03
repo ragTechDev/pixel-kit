@@ -186,7 +186,7 @@ export function createPlay(options: PlayOptions = { theme: "summer" }, view: Vie
         };
         // Speaking to an animal pets it: it stops and turns to the hero, and a heart rises. Holding something it likes (a vegetable, a fruit, a
         // plate of food) feeds it: the animal takes it. Anything else it turns away from, with a comment.
-        const treat = (id: ObjectId) => id.startsWith("veg_") || id.startsWith("fruit_") || (id.startsWith("plate_") && id !== "plate_empty");
+        const treat = (id: ObjectId) => id.startsWith("veg_") || id.startsWith("fruit_") || (id.startsWith("serve_"));
         const tendAnimal = (found: { herd: Herd; critter: Critter }) => {
             const { herd, critter } = found;
             const feed = carry.item && treat(carry.item.id);
@@ -244,11 +244,11 @@ export function createPlay(options: PlayOptions = { theme: "summer" }, view: Vie
         // One bite of the food held: a bite out of it, then nothing left but the plate.
         const eat = () => {
             const held = carry.item;
-            if (!held || carry.busy || held.id === "plate_empty" || !held.id.startsWith("plate_")) return false;
+            if (!held || carry.busy || held.id === "plate" || !held.id.startsWith("serve_")) return false;
             held.bites += 1;
             chewing = BITE;
             if (held.bites >= 2) {
-                held.id = "plate_empty";
+                held.id = "plate";
                 const yum = trimmedIcon("heart", "red");
                 popups.show(yum, () => ({ x: hero.x, y: hero.y - LIFT, width: TILE_SIZE, height: heroBox().raster.height }), yum, hero);
             }

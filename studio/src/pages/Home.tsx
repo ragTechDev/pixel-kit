@@ -190,7 +190,7 @@ img.src = toSvgDataUrl(buildMap(map, "autumn"), 2); // map: from defineMap`}
                             <div className="strip" aria-hidden>
                                 {c.to === "icons" && (["heart", "cottage", "quill", "mailbox"] as const).map((id) => <Icon key={id} id={id} pixelSize={3} />)}
                                 {c.to === "tiles" && (["grass", "water", "path", "roof"] as const).map((id) => <Tile key={id} id={id} pixelSize={3} />)}
-                                {c.to === "objects" && (["tree", "door", "bookshelf", "flower"] as const).map((id) => <WorldObject key={id} id={id} pixelSize={2} />)}
+                                {c.to === "objects" && (["tree", "door", "shelf", "flower"] as const).map((id) => <WorldObject key={id} id={id} pixelSize={2} />)}
                                 {c.to === "avatars" && <Avatar pixelSize={2} skinTone="medium" hairColor="black" />}
                                 {c.to === "worlds" && <World map={miniTown} pixelSize={1} />}
                                 {c.to === "docs" && <Icon id="notice_board" pixelSize={3} />}

@@ -805,15 +805,15 @@ test("at the restaurant's till the cashier takes an order from a menu, hands ove
     assert.equal(p.ordering(), 1);
     tap(p, "a");
     assert.equal(p.ordering(), undefined);
-    assert.equal(p.carrying(), "plate_pizza", "the second dish on the menu is handed over");
+    assert.equal(p.carrying(), "serve_pizza", "the second dish on the menu is handed over");
     wait(p, 1.2);
     // Holding food, A at the till does not order again: it eats. Two bites, then an empty plate.
     tap(p, "a");
     assert.equal(p.ordering(), undefined);
-    assert.equal(p.carrying(), "plate_pizza", "one bite and there is still pizza");
+    assert.equal(p.carrying(), "serve_pizza", "one bite and there is still pizza");
     wait(p, 0.5);
     tap(p, "a");
-    assert.equal(p.carrying(), "plate_empty", "the second bite finishes it");
+    assert.equal(p.carrying(), "plate", "the second bite finishes it");
     wait(p, 0.5);
     // The empty plate is put down, and then another can be ordered.
     tap(p, "a");
@@ -822,7 +822,7 @@ test("at the restaurant's till the cashier takes an order from a menu, hands ove
     tap(p, "a");
     assert.equal(p.ordering(), 0);
     tap(p, "a");
-    assert.equal(p.carrying(), "plate_burger");
+    assert.equal(p.carrying(), "serve_burger");
 });
 
 test("the animals keep to their own areas: hens in the fenced run, a cow and a sheep, with a calf and a lamb, in the pen round the barn, a dog and a puppy on the open ground in front, and ducks at the water", () => {
@@ -1269,7 +1269,7 @@ test("the hero chews with an open mouth for each bite they take of the food they
     tap(p, "a");
     assert.equal(p.ordering(), undefined);
     wait(p, 1.2);
-    assert.ok(p.carrying()?.startsWith("plate_"), "a plate is handed over");
+    assert.ok(p.carrying()?.startsWith("serve_"), "a plate is handed over");
     assert.equal(p.mood(), "awake");
     tap(p, "a");
     assert.equal(p.mood(), "eating", "a bite: the mouth is open and closing");
