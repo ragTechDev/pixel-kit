@@ -6,6 +6,7 @@ import {
     buildMap, buildObject, buildTile, defineMap, editMap, defineTileSet, solidBoxes, houseTileset, mapTileSize,
     colorRamps, colorableObjectIds, bushVegetables, produceLimits, cropIds, rootVegetables, treeCrops, treeStages, vegIds, vegetables, objectColors, objectIds, objectInfo, objectInfoOf, objectParams, objectRamps, queryCell, seasonalObjectIds, tileAt, defaultTileTheme, tileSeasons, tileIds, tilePalettes, tileThemes, townTileset
     , OBJECT_FOOT
+    , fireCycle, fireFrames
 } from "../dist/index.js";
 
 test("every tile is 16×16, opaque terrain, and only uses palette colours", () => {
@@ -621,4 +622,27 @@ test("a map places an object with parameters, covers the tiles of its form and b
     assert.equal(queryCell(map, 1, 1).object, "rug");
     assert.equal(queryCell(map, 1 + info.width - 1, 1 + info.height - 1).object, "rug");
     assert.throws(() => defineMap(houseTileset, ["ffff"], [{ id: "rug", x: 7, y: 0, params: { size: "large" } }]), /does not fit/);
+});
+
+test("a stove's fire and a lantern's flame have frames that differ, so a game can play fireCycle to make them flicker", () => {
+    assert.deepEqual([...fireFrames], ["lit", "flare", "dim"]);
+    for (const frame of fireCycle) assert.ok(fireFrames.includes(frame), `${frame} is a frame`);
+    assert.ok(new Set(fireCycle).size === fireFrames.length, "the cycle shows every frame");
+    const seen = (r) => JSON.stringify(r);
+    for (const [id, param] of [["brick_stove", "fire"], ["lantern", "fire"]]) {
+        const frames = fireFrames.map((frame) => seen(buildObject(id, undefined, undefined, undefined, undefined, { [param]: frame })));
+        assert.equal(new Set(frames).size, fireFrames.length, `${id}: each frame is its own picture`);
+    }
+    // A lantern with no choice made is the lantern at rest, as it was before it had frames.
+    assert.equal(seen(buildObject("lantern")), seen(buildObject("lantern", undefined, undefined, undefined, undefined, { fire: "lit" })));
+    assert.notEqual(seen(buildObject("brick_stove", undefined, undefined, undefined, undefined, { fire: "none" })), seen(buildObject("brick_stove", undefined, undefined, undefined, undefined, { fire: "dim" })), "a dim fire is still a fire");
+    // The size and the footprint do not change from frame to frame, so a game can swap frames in place.
+    for (const frame of fireFrames) assert.deepEqual(objectInfoOf("lantern", { fire: frame }), objectInfoOf("lantern", { fire: "lit" }));
+});
+
+test("washing hangs on a clothesline's own tile, and two pieces of washing still cannot share one", () => {
+    const line = { id: "clothesline", x: 2, y: 2, params: { piece: "line" } };
+    const shirt = { id: "laundry", x: 2, y: 2, params: { garment: "shirt" } };
+    assert.doesNotThrow(() => defineMap(townTileset, rows, [line, shirt]));
+    assert.throws(() => defineMap(townTileset, rows, [line, shirt, { ...shirt, params: { garment: "dress" } }]), /overlaps another overhead object/);
 });

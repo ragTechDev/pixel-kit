@@ -147,15 +147,15 @@ function compute(map: TileMap): Boxes {
         const box = tentBox(placed.config);
         const footprint = tentFootprint(placed.config);
         const door = footprint[box.height - 1].indexOf("D");
+        const doorEnd = footprint[box.height - 1].lastIndexOf("D") + 1;
         const left = placed.x * TILE_SIZE;
         const top = placed.y * TILE_SIZE;
         const bottom = (placed.y + box.height) * TILE_SIZE;
-        const doorLeft = (placed.x + door) * TILE_SIZE;
-        doors.push({ x: doorLeft, y: bottom - TILE_SIZE, width: TILE_SIZE, height: TILE_SIZE });
+        for (let column = door; column < doorEnd; column += 1) doors.push({ x: (placed.x + column) * TILE_SIZE, y: bottom - TILE_SIZE, width: TILE_SIZE, height: TILE_SIZE });
         const raster = buildTent(placed.config);
         const doorFrom = door * TILE_SIZE;
-        const doorTo = doorFrom + TILE_SIZE;
-        solid.push({ x: left + doorFrom, y: bottom - 2 * OBJECT_FOOT, width: TILE_SIZE, height: OBJECT_FOOT });
+        const doorTo = doorEnd * TILE_SIZE;
+        solid.push({ x: left + doorFrom, y: bottom - 2 * OBJECT_FOOT, width: doorTo - doorFrom, height: OBJECT_FOOT });
         // Rows with the same extent are one box.
         for (const [from, to] of [[0, doorFrom], [doorTo, raster.width]] as const) {
             let run: { x0: number; x1: number; y: number; rows: number } | undefined;

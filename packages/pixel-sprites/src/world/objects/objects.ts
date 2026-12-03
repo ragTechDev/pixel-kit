@@ -37,6 +37,11 @@ export interface ObjectInfo {
      * `OBJECT_FOOT`, unless it sets its own here.
      */
     readonly foot?: number;
+    /**
+     * Hangs above a walker's head, such as a rope ("rope") or washing on it ("washing"): it may share a tile with a standing object or
+     * with overhead things of another kind (a shirt on its line), and is only checked against overhead things of the same kind.
+     */
+    readonly overhead?: "rope" | "washing";
     /** A warp, such as a door. */
     readonly door?: true;
     /** Something you can interact across, such as a shop counter. */

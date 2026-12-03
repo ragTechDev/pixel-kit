@@ -29,18 +29,20 @@ interface Paths {
     readonly side: readonly Point[];
     /** Whether the hand is drawn over the face and head, as it is to the mouth. */
     readonly overHead?: true;
+    /** Whether the hand and forearm are in front of the body, so that from behind only the upper arm to the elbow shows and no hand. */
+    readonly inFront?: true;
 }
 
 const PATHS: Record<GesturePose, Paths> = {
     raised: { front: [[1, 0], [0, -2], [-1, -4], [-1, -6]], side: [[5, 0], [8, -1], [10, -3], [11, -5]] },
     cheer: { front: [[1, 0], [-1, -2], [-3, -4], [-3, -6]], side: [[5, 0], [8, -1], [10, -3], [11, -5]] },
     out: { front: [[1, 0], [-1, 0], [-3, 1]], side: [[5, 0], [8, 0], [11, 0]] },
-    reach: { front: [[1, 0], [1, 2], [3, 3]], side: [[5, 0], [8, 1], [11, 1]] },
-    carry: { front: [[1, 0], [1, 2], [5, 3]], side: [[5, 0], [6, 3], [9, 3]] },
+    reach: { front: [[1, 0], [1, 2], [3, 3]], side: [[5, 0], [8, 1], [11, 1]], inFront: true },
+    carry: { front: [[1, 0], [1, 2], [5, 3]], side: [[5, 0], [6, 3], [9, 3]], inFront: true },
     drink: { front: [[1, 0], [1, 2], [3, 0], [5, -2]], side: [[5, 0], [6, 2], [8, 0], [10, -2]], overHead: true },
     wave: { front: [[1, 0], [-2, 0], [-3, -3], [-3, -5]], side: [[5, 0], [8, 0], [10, -3]] },
     point: { front: [[1, 0], [-1, 0], [-3, 0]], side: [[5, 0], [8, 0], [11, 0]] },
-    work: { front: [[1, 0], [1, 2], [2, 4]], side: [[5, 0], [7, 3], [10, 4]] }
+    work: { front: [[1, 0], [1, 2], [2, 4]], side: [[5, 0], [7, 3], [10, 4]], inFront: true }
 };
 
 /** The columns the arms are set about, as the arm masks are: 0 to 12. A path flipped for the other arm goes to `MIRROR - x - 1` for a square at `x`. */
@@ -129,6 +131,8 @@ export function gestureFigure(pose: GesturePose, side: ArmSide, view: HeadOrient
     if (figure) return figure;
     const profile = view === "left" || view === "right";
     const arms: { arm: Cell[]; hand: Cell[]; wrist: Point; own: "left" | "right" }[] = [];
+    // From behind, a hand held in front of the body is not seen: the arm stops at the elbow and has no hand.
+    const behind = view === "back" && PATHS[pose].inFront === true;
     if (profile) {
         // One arm, facing right as drawn; facing left it is flipped across the middle.
         const cells = armCells(PATHS[pose].side, view === "left", false);
@@ -137,7 +141,8 @@ export function gestureFigure(pose: GesturePose, side: ArmSide, view: HeadOrient
         for (const own of sidesOf(pose, side)) {
             // The right arm is the path as it is from the front (the viewer's left), and the viewer's right from behind.
             const onViewersLeft = (own === "right") === (view === "front");
-            arms.push({ ...armCells(PATHS[pose].front, !onViewersLeft, false), own });
+            const cells = armCells(behind ? PATHS[pose].front.slice(0, 2) : PATHS[pose].front, !onViewersLeft, false);
+            arms.push({ ...(behind ? { ...cells, arm: [...cells.arm, ...cells.hand], hand: [] } : cells), own });
         }
     }
     const mask = (select: (c: Cell) => boolean) => maskOf(arms.flatMap((a) => [...a.arm, ...a.hand].filter(select)));
@@ -146,7 +151,7 @@ export function gestureFigure(pose: GesturePose, side: ArmSide, view: HeadOrient
     const sleeve = (reach: number) => maskOf(arms.flatMap((a) => a.arm.filter((c) => c.part <= reach)));
     void mask;
     const centre = (a: { hand: Cell[] }): Point => [Math.min(...a.hand.map((c) => c.x)) + 1, Math.min(...a.hand.map((c) => c.y)) + 1];
-    const hands = Object.fromEntries(arms.map((a) => [a.own, centre(a)])) as GestureFigure["hands"];
+    const hands = Object.fromEntries(arms.filter((a) => a.hand.length > 0).map((a) => [a.own, centre(a)])) as GestureFigure["hands"];
     figure = { arm: bare, hand, sleeves: { cap: sleeve(SLEEVE_REACH.cap), short: sleeve(SLEEVE_REACH.short), long: sleeve(SLEEVE_REACH.long) }, overHead: PATHS[pose].overHead === true, hands };
     figures.set(key, figure);
     return figure;

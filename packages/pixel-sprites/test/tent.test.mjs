@@ -32,13 +32,19 @@ test("colours: a common colour and a hex colour work, anything else falls back",
     assert.ok(buildTent({ color: "#336699" }).colors.includes("#336699"));
 });
 
-test("the footprint is solid with the doorway at the foot of the middle column", () => {
+test("the footprint is solid with the doorway at the foot of the middle: one column for an odd width, the two middle columns for an even one", () => {
     for (const size of tentSizes) {
         const rows = tentFootprint({ size });
         assert.equal(rows.length, size - 1);
         assert.ok(rows.every((r) => r.length === size));
-        assert.equal(rows.join("").split("D").length - 1, 1);
+        const doors = size % 2 === 0 ? 2 : 1;
+        assert.equal(rows.join("").split("D").length - 1, doors, `${size} wide has ${doors}`);
         assert.equal(rows[rows.length - 1][Math.floor(size / 2)], "D");
+        // The doorway is drawn in the middle of the picture, so it is open on both sides of it: the middle of the picture is inside the doorway.
+        const first = rows[rows.length - 1].indexOf("D");
+        const last = rows[rows.length - 1].lastIndexOf("D") + 1;
+        assert.ok(first * TILE_SIZE <= (size * TILE_SIZE) / 2 - 1 && last * TILE_SIZE >= (size * TILE_SIZE) / 2 + 1, `${size}: the doorway spans the middle`);
+        assert.equal(last - first, doors, "and it is one block of columns");
     }
 });
 
@@ -49,15 +55,20 @@ test("a placed tent blocks walking, has a doorway, covers what is behind it and 
     assert.equal(map.tents.length, 1);
     assert.equal(queryCell(map, 1, 1).solid, true);
     assert.equal(queryCell(map, 1, 1).tent, map.tents[0]);
-    const door = queryCell(map, 3, 3);
-    assert.equal(door.door, true);
-    assert.equal(door.solid, false);
-    assert.deepEqual(doorBoxes(map), [{ x: 3 * TILE_SIZE, y: 3 * TILE_SIZE, width: TILE_SIZE, height: TILE_SIZE }]);
+    for (const x of [2, 3]) {
+        const door = queryCell(map, x, 3);
+        assert.equal(door.door, true, `column ${x} is the doorway: the drawn door is centred between 2 and 3`);
+        assert.equal(door.solid, false);
+    }
+    assert.equal(queryCell(map, 1, 3).door, false);
+    assert.deepEqual(doorBoxes(map), [2, 3].map((x) => ({ x: x * TILE_SIZE, y: 3 * TILE_SIZE, width: TILE_SIZE, height: TILE_SIZE })));
     const covers = (x, y) => solidBoxes(map).some((b) => x >= b.x && x < b.x + b.width && y >= b.y && y < b.y + b.height);
     assert.ok(!covers(2 * TILE_SIZE, 2 * TILE_SIZE), "a tent has depth: its body above the front is open, so something can walk behind it");
     assert.ok(!covers(2 * TILE_SIZE, 1 * TILE_SIZE + 2), "the peak is open: something can stand behind the tent");
     assert.equal(queryCell(map, 2, 1).solid, true, "for a walker on tiles the whole tent is still solid");
-    assert.ok(covers(2 * TILE_SIZE, 3 * TILE_SIZE + 10), "the front blocks");
+    assert.ok(covers(1 * TILE_SIZE + 2, 3 * TILE_SIZE + 10), "the front blocks");
+    assert.ok(covers(4 * TILE_SIZE + 2, 3 * TILE_SIZE + 10), "on both sides of the doorway");
+    assert.ok(!covers(2 * TILE_SIZE + 2, 3 * TILE_SIZE + 10), "the doorway is open on the left of its middle too");
     assert.ok(!covers(3 * TILE_SIZE + 2, 3 * TILE_SIZE + 10), "the doorway is open at its foot");
     assert.equal(mapDrawables(map).standing.length, 1);
     assert.equal(buildMap(map).width, 8 * TILE_SIZE);
@@ -75,15 +86,15 @@ test("only the front of a tent blocks: its lowest rows, as wide as they are draw
         const blocked = (x, y) => boxes.some((b) => x >= b.x && x < b.x + b.width && y >= b.y && y < b.y + b.height);
         for (let y = 0; y < r.height - OBJECT_FOOT; y += 1) {
             for (let x = 0; x < r.width; x += 1) {
-                const lintel = x >= 2 * TILE_SIZE && x < 3 * TILE_SIZE && y >= r.height - 2 * OBJECT_FOOT;
+                const lintel = x >= 1 * TILE_SIZE && x < 3 * TILE_SIZE && y >= r.height - 2 * OBJECT_FOOT;
                 if (!lintel) assert.ok(!blocked(TILE_SIZE + x, y), `${style}: (${x}, ${y}) is behind the front and open`);
             }
         }
-        const doorFrom = 2 * TILE_SIZE;
+        const doorFrom = 1 * TILE_SIZE;
         assert.ok(!blocked(TILE_SIZE - 1, r.height - 1) && !blocked(TILE_SIZE + r.width, r.height - 1), `${style}: nothing blocks beside the tent`);
         for (let y = r.height - OBJECT_FOOT; y < r.height; y += 1) {
             for (let x = 0; x < r.width; x += 1) {
-                const inDoor = x >= doorFrom && x < doorFrom + TILE_SIZE;
+                const inDoor = x >= doorFrom && x < doorFrom + 2 * TILE_SIZE;
                 if (inDoor) assert.ok(!blocked(TILE_SIZE + x, y), `${style}: the doorway is open`);
                 else if (r.px[y * r.width + x] !== 0) assert.ok(blocked(TILE_SIZE + x, y), `${style}: the drawn front blocks at (${x}, ${y})`);
             }

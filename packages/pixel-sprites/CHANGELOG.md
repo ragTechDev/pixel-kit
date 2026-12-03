@@ -10,6 +10,21 @@ To draft the next entry from the commit history, run `pnpm changelog pixel-sprit
 
 <!-- next-release -->
 
+## [Unreleased]
+
+### Added
+- **`placeAvatar`, `avatarFrame`, `avatarHandPoint` and `avatarPortrait`** set an avatar on a map tile (the feet at the foot of the tile, an emote's extra size shifted away, a sitting or lying body by its rest point), find where its hands are on that tile, and cut a head-and-shoulders portrait. **`trimRaster`** cuts the empty edges off a picture, and **`buildHeldObject`** is an object at avatar scale, trimmed, to hold in a hand. `Facing` and `Placement` are the types.
+- **Fire frames.** A `brick_stove`'s `fire` now takes `none`, `lit`, `flare` and `dim`, and a `lantern` has a new `fire` choice (`lit`, `flare`, `dim`; `lit` is the lantern as it was). `lit` is the flame at rest, `flare` is taller and `dim` is low and small, so a game that swaps frames makes the fire flicker. `fireCycle` is a ready loop of the frames (`lit`, `flare`, `lit`, `dim`, `flare`, `dim`) and `fireFrames` lists them. The size and footprint do not change from frame to frame.
+
+- **`stampRasters`** sets pictures on a new one, the later over the earlier. **`buildLeaf`** is an olive leaf at any angle, drawn clean in the `olive_leaf` colours. **`buildHandshake`** is two avatars shaking hands, set hand to hand on one ground.
+- **`buildTentWalls`** is the inside of a tent: the tarp walls round a room of any size (a back and a front picture, with a gap in the near wall for the way out) in the tent's canvas or dye.
+- **`flameAt`**, `burningObjects`, `burningIds` and `FLICKER_STEP` give a placed stove or lantern at the frame of `fireCycle` it is on at a given time, each out of step with its neighbour, to draw over the map's object.
+- **Overhead objects.** `ObjectInfo.overhead` (`rope` or `washing`) marks a thing that hangs above a walker's head. It may share a tile with a standing object or with overhead things of the other kind, so a `laundry` garment can hang on the same tile as a `clothesline` piece; two of the same kind still cannot overlap. The clothesline's rope and the laundry use it.
+
+### Changed
+- An even-width tent (size 4) now has two open door cells at the foot of its doorway, the two tiles the drawn door spans, so a walker can enter from either side of it (`tentFootprint` gives `##DD##`-style rows; odd widths keep one). `queryCell` reports `door` and `tent` on both.
+- From behind, the `reach`, `carry` and `work` gestures show the arm to the elbow and no hand, as the hand is in front of the body, and `avatarHands` has no hands for them in the back view. The other views are unchanged.
+
 ## [0.23.0] - 2026-12-03
 
 ### Added

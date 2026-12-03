@@ -114,6 +114,7 @@ export function defineMap(tileset: TileSet, rows: readonly string[], objects: re
     const tilesWide = width * tileset.blockSize;
     const tilesHigh = rows.length * tileset.blockSize;
     const index = { standing: new Map<number, Occupant>(), ground: new Map<number, Occupant>() };
+    const overhead = { rope: new Map<number, Occupant>(), washing: new Map<number, Occupant>() };
     for (const placed of objects) {
         if (!objectIds.includes(placed.id)) throw new Error(`Unknown object "${String(placed.id)}"`);
         const info = objectInfoOf(placed.id, placed.params);
@@ -136,12 +137,12 @@ export function defineMap(tileset: TileSet, rows: readonly string[], objects: re
         if (placed.bearing !== undefined && !treeBearings.includes(placed.bearing)) throw new Error(`Object "${placed.id}" cannot bear "${String(placed.bearing)}"`);
         if (placed.crop !== undefined && !treeCrops.includes(placed.crop)) throw new Error(`Object "${placed.id}" cannot be the crop "${String(placed.crop)}"`);
         if (placed.count !== undefined && typeof placed.count !== "number") throw new Error(`Object "${placed.id}" cannot hold "${String(placed.count)}" fruit`);
-        const cells = index[info.layer];
+        const cells = info.overhead ? overhead[info.overhead] : index[info.layer];
         for (let dy = 0; dy < info.height; dy += 1) {
             for (let dx = 0; dx < info.width; dx += 1) {
                 const key = (placed.y + dy) * tilesWide + placed.x + dx;
                 if (cells.has(key)) {
-                    throw new Error(`Object "${placed.id}" at (${placed.x}, ${placed.y}) overlaps another ${info.layer} object`);
+                    throw new Error(`Object "${placed.id}" at (${placed.x}, ${placed.y}) overlaps another ${info.overhead ? "overhead" : info.layer} object`);
                 }
                 cells.set(key, { object: placed, mark: info.footprint[dy][dx] });
             }

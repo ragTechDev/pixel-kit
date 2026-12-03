@@ -1,6 +1,8 @@
 import type { ObjectPart } from "../objectParts";
+import type { ObjectInfo } from "../objects";
 import { board, flat, LOW, solid, standing } from "../paint";
-import { clothColors, type Family } from "../params";
+import { byParams, clothColors, type Family } from "../params";
+import { fireFrames } from "../fire";
 
 /**
  * The things a camp runs on: a pail, a water jug, a gas cylinder, a jerrycan, a lantern, a sack, a washing tub, and the clothes line with its
@@ -83,13 +85,23 @@ const jerrycan = (): ObjectPart[] => [
     flat(board(8, 8).line(0, 0, 7, 7).line(7, 0, 0, 7), "book_green", "shadow", 4, 5)
 ];
 
-const lantern = (): ObjectPart[] => [
+/** The flame in the lantern's glass: `lit` at rest, `flare` taller and `dim` small (the frames of `fireCycle`). */
+const lanternFlame = (fire: string): ObjectPart =>
+    fire === "flare"
+        ? flat(board(2, 4).polygon([[1, 0], [2, 4], [0, 4]]), "flame", "highlight", 7, 7)
+        : fire === "dim"
+          ? flat(board(2, 2).polygon([[1, 0], [2, 2], [0, 2]]), "flame", "highlight", 7, 9)
+          : flat(board(2, 3).polygon([[1, 0], [2, 3], [0, 3]]), "flame", "highlight", 7, 8);
+
+const lantern = (fire: string): ObjectPart[] => [
     flat(board(8, 4).line(0, 3, 1, 0).line(1, 0, 6, 0).line(6, 0, 7, 3), "cast_iron", "highlight", 4, 1),
     solid(board(6, 2).rect(0, 0, 6, 2), "cast_iron", 5, 4),
     solid(board(6, 6).rect(0, 0, 6, 6), "glass", 5, 6),
-    flat(board(2, 3).polygon([[1, 0], [2, 3], [0, 3]]), "flame", "highlight", 7, 8),
+    lanternFlame(fire),
     solid(board(6, 2).rect(0, 0, 6, 2), "cast_iron", 5, 12)
 ];
+
+const lanternFamily: Family = { params: { fire: [...fireFrames] }, info: () => standing(1, 1, ["#"], LOW), parts: byParams((p) => lantern(p.fire!)) };
 
 const sack = (): ObjectPart[] => [
     solid(board(11, 10).oval(0, 0, 11, 10), "cloth_sand", 2, 5),
@@ -148,11 +160,11 @@ const garments = { shirt, trousers, dress, scarf, towel, socks, blanket } as con
 const garmentAccent = { shirt: "cloth_red", dress: "cloth_red", scarf: "cloth_red", socks: "cloth_red", blanket: "cloth_red", towel: "cloth_white", trousers: "book_blue" } as const;
 
 /** Washing hangs above a walker's head: it is open to walk under, and drawn in front. */
-const hanging = standing(1, 1, ["."]);
+const hanging = (overhead: "rope" | "washing"): ObjectInfo => ({ ...standing(1, 1, ["."]), overhead });
 
 const laundry: Family = {
     params: { garment: Object.keys(garments) },
-    info: () => hanging,
+    info: () => hanging("washing"),
     parts: (p) => garments[p.garment as keyof typeof garments](),
     color: { names: clothColors, ramps: (p) => [garmentAccent[p.garment as keyof typeof garmentAccent]] }
 };
@@ -160,7 +172,7 @@ const laundry: Family = {
 /** A stretch of rope, and the post that ends it on either side. A tile of each, set side by side, makes a line. */
 const clothesline: Family = {
     params: { piece: ["line", "post_left", "post_right"] },
-    info: (p) => (p.piece === "line" ? hanging : standing(1, 2, [".", "#"], LOW + 4)),
+    info: (p) => (p.piece === "line" ? hanging("rope") : standing(1, 2, [".", "#"], LOW + 4)),
     parts: (p) => (p.piece === "line" ? line() : post(p.piece === "post_left" ? "left" : "right"))
 };
 
@@ -169,7 +181,7 @@ export const campFamilies = {
     water_jug: one(waterJug),
     gas_cylinder: one(gasCylinder, standing(1, 1, ["#"], LOW + 2)),
     jerrycan: one(jerrycan),
-    lantern: one(lantern),
+    lantern: lanternFamily,
     sack: one(sack, standing(1, 1, ["#"], LOW + 2)),
     washing_tub: one(washingTub),
     clothesline,

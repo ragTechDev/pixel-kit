@@ -1,6 +1,7 @@
 import type { ObjectPart } from "../objectParts";
 import { board, flat, ground, LOW, solid, standing } from "../paint";
 import { byParams, type Family } from "../params";
+import { fireFrames } from "../fire";
 import { plateParts } from "./food";
 
 /**
@@ -9,9 +10,9 @@ import { plateParts } from "./food";
  * above the stove (the studio's examples show how).
  */
 
-/** The little stove: a U of bricks with a wire net across the top and, lit, a fire in its mouth. */
+/** The little stove: a U of bricks with a wire net across the top and, lit, a fire in its mouth. `flare` and `dim` are frames of that fire, to play as it flickers (`fireCycle`). */
 const brickStove: Family = {
-    params: { fire: ["none", "lit"] },
+    params: { fire: ["none", ...fireFrames] },
     info: () => standing(1, 1, ["#"], LOW + 2),
     parts: byParams((p) => {
         const bricks = board(13, 8).rect(0, 0, 13, 8);
@@ -22,6 +23,14 @@ const brickStove: Family = {
         if (p.fire === "lit") {
             parts.push(solid(board(4, 4).polygon([[2, 0], [3, 1.5], [4, 4], [0, 4], [0.6, 1.5]]), "flame", 6, 11));
             parts.push(flat(board(2, 2).polygon([[1, 0], [2, 2], [0, 2]]), "flame", "highlight", 7, 13));
+        } else if (p.fire === "flare") {
+            // Taller, with a tongue leaning to one side, and a bigger bright heart.
+            parts.push(solid(board(4, 5).polygon([[2, 0], [3, 2], [4, 5], [0, 5], [0.5, 2.5]]), "flame", 6, 10));
+            parts.push(flat(board(2, 3).polygon([[1, 0], [2, 3], [0, 3]]), "flame", "highlight", 7, 12));
+        } else if (p.fire === "dim") {
+            // Low and small, as a fire settles between flares.
+            parts.push(solid(board(4, 3).polygon([[2, 0], [4, 3], [0, 3]]), "flame", 6, 12));
+            parts.push(flat(board(2, 1).rect(0, 0, 2, 1), "flame", "highlight", 7, 14));
         }
         // The net: a grid of wire resting on the bricks.
         const holes = board(14, 3);

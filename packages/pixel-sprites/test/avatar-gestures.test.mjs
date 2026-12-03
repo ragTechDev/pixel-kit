@@ -76,3 +76,17 @@ test("every emote draws on the avatar and the picture stays one size whichever i
     assert.equal(look(buildAvatar({ emote: "none" })), look(buildAvatar({})));
     assert.equal(resolveAvatarConfig({ emote: "bogus" }).emote, "none");
 });
+
+test("from behind, a hand held in front of the body is not seen: carrying, reaching and working show the arm to the elbow and no hand", () => {
+    for (const armPose of ["carry", "reach", "work"]) {
+        assert.deepEqual(avatarHands({ armPose, headOrientation: "back" }), {}, `${armPose}: no hand to find from behind`);
+        for (const headOrientation of ["front", "left", "right"]) {
+            assert.ok(Object.keys(avatarHands({ armPose, headOrientation })).length > 0, `${armPose} from the ${headOrientation} still has hands`);
+        }
+        const back = buildAvatar({ armPose, headOrientation: "back" });
+        const down = buildAvatar({ armPose: "down", headOrientation: "back" });
+        assert.ok(back.height >= down.height, `${armPose}: the picture is not smaller`);
+    }
+    // Gestures that are seen from behind, such as raising an arm, keep their hands.
+    assert.ok(Object.keys(avatarHands({ armPose: "raised", headOrientation: "back" })).length > 0);
+});

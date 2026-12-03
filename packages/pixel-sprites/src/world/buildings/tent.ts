@@ -37,7 +37,7 @@ export type ResolvedTentConfig = Required<TentConfig>;
 
 export const defaultTentConfig: ResolvedTentConfig = { style: "ridge", size: 4, color: "canvas", damage: "none" };
 
-const canvas: Ramp = { outline: "#4A3F2C", base: "#CDBE92", shadow: "#A89A6C", highlight: "#E3D8B4" };
+export const canvas: Ramp = { outline: "#4A3F2C", base: "#CDBE92", shadow: "#A89A6C", highlight: "#E3D8B4" };
 const rope: Ramp = { outline: "#4A3F2C", base: "#9A8A62", shadow: "#7A6C48", highlight: "#B8A87C" };
 const dark: Ramp = { outline: "#1C1816", base: "#2E2622", shadow: "#231D1A", highlight: "#3A312C" };
 const wood = objectRamps.wood;
@@ -68,12 +68,17 @@ export function tentBox(config?: TentConfig): { width: number; height: number } 
     return { width: size, height: size - 1 };
 }
 
-/** The tiles a tent covers: `#` is canvas and `D` is the cell at the foot of the doorway, where a walker can step in. One string per tile row. */
+/**
+ * The tiles a tent covers: `#` is canvas and `D` is a cell at the foot of the doorway, where a walker can step in. One string per tile row. The
+ * doorway is drawn in the middle of the tent, so a tent an odd number of tiles wide has one `D`, in the middle column, and an even one has two, the
+ * two middle columns, because the drawn door is centred on the line between them.
+ */
 export function tentFootprint(config?: TentConfig): readonly string[] {
     const { width, height } = tentBox(config);
     const rows = Array.from({ length: height }, () => "#".repeat(width));
-    const door = Math.floor(width / 2);
-    rows[height - 1] = rows[height - 1].slice(0, door) + "D" + rows[height - 1].slice(door + 1);
+    const first = Math.ceil(width / 2) - 1;
+    const last = Math.floor(width / 2);
+    rows[height - 1] = rows[height - 1].slice(0, first) + "D".repeat(last - first + 1) + rows[height - 1].slice(last + 1);
     return rows;
 }
 

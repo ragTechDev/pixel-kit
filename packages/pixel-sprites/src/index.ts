@@ -1,6 +1,8 @@
 // Core entry: pure TypeScript, no React, no DOM.
 export * from "./avatar/styles";
 export { legPoses, walkCycle } from "./avatar/legPoses";
+export { fireCycle, fireFrames, type FireFrame } from "./world/objects/fire";
+export { burningIds, burningObjects, flameAt, FLICKER_STEP, type Flame } from "./world/objects/flicker";
 export { eyePoses, mouthPoses, tonguePoses, snotBubbles, nostrils, headPoses, type EyePose, type MouthPose, type TonguePose, type SnotBubble, type Nostril, type HeadPose } from "./avatar/face";
 export { expressions, blushes, type Expression, type Blush } from "./avatar/face";
 export { emotes, type Emote } from "./avatar/emotes";
@@ -36,6 +38,11 @@ export { randomAvatar } from "./avatar/randomAvatar";
 export { growthStages, type GrowthStage } from "./avatar/growth";
 export { buildTile, tileIds } from "./world/tiles";
 export { TILE_SIZE } from "./world/size";
+export { trimRaster } from "./core/trim";
+export { stampRasters, type Stamp } from "./core/stamp";
+export { buildHeldObject } from "./world/objects/held";
+export { buildHandshake } from "./avatar/handshake";
+export { avatarFrame, avatarHandPoint, avatarPortrait, placeAvatar, type Facing, type Placement } from "./avatar/placement";
 export { tilePalettes, tileThemes, tileSeasons, defaultTileTheme, tileColorGroups, type TileColor, type TileColors, type TileColorGroup, type TileTheme } from "./world/tiles/palettes";
 export type { TileId, RoadTileId, TownTileId, ObjectId, FruitId, TreeCrop, Vegetable, CropId, VegId, Dish, FenceCornerId, WorkshopId, RubbleId, FamilyId } from "./world/types";
 export { families, familyIds } from "./world/objects/families";
@@ -62,6 +69,7 @@ export {
     buildTent, tentBox, tentFootprint, resolveTentConfig, defaultTentConfig, tentStyles, tentSizes, tentDamage,
     type TentConfig, type ResolvedTentConfig, type TentStyle, type TentSize, type TentColor, type TentDamage
 } from "./world/buildings/tent";
+export { buildTentWalls, TENT_NEAR_WALL, type TentRoom, type TentWalls } from "./world/buildings/tentRoom";
 export { townTileset } from "./world/tilesets/town";
 export { houseTileset } from "./world/tilesets/house";
 export type { Raster } from "./core/compose";
@@ -73,5 +81,6 @@ export { colorRamps, type ColorName } from "./core/colors";
 export { parseHex, type HexColor } from "./core/customColor";
 export type { IconCategory } from "./icons/categories";
 export { iconRamps, iconInk } from "./icons/ramps";
+export { buildLeaf, type LeafOptions } from "./icons/leaf";
 export { toVariant, toMapVariant, variantSizes, colorDepths, palettePresets, paletteNames, type PalettePreset, type VariantOptions, type VariantSize, type ColorDepth } from "./core/variant";
 export { chickenBreeds, duckBreeds, dogBreeds, type ChickenBreed, type DuckBreed, type DogBreed } from "./animal/breeds";
