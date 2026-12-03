@@ -10,7 +10,7 @@ To draft the next entry from the commit history, run `pnpm changelog pixel-engin
 
 <!-- next-release -->
 
-## [Unreleased]
+## [0.5.0] - 2026-12-03
 
 ### Added
 - **`stepToward`** takes one step toward a point, across first and then up or down, and says whether it has arrived. It checks nothing in the world.

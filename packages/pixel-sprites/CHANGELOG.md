@@ -10,7 +10,7 @@ To draft the next entry from the commit history, run `pnpm changelog pixel-sprit
 
 <!-- next-release -->
 
-## [Unreleased]
+## [0.24.0] - 2026-12-03
 
 ### Added
 - **`placeAvatar`, `avatarFrame`, `avatarHandPoint` and `avatarPortrait`** set an avatar on a map tile (the feet at the foot of the tile, an emote's extra size shifted away, a sitting or lying body by its rest point), find where its hands are on that tile, and cut a head-and-shoulders portrait. **`trimRaster`** cuts the empty edges off a picture, and **`buildHeldObject`** is an object at avatar scale, trimmed, to hold in a hand. `Facing` and `Placement` are the types.
