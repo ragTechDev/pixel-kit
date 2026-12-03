@@ -112,12 +112,31 @@ function broadened(p: Posed, from: number, by: number): Posed {
 }
 
 /**
+ * Makes the lowest row a flat edge as wide as the legs above it, so the legs, not the feet, are what touches the floor: a cross-legged avatar has its feet
+ * tucked in. The row is in the outline colour, which is the colour of the old lowest row.
+ */
+function flatBottom(grid: Grid): Grid {
+    let last = grid.length - 1;
+    while (last > 0 && grid[last].every((v) => !v)) last -= 1;
+    if (last < 1) return grid;
+    const counts = new Map<number, number>();
+    for (const v of grid[last]) if (v) counts.set(v, (counts.get(v) ?? 0) + 1);
+    const outline = [...counts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0];
+    if (!outline) return grid;
+    const [lo, hi] = columnsOf(grid.slice(Math.max(0, last - 2), last));
+    const out = grid.map((row) => [...row]);
+    out[last] = out[last].map((_, x) => (x >= lo && x <= hi ? outline : 0));
+    return out;
+}
+
+/**
  * Sitting in profile: the legs are short, as they are from the front, and the lower leg and the foot are moved forward of the hip, a row at a time,
  * so the knee is bent toward the way the avatar faces. On the floor the legs reach out in front, by more.
  */
 function sittingInProfile(r: Raster, o: PoseOptions, onFloor: boolean): Posed {
     const facingRight = o.profile !== "left";
-    const short = onFloor ? o.legRows - 1 : o.legRows > 3 ? 2 : 1;
+    const crossed = onFloor && o.legs === "crossed";
+    const short = onFloor && !crossed ? o.legRows - 1 : o.legRows > 3 ? 2 : 1;
     const folded = foreshortened(r, o, short);
     const base = facingRight ? toGrid(folded.raster) : mirrored(toGrid(folded.raster));
     // The rows from the first leg row down step forward: one column for the lower leg, two for the foot, and more on the floor.
@@ -134,7 +153,8 @@ function sittingInProfile(r: Raster, o: PoseOptions, onFloor: boolean): Posed {
         base[y].forEach((v, x) => v && (moved[x + Math.max(0, step)] = v));
         grid[y] = moved;
     }
-    const final = facingRight ? grid : mirrored(grid);
+    const flat = crossed ? flatBottom(grid) : grid;
+    const final = facingRight ? flat : mirrored(flat);
     const shift = facingRight ? 0 : reach;
     const seatX = facingRight ? folded.seat.x : folded.seat.x + reach;
     return {
@@ -181,7 +201,8 @@ export function poseAvatar(standing: Raster, o: PoseOptions): Posed {
     if (o.legs === "forward") return foreshortened(standing, o, o.legRows - 1);
     const folded = foreshortened(standing, o, o.legRows > 3 ? 2 : 1);
     const wide = broadened(folded, o.hipTop, 2);
-    return { ...wide, seat: { x: wide.seat.x, y: wide.raster.height } };
+    const raster = toRaster(flatBottom(toGrid(wide.raster)), wide.raster.colors, wide.raster.width);
+    return { ...wide, raster, seat: { x: wide.seat.x, y: raster.height } };
 }
 
 /**
