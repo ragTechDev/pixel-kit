@@ -11,7 +11,7 @@ const TILE_SIZE = Number(/TILE_SIZE\s*=\s*(\d+)/.exec(readFileSync(join(src, "wo
 // highlight), S in the pleated skirts (a fold, drawn in the shadow colour) and D in the collars (a flap, a placket or ribbing,
 // drawn in the darkest tone), and N and S in the headscarves (N the opening for the face, which stays bare skin, and S a fold in the shadow colour).
 const extraCharsFor = (path) =>
-  /^avatar\/masks\/eyes(Front|Side)\.mask\.ts$/.test(path)
+  /^avatar\/masks\/(eyes(Front|Side)|face\/eyesFrontRightOpen)\.mask\.ts$/.test(path)
     ? "H"
     : /^avatar\/masks\/clothes\/bottom\/skirtPleated(Front|Side)\.mask\.ts$/.test(path)
       ? "S"

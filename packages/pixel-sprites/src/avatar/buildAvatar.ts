@@ -1,3 +1,4 @@
+import { armSides, gestureFigure, gestureRoom, gesturePoses, isGesturePose, oneArmGestures, type ArmSide, type PlacedMask } from "./armGestures";
 import { composeSprites, layerBounds, type Layer, type Raster } from "../core/compose";
 import { configKey } from "../core/cache";
 import { mirrorMask, type PixelMask } from "../core/maskUtils";
@@ -5,6 +6,7 @@ import { clothesPalettes, eyePalettes, hairPalettes, skinPalettes } from "../cor
 import { defineSprite, rampSlots, shadeMask, SLOT, type Sprite } from "../core/sprite";
 import { eyesFrontMask } from "./masks/eyesFront.mask";
 import { eyesSideMask } from "./masks/eyesSide.mask";
+import { eyesFrontRightOpenMask } from "./masks/face/eyesFrontRightOpen.mask";
 import { headFrontMask } from "./masks/headFront.mask";
 import { headFrontChildMask } from "./masks/headFrontChild.mask";
 import { headSideMask } from "./masks/headSide.mask";
@@ -18,7 +20,7 @@ import { accessoryParts, hairAccessories, headscarfMasks, headscarfOffset, heads
 import { hairTextures, textureMask, texturePad, type HairTexture } from "./styles/hairTextures";
 import { droppedRows, eyesLowerBy, growthStages, headColumns, shiftedColumn, shiftedRow, squashCached, type GrowthStage } from "./growth";
 import { headOrientations, maskForView, type HeadOrientation } from "./orientation";
-import { closedEyes, EYE_SIDE_LEFT_X, EYE_SIDE_X, EYES_FRONT_X, EYES_Y, eyePoses, faceLayers, headPoses, loweredBy, mouthPoses, nostrils, snotBubbles, tonguePoses, type EyePose, type HeadPose, type MouthPose, type Nostril, type SnotBubble, type TonguePose } from "./face";
+import { blushColour, blushes, closedEyes, winkLid, expressions, happyEyes, EYE_SIDE_LEFT_X, EYE_SIDE_X, EYES_FRONT_X, EYES_Y, eyePoses, faceLayers, headPoses, loweredBy, mouthPoses, nostrils, snotBubbles, tonguePoses, type Blush, type EyePose, type Expression, type HeadPose, type MouthPose, type Nostril, type SnotBubble, type TonguePose } from "./face";
 import {
     bottomStyles,
     shoeStyles,
@@ -117,9 +119,15 @@ export interface AvatarConfig {
     bottomLength?: BottomLength;
     shoeStyle?: ShoeStyle;
     armPose?: ArmPose;
+    /** Which arm a one-arm gesture (`wave`, `drink`, `point`) uses. Ignored by every other pose. */
+    armSide?: ArmSide;
     legPose?: LegPose;
-    /** The eyes `open`, or `closed` in a line, for a blink or a sleep. */
+    /** The eyes `open`, `closed` in a line (a blink or a sleep), `happy` (small arcs) or in a `wink`. */
     eyePose?: EyePose;
+    /** What a closed mouth shows: `neutral` (none), `smile`, `grin`, `frown` or `surprised`. An open mouth takes over from it. */
+    expression?: Expression;
+    /** Flushed cheeks: `none` or `flushed`. */
+    blush?: Blush;
     /** The mouth `closed` (none is drawn) or `open`, to eat or to drink. */
     mouthPose?: MouthPose;
     /** The tongue `in`, or `out` of an open mouth. */
@@ -163,8 +171,11 @@ export const defaultAvatarConfig: Readonly<Required<Omit<AvatarConfig, PieceColo
     bottomLength: "short",
     shoeStyle: "boots",
     armPose: "down",
+    armSide: "both",
     legPose: "neutral",
     eyePose: "open",
+    expression: "neutral",
+    blush: "none",
     mouthPose: "closed",
     tonguePose: "in",
     snot: "none",
@@ -175,7 +186,7 @@ export const defaultAvatarConfig: Readonly<Required<Omit<AvatarConfig, PieceColo
 /** The necklines a child is not dressed in: the ones that leave the shoulders or chest bare. */
 const childCollars: ReadonlySet<Collar> = new Set<Collar>(["plunge", "sweetheart", "halter", "offShoulder", "oneShoulder", "straps", "strapless"]);
 
-const ARM_POSES = { down: 1, forward: 1, back: 1 };
+const ARM_POSES = { down: 1, forward: 1, back: 1, ...gesturePoses };
 
 const allowed: { [K in Exclude<keyof AvatarConfig, PieceColorField>]-?: object } = {
     growthStage: growthStages,
@@ -201,8 +212,11 @@ const allowed: { [K in Exclude<keyof AvatarConfig, PieceColorField>]-?: object }
     bottomLength: bottomLengths,
     shoeStyle: shoeStyles,
     armPose: ARM_POSES,
+    armSide: armSides,
     legPose: legPoses,
     eyePose: eyePoses,
+    expression: expressions,
+    blush: blushes,
     mouthPose: mouthPoses,
     tonguePose: tonguePoses,
     snot: snotBubbles,
@@ -230,6 +244,9 @@ export function resolveAvatarConfig(config: AvatarConfig = {}): ResolvedAvatarCo
             out[key] = value;
         }
     }
+    // Only a gesture of one arm has a side.
+    if (!isGesturePose(out.armPose) || !oneArmGestures.has(out.armPose)) out.armSide = defaultAvatarConfig.armSide;
+    else if (out.armSide === "both") out.armSide = "right";
     // Hair too short to tie up can only be loose.
     if (!backHairStylesFor(out.hairLength as HairLength).includes(out.backHairStyle as BackHairStyle)) out.backHairStyle = "looseBlunt";
     // Hair above the shoulders has no choice to make, so equivalent configs match.
@@ -328,7 +345,7 @@ const ANCHOR = {
     head: { x: 1, y: -5 }
 } as const;
 const eyesLegend = { "1": SLOT.base, H: SLOT.highlight };
-const eyesSprites = { front: defineSprite(eyesFrontMask, eyesLegend), side: defineSprite(eyesSideMask, eyesLegend) };
+const eyesSprites = { front: defineSprite(eyesFrontMask, eyesLegend), side: defineSprite(eyesSideMask, eyesLegend), frontRight: defineSprite(eyesFrontRightOpenMask, eyesLegend) };
 
 function garmentLayersFor(def: GarmentDefinition, orientation: HeadOrientation): readonly GarmentLayer[] {
     return def.byOrientation[orientation] ?? def.fallback;
@@ -336,6 +353,22 @@ function garmentLayersFor(def: GarmentDefinition, orientation: HeadOrientation):
 
 /** Composes an avatar into a colour-resolved raster. Pure; cache by `avatarKey`. */
 export function buildAvatar(config: AvatarConfig = {}): Raster {
+    return composeAvatar(config).raster;
+}
+
+/** Where an avatar's hands are in its picture, in pixels from its top-left corner: the middle of each hand, by the character's own side. */
+export type AvatarHands = { left?: { x: number; y: number }; right?: { x: number; y: number } };
+
+/**
+ * Where each hand is, so a game can draw a cup, a newspaper or a brick in it. It is the middle of the hand in the avatar's own picture (the one
+ * `buildAvatar` makes for the same config), so it moves with the pose, the view and the growth stage. Only the gestures have it; a walking pose is
+ * `{}`, and a gesture of one arm has just that side's hand. Profile has one arm, the near one, listed as `right`.
+ */
+export function avatarHands(config: AvatarConfig = {}): AvatarHands {
+    return composeAvatar(config).hands;
+}
+
+function composeAvatar(config: AvatarConfig): { raster: Raster; hands: AvatarHands } {
     const c = resolveAvatarConfig(config);
     const o = c.headOrientation;
     const skin = rampSlots(skinPalettes[c.skinTone]);
@@ -395,10 +428,17 @@ export function buildAvatar(config: AvatarConfig = {}): Raster {
     };
     const garments = garmentsFor(c.legPose);
 
+    // A gesture of one arm leaves the other arm resting, as it is in the `down` pose, with its sleeve; from the front and the back the side of the
+    // gesture is cut from the resting arm, the sleeve and the hand. In profile there is one arm and the gesture takes it.
+    const oneArm = isGesturePose(c.armPose) && oneArmGestures.has(c.armPose) && (o === "front" || o === "back");
+    const gestureOnViewersLeft = (c.armSide === "right") === (o === "front");
+    const withoutGestureSide = (mask: PixelMask): PixelMask =>
+        !oneArm ? mask : mask.map((row) => [...row].map((ch, i) => (gestureOnViewersLeft ? (i < 6 ? "0" : ch) : i > 6 ? "0" : ch)).join(""));
+    const garmentPose = oneArm ? "down" : c.armPose;
     const garmentsAt = (placement: GarmentPlacement) =>
         garments
-            .filter((g) => g.placement === placement && (!g.armPoses || g.armPoses.includes(c.armPose)))
-            .map((g) => layer(g.poses?.[c.legPose] ?? g.mask, g.slots, g.offsetX, g.offsetY));
+            .filter((g) => g.placement === placement && (!g.armPoses || g.armPoses.includes(garmentPose)))
+            .map((g) => layer(g.armPoses ? withoutGestureSide(g.poses?.[c.legPose] ?? g.mask) : (g.poses?.[c.legPose] ?? g.mask), g.slots, g.offsetX, g.offsetY));
     const hairBody = [hair[SLOT.base], hair[SLOT.shadow], hair[SLOT.highlight]];
     // A texture widens the mask on both sides, so the layer moves left by the same amount to stay in place.
     const hairLayer = (h: HairLayer): Layer => ({
@@ -443,7 +483,7 @@ export function buildAvatar(config: AvatarConfig = {}): Raster {
     const inProfile = o === "left" || o === "right";
     // In a walking pose, from the front the arm that has come in close to the body is drawn over the clothes, and from
     // behind both are, so that no sleeve is left over a hidden arm.
-    const armsMask = maskForView(armsFrames[c.legPose], o);
+    const armsMask = withoutGestureSide(maskForView(armsFrames[c.legPose], o));
     const over = armOver(c.legPose, o);
     const walking = over !== undefined;
     const armSplit = splitHalves(armsMask, o === "front" ? over : undefined);
@@ -453,7 +493,7 @@ export function buildAvatar(config: AvatarConfig = {}): Raster {
     const armOverClothes = !walking ? [] : [{ ...layer(o === "back" ? armSplit.rest : armSplit.side, skin, ANCHOR.arms.x, ANCHOR.arms.y), noOutlineOver: clothesUnder }];
     // The hands are drawn over the clothes, so an arm swung in front has its hand overlapping the body. From behind the
     // arm is over the hand, so the hand goes under it, except the hand of an arm swung back toward the viewer.
-    const handMask = maskForView(handsFrames[c.legPose], o);
+    const handMask = withoutGestureSide(maskForView(handsFrames[c.legPose], o));
     const behind = o === "back" ? backHands(handMask, over) : undefined;
     const hands = layer(behind ? behind.over : handMask, skin, ANCHOR.arms.x, ANCHOR.arms.y);
     const handsUnder = behind ? [layer(behind.under, skin, ANCHOR.arms.x, ANCHOR.arms.y)] : [];
@@ -470,9 +510,13 @@ export function buildAvatar(config: AvatarConfig = {}): Raster {
     };
     // The back of the head has no face. In profile one eye sits near the face side of the head.
     const eyeLayers: Layer[] = settled(
-        c.eyePose === "closed"
+        c.eyePose === "closed" || (c.eyePose === "wink" && o !== "front")
             ? closedEyes(o, skin[SLOT.outline])
-            : o === "front"
+            : c.eyePose === "happy"
+              ? happyEyes(o, skin[SLOT.outline])
+              : c.eyePose === "wink"
+                ? [{ sprite: eyesSprites.frontRight, slots: eyes, x: EYES_FRONT_X, y: EYES_Y }, ...winkLid(skin[SLOT.outline])]
+                : o === "front"
               ? [{ sprite: eyesSprites.front, slots: eyes, x: EYES_FRONT_X, y: EYES_Y }]
               : o === "back"
                 ? []
@@ -480,9 +524,18 @@ export function buildAvatar(config: AvatarConfig = {}): Raster {
     ).map((l) => ({ ...l, y: l.y + eyesLowerBy[stage] }));
     // An open mouth, a tongue and a snot bubble go over the face, and a lowered head (all the parts of it, hair included) is moved down and, in profile,
     // forward, while the body stays where it is.
-    const faced = settled(faceLayers(c, o));
+    const blushInk = blushColour(skin[SLOT.base]);
+    const faced = settled(faceLayers(c, o, blushInk));
     const down = c.headPose === "lowered" ? loweredBy(o) : { x: 0, y: 0 };
     const moved = (ls: readonly Layer[], by = down): Layer[] => (by.x === 0 && by.y === 0 ? [...ls] : ls.map((l) => ({ ...l, x: l.x + by.x, y: l.y + by.y })));
+
+    // A gesture replaces the walking arms and hands with its own: the bare arm, the sleeve (the top's own, cut to its length) and the hand.
+    const gesture = isGesturePose(c.armPose) ? gestureFigure(c.armPose, c.armSide, o) : undefined;
+    const GESTURE_Y = ANCHOR.arms.y;
+    const gestureAt = (m: PlacedMask | undefined, slots: readonly string[]): Layer[] => (m ? [layer(m.mask, slots, ANCHOR.arms.x + m.x, GESTURE_Y + m.y)] : []);
+    const sleeveOf = c.topStyle === "top" && c.sleeveLength !== "none" ? gesture?.sleeves[c.sleeveLength as "cap" | "short" | "long"] : undefined;
+    const sleeveSlots = clothesSlots(c.topColor);
+    const gestureArm = gesture ? [...gestureAt(gesture.arm, skin), ...gestureAt(sleeveOf, sleeveSlots), ...gestureAt(gesture.hand, skin)] : [];
 
     const layers: Layer[] = [
         ...hairAt("behindBody"),
@@ -490,13 +543,15 @@ export function buildAvatar(config: AvatarConfig = {}): Raster {
         ...(coversFeet ? [] : [legs]),
         torso,
         // In profile the arm hangs in front of the torso, so it goes over the clothes on the body.
-        ...handsUnder,
-        ...(inProfile ? [] : [arms]),
+        ...(gesture && !oneArm ? [] : handsUnder),
+        ...(inProfile || (gesture && !oneArm) ? [] : [arms]),
         ...garmentsAt("overBody"),
-        ...(inProfile ? [arms] : armOverClothes),
+        ...(gesture && !oneArm ? [] : inProfile ? [arms] : armOverClothes),
         ...garmentsAt("overArms"),
-        hands,
+        ...(oneArm ? [hands] : []),
+        ...(gesture ? (gesture.overHead ? [] : gestureArm) : [hands]),
         ...moved([...hairAt("behindHead"), head, ...eyeLayers, ...faced, ...hairAt("front")]),
+        ...(gesture?.overHead ? gestureArm : []),
         ...garmentsAt("overlay"),
         ...moved(hairAt("top")),
         ...(scarf ? [scarfAt(c.legPose)] : [])
@@ -509,14 +564,18 @@ export function buildAvatar(config: AvatarConfig = {}): Raster {
     // and a tongue out for the tongue.
     const headAndHair = [head, ...[...hairLayers, ...hairIn("contactLeft"), ...hairIn("contactRight")].flatMap(withAccessory)];
     const still = { x: 0, y: 0 };
-    const roomFor = (poses: Parameters<typeof faceLayers>[0], by: { x: number; y: number }) => [...moved(settled(faceLayers(poses, o)), by), ...moved(settled(faceLayers({ ...poses, snotNostril: "right" }, o)), by)];
+    const roomFor = (poses: Parameters<typeof faceLayers>[0], by: { x: number; y: number }) => [...moved(settled(faceLayers(poses, o, blushInk)), by), ...moved(settled(faceLayers({ ...poses, snotNostril: "right" }, o, blushInk)), by)];
     const faceRoom = [
         ...(c.headPose === "lowered" ? [...moved(headAndHair, loweredBy(o)), ...moved(headAndHair, still), ...roomFor({ mouthPose: "open", tonguePose: "out", snot: "large", snotNostril: "left" }, loweredBy(o))] : []),
         ...(c.snot !== "none" ? roomFor({ mouthPose: "closed", tonguePose: "in", snot: "large", snotNostril: "left" }, still) : []),
         ...(c.tonguePose === "out" ? roomFor({ mouthPose: "open", tonguePose: "out", snot: "none", snotNostril: "left" }, still) : [])
     ];
+    // The room every gesture needs, so the picture is one size whichever the arms do.
+    const room = gestureRoom(o);
+    const gestureRoomLayers = isGesturePose(c.armPose) ? gestureAt({ mask: Array.from({ length: room.y1 - room.y0 }, () => "1".repeat(room.x1 - room.x0)), x: room.x0, y: room.y0 }, skin) : [];
     const bounds = layerBounds([
         ...faceRoom,
+        ...gestureRoomLayers,
         layer(maskForView(legsFrames.neutral, "front"), skin, ANCHOR.legs.x, ANCHOR.legs.y, false, "front"),
         layer(maskForView(torsoMasks, "front"), skin, ANCHOR.torso.x, ANCHOR.torso.y, false, "front"),
         layer(maskForView(armsFrames.neutral, "front"), skin, ANCHOR.arms.x, ANCHOR.arms.y, false, "front"),
@@ -530,5 +589,12 @@ export function buildAvatar(config: AvatarConfig = {}): Raster {
         ...[...garments, ...garmentsFor("contactLeft"), ...garmentsFor("contactRight")].map((g) => layer(g.mask, g.slots, g.offsetX, g.offsetY))
     ]);
 
-    return composeSprites(layers, bounds);
+    const handsAt: AvatarHands = {};
+    if (gesture) {
+        for (const side of ["left", "right"] as const) {
+            const at = gesture.hands[side];
+            if (at) handsAt[side] = { x: ANCHOR.arms.x + at[0] - bounds.x, y: shiftedRow(GESTURE_Y + at[1], droppedRows[stage]) - bounds.y };
+        }
+    }
+    return { raster: composeSprites(layers, bounds), hands: handsAt };
 }

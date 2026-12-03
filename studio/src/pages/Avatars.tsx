@@ -41,6 +41,11 @@ import {
     walkCycle,
     avatarEatCycle,
     avatarSleepCycle,
+    gestures,
+    expressions,
+    blushes,
+    eyePoses,
+    gesturePoses,
     type AvatarConfig,
     type AvatarFrame,
     type Raster,
@@ -70,7 +75,7 @@ interface Section {
 }
 
 /** What a tab's icon zooms in on. */
-type Element = "skin" | "eyes" | "hair" | "top" | "bottom" | "shoes";
+type Element = "skin" | "face" | "arms" | "eyes" | "hair" | "top" | "bottom" | "shoes";
 
 interface Tab {
     id: Element;
@@ -114,6 +119,15 @@ const TABS: Tab[] = [
         { field: "bottomLength", title: "Length", hint: "From short to the floor. At ankle length just your toes show, and at floor length your feet are covered.", options: keys(bottomLengths), crop: "body", slider: true },
         { field: "bottomColor", title: "Bottom colour", options: keys(clothesPalettes), crop: "body", colors: clothesPalettes }
     ] },
+    { id: "face", label: "Face", crop: "head", sections: [
+        { field: "expression", title: "Expression", hint: "The mouth. An open mouth (eating, laughing) takes its place.", options: keys(expressions), crop: "head" },
+        { field: "eyePose", title: "Eyes", hint: "Happy eyes are closed arcs, and a wink shuts one.", options: keys(eyePoses), crop: "head" },
+        { field: "blush", title: "Blush", options: keys(blushes), crop: "head" }
+    ] },
+    { id: "arms", label: "Arms", crop: "body", sections: [
+        { field: "armPose", title: "Arms", hint: "Raise, cheer, hold out, reach to receive, carry, drink, wave, point or work. Turn the character to see each from the side and the back.", options: ["down", ...keys(gesturePoses)], crop: "body" },
+        { field: "armSide", title: "Which arm", hint: "Waving, drinking and pointing use one arm: the character's own right or left.", options: ["right", "left"], crop: "body" }
+    ] },
     { id: "shoes", label: "Shoes", crop: "feet", sections: [
         { field: "shoeStyle", title: "Shoes", options: keys(shoeStyles), crop: "feet" },
         { field: "shoeColor", title: "Shoe colour", options: keys(clothesPalettes), crop: "feet", colors: clothesPalettes }
@@ -139,7 +153,12 @@ const WALK_FRAME_MS = 170;
 /** The things an avatar can be doing for the look of it, each a cycle of frames and how long a frame lasts, in milliseconds. They are for looking only. */
 const MOODS = {
     sleep: { label: "Sleep", stop: "Wake up", cycle: avatarSleepCycle, ms: 600 },
-    eat: { label: "Eat", stop: "Stop eating", cycle: avatarEatCycle, ms: 330 }
+    eat: { label: "Eat", stop: "Stop eating", cycle: avatarEatCycle, ms: 330 },
+    wave: { label: "Wave", stop: "Stop waving", cycle: gestures.wave, ms: 400 },
+    cheer: { label: "Cheer", stop: "Stop cheering", cycle: gestures.cheer, ms: 330 },
+    drink: { label: "Drink", stop: "Stop drinking", cycle: gestures.drink, ms: 500 },
+    receive: { label: "Receive", stop: "Stop receiving", cycle: gestures.receive, ms: 500 },
+    laugh: { label: "Laugh", stop: "Stop laughing", cycle: gestures.laugh, ms: 220 }
 } as const;
 type Mood = keyof typeof MOODS;
 /** An avatar blinks now and then: this many milliseconds between ticks of a counter, and a blink on one tick in `BLINK_EVERY`. */
@@ -257,6 +276,15 @@ function elementArt(look: ResolvedAvatarConfig, element: Element): Raster | null
                 const r = buildAvatar(front);
                 return isolate(r, [...ramp(skinPalettes, front.skinTone), ...ramp(eyePalettes, front.eyeColor)], ROWS.head);
             }
+            case "face": {
+                const r = buildAvatar(front);
+                return isolate(r, everything(r), ROWS.head);
+            }
+            case "arms": {
+                // Hair kept short so the arms are the point; the whole figure, since a raised hand reaches the head.
+                const r = buildAvatar({ ...front, backHairStyle: "looseBlunt", hairLength: "ear" });
+                return isolate(r, everything(r), [0, r.height]);
+            }
             case "eyes": {
                 // The eye line with a little face around it.
                 const r = buildAvatar(front);
@@ -310,7 +338,12 @@ const ELEMENT_OF: Partial<Record<Field, Element>> = {
     bottomStyle: "bottom",
     skirtShape: "bottom",
     collar: "top",
-    shoeStyle: "shoes"
+    shoeStyle: "shoes",
+    expression: "face",
+    eyePose: "face",
+    blush: "face",
+    armPose: "arms",
+    armSide: "arms"
 };
 
 /** Steps through options that are in order, one stop per option. */
@@ -512,7 +545,7 @@ export function AvatarsPage({ route }: { route: Route }) {
                             </button>
                         ))}
                     </div>
-                    {tab.sections.filter((section) => !(look.hairLength === "bald" && (section.field === "frontHairStyle" || section.field === "backHairStyle" || section.field === "hairTexture")) && !(section.field === "hairDrape" && (!hairDrapeApplies(look.hairLength) || isMiddlePonytail(look.backHairStyle))) && !(section.field === "hairAccessoryColor" && look.hairAccessory === "none") && !(section.field === "headscarfStyle" && look.hairAccessory !== "headscarf") && !((section.field === "topLength" || section.field === "sleeveLength" || section.field === "collar") && look.topStyle !== "top") && !(section.field === "sleeveLength" && !collarHasSleeves(look.collar)) && !(section.field === "tuck" && (look.topStyle !== "top" || look.bottomStyle === "none")) && !(section.field === "bottomColor" && look.tuck === "onePiece") && !(section.field === "skirtShape" && look.bottomStyle !== "skirt") && !(section.field === "bottomLength" && (look.bottomStyle !== "skirt" && look.bottomStyle !== "pants"))).map((section) => {
+                    {tab.sections.filter((section) => !(look.hairLength === "bald" && (section.field === "frontHairStyle" || section.field === "backHairStyle" || section.field === "hairTexture")) && !(section.field === "hairDrape" && (!hairDrapeApplies(look.hairLength) || isMiddlePonytail(look.backHairStyle))) && !(section.field === "hairAccessoryColor" && look.hairAccessory === "none") && !(section.field === "headscarfStyle" && look.hairAccessory !== "headscarf") && !((section.field === "topLength" || section.field === "sleeveLength" || section.field === "collar") && look.topStyle !== "top") && !(section.field === "sleeveLength" && !collarHasSleeves(look.collar)) && !(section.field === "armSide" && !(look.armPose === "wave" || look.armPose === "drink" || look.armPose === "point")) && !(section.field === "tuck" && (look.topStyle !== "top" || look.bottomStyle === "none")) && !(section.field === "bottomColor" && look.tuck === "onePiece") && !(section.field === "skirtShape" && look.bottomStyle !== "skirt") && !(section.field === "bottomLength" && (look.bottomStyle !== "skirt" && look.bottomStyle !== "pants"))).map((section) => {
                         // Tying accessories need tied hair; a headscarf goes with any.
                         const options = section.field === "hairAccessory" && !hairAccessoryApplies(look.hairLength, look.backHairStyle) ? section.options.filter((id) => id === "none" || id === "headscarf") : section.options;
                         // A piece without a colour of its own shows the clothes colour.

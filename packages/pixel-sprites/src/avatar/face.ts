@@ -10,10 +10,25 @@ import { mouthFrontMask } from "./masks/face/mouthFront.mask";
 import { mouthSideMask } from "./masks/face/mouthSide.mask";
 import { tongueFrontMask } from "./masks/face/tongueFront.mask";
 import { tongueSideMask } from "./masks/face/tongueSide.mask";
+import { eyesFrontHappyMask } from "./masks/face/eyesFrontHappy.mask";
+import { eyesFrontClosedLeftMask } from "./masks/face/eyesFrontClosedLeft.mask";
+import { eyesSideHappyMask } from "./masks/face/eyesSideHappy.mask";
+import { mouthFrontSmileMask } from "./masks/face/mouthFrontSmile.mask";
+import { mouthFrontGrinMask } from "./masks/face/mouthFrontGrin.mask";
+import { mouthFrontFrownMask } from "./masks/face/mouthFrontFrown.mask";
+import { mouthFrontSurprisedMask } from "./masks/face/mouthFrontSurprised.mask";
+import { mouthSideSmileMask } from "./masks/face/mouthSideSmile.mask";
+import { mouthSideFrownMask } from "./masks/face/mouthSideFrown.mask";
+import { mouthSideSurprisedMask } from "./masks/face/mouthSideSurprised.mask";
+import { blushFrontMask } from "./masks/face/blushFront.mask";
+import { blushSideMask } from "./masks/face/blushSide.mask";
 import type { HeadOrientation } from "./orientation";
 
-/** An avatar's eyes: open, or closed in a line, for a blink or a sleep. */
-export const eyePoses = { open: 1, closed: 1 } as const;
+/**
+ * An avatar's eyes: open, closed in a line (a blink or a sleep), `happy` (two small arcs, as in a smile or a laugh) or in a `wink` (the left eye seen
+ * from the front closed, the other open; in profile the one eye you see is closed).
+ */
+export const eyePoses = { open: 1, closed: 1, happy: 1, wink: 1 } as const;
 export type EyePose = keyof typeof eyePoses;
 /** Its mouth: closed (which draws none, as an avatar has no mouth you see) or open, to eat or to drink. */
 export const mouthPoses = { closed: 1, open: 1 } as const;
@@ -31,6 +46,16 @@ export type Nostril = keyof typeof nostrils;
 export const headPoses = { level: 1, lowered: 1 } as const;
 export type HeadPose = keyof typeof headPoses;
 
+/**
+ * What the mouth does when it is closed: nothing (`neutral`, which draws none), a `smile`, a `grin` (open, showing the dark of the mouth), a `frown`
+ * or `surprised` (a small round mouth). An open mouth (`mouthPose`) and a tongue take over from it, as they are for eating and drinking.
+ */
+export const expressions = { neutral: 1, smile: 1, grin: 1, frown: 1, surprised: 1 } as const;
+export type Expression = keyof typeof expressions;
+/** Cheeks: none, or flushed, in a pink that follows the skin. */
+export const blushes = { none: 1, flushed: 1 } as const;
+export type Blush = keyof typeof blushes;
+
 /** The fixed colours of the parts of the face that are not skin or eyes. */
 export const faceInk = { mouth: "#5A2B30", tongue: "#E2607A", bubble: "#CFE9F7" } as const;
 
@@ -38,6 +63,8 @@ export const faceInk = { mouth: "#5A2B30", tongue: "#E2607A", bubble: "#CFE9F7" 
 export const loweredBy = (orientation: HeadOrientation) => ({ x: orientation === "right" ? 1 : orientation === "left" ? -1 : 0, y: 2 });
 
 export interface FacePoses {
+    readonly expression: Expression;
+    readonly blush: Blush;
     readonly eyePose: EyePose;
     readonly mouthPose: MouthPose;
     readonly tonguePose: TonguePose;
@@ -91,10 +118,46 @@ export function closedEyes(orientation: HeadOrientation, colour: string): Layer[
     return [part(eyesSideClosedMask, colour, orientation === "right" ? EYE_SIDE_X : across(EYE_SIDE_X, 2), EYES_Y + 1)];
 }
 
-/** The open mouth, the tongue out of it and the snot bubble, as layers over the face, for the poses given. Nothing is drawn from behind. */
-export function faceLayers(poses: Pick<FacePoses, "mouthPose" | "tonguePose" | "snot" | "snotNostril">, orientation: HeadOrientation): Layer[] {
+/** Happy eyes: two small arcs, in the skin's outline colour, in the place of the open eyes. Front and in profile only. */
+export function happyEyes(orientation: HeadOrientation, colour: string): Layer[] {
+    if (orientation === "front") return [part(eyesFrontHappyMask, colour, EYES_FRONT_X, EYES_Y)];
     if (orientation === "back") return [];
-    const out: Layer[] = [];
+    return [part(eyesSideHappyMask, colour, orientation === "right" ? EYE_SIDE_X - 1 : across(EYE_SIDE_X - 1, 3), EYES_Y)];
+}
+
+/** The pink of flushed cheeks on a skin colour (`#rrggbb`): the skin, a good part of the way to a warm red, so it reads on light and dark skin alike. */
+export function blushColour(skin: string): string {
+    const mix = (from: number, to: number) => Math.round(from + (to - from) * 0.45).toString(16).padStart(2, "0");
+    const [r, g, b] = [1, 3, 5].map((i) => parseInt(skin.slice(i, i + 2), 16));
+    return `#${mix(r, 0xd8)}${mix(g, 0x50)}${mix(b, 0x5a)}`;
+}
+
+/** The closed left eye of a wink seen from the front: a line, in `colour`. The right eye is drawn open by the caller. */
+export const winkLid = (colour: string): Layer[] => [part(eyesFrontClosedLeftMask, colour, EYES_FRONT_X, EYES_Y)];
+
+/** Flushed cheeks, in `colour`, on the face. */
+export function blushLayers(orientation: HeadOrientation, colour: string): Layer[] {
+    if (orientation === "back") return [];
+    return [orientation === "front" ? part(blushFrontMask, colour, EYES_FRONT_X, 3) : part(blushSideMask, colour, orientation === "right" ? 6 : across(6, 2), 3)];
+}
+
+/** What a closed mouth shows for an expression (nothing for neutral). */
+function expressionLayers(expression: Expression, orientation: HeadOrientation): Layer[] {
+    if (expression === "neutral" || orientation === "back") return [];
+    const front = orientation === "front";
+    const right = orientation === "right";
+    const frontMasks = { smile: mouthFrontSmileMask, grin: mouthFrontGrinMask, frown: mouthFrontFrownMask, surprised: mouthFrontSurprisedMask } as const;
+    const sideMasks = { smile: mouthSideSmileMask, grin: mouthSideMask, frown: mouthSideFrownMask, surprised: mouthSideSurprisedMask } as const;
+    if (front) return [part(frontMasks[expression], faceInk.mouth, expression === "surprised" ? MIDDLE : MIDDLE - 2, 4)];
+    const mask = sideMasks[expression];
+    const x = expression === "surprised" ? MOUTH_SIDE_X + 1 : MOUTH_SIDE_X;
+    return [part(mask, faceInk.mouth, right ? x : across(x, mask[0].length), 3)];
+}
+
+/** The open mouth, the tongue out of it and the snot bubble, as layers over the face, for the poses given. Nothing is drawn from behind. */
+export function faceLayers(poses: Pick<FacePoses, "mouthPose" | "tonguePose" | "snot" | "snotNostril"> & Partial<Pick<FacePoses, "expression" | "blush">>, orientation: HeadOrientation, blushColour = "#e08a8a"): Layer[] {
+    if (orientation === "back") return [];
+    const out: Layer[] = poses.blush === "flushed" ? blushLayers(orientation, blushColour) : [];
     const front = orientation === "front";
     const right = orientation === "right";
     // The mouth is open when asked, and a tongue only comes out of an open mouth.
@@ -104,6 +167,7 @@ export function faceLayers(poses: Pick<FacePoses, "mouthPose" | "tonguePose" | "
         // The tongue is in the mouth, red, a pixel at the bottom of it; with it out, it goes on from there.
         out.push(front ? part(tongueInsideMask, faceInk.tongue, MIDDLE, 5) : part(tongueInsideMask, faceInk.tongue, right ? TONGUE_INSIDE_SIDE_X : across(TONGUE_INSIDE_SIDE_X, 1), 4));
     }
+    else if (poses.expression) out.push(...expressionLayers(poses.expression, orientation));
     if (poses.tonguePose === "out") out.push(front ? part(tongueFrontMask, faceInk.tongue, MIDDLE, 5) : part(tongueSideMask, faceInk.tongue, right ? TONGUE_OUT_SIDE_X : across(TONGUE_OUT_SIDE_X, 1), 4));
     if (poses.snot !== "none") {
         const small = poses.snot === "small";

@@ -1,3 +1,4 @@
+import type { GesturePose } from "../armGestures";
 import { mirrorMask, type PixelMask } from "../../core/maskUtils";
 import { headOrientations, maskForView, type HeadOrientation, type ViewMasks } from "../orientation";
 import { legFrames, liftFoot, onLegs, sleeveFrames as sleevesOver, smallerFoot, type LegPose } from "../legPoses";
@@ -48,7 +49,7 @@ import { longSleevesSideMask } from "../masks/clothes/top/longSleevesSide.mask";
 import { shirtSleevesFrontMask } from "../masks/clothes/top/shirtSleevesFront.mask";
 import { shirtSleevesSideMask } from "../masks/clothes/top/shirtSleevesSide.mask";
 
-export type ArmPose = "down" | "forward" | "back";
+export type ArmPose = "down" | "forward" | "back" | GesturePose;
 export type { LegPose };
 /** `overArms` goes over the arms but under the hair and head, so a chin or a lock of hair stays on top of a sleeve. */
 export type GarmentPlacement = "behindBody" | "overBody" | "overArms" | "overlay";

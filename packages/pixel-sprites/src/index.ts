@@ -2,6 +2,9 @@
 export * from "./avatar/styles";
 export { legPoses, walkCycle } from "./avatar/legPoses";
 export { eyePoses, mouthPoses, tonguePoses, snotBubbles, nostrils, headPoses, type EyePose, type MouthPose, type TonguePose, type SnotBubble, type Nostril, type HeadPose } from "./avatar/face";
+export { expressions, blushes, type Expression, type Blush } from "./avatar/face";
+export { gestures, type GestureName, type GestureFrame } from "./avatar/gestures";
+export { gesturePoses, armSides, type GesturePose, type ArmSide } from "./avatar/armGestures";
 export { avatarBlinkCycle, avatarEatCycle, avatarSleepCycle, type AvatarFrame } from "./avatar/cycles";
 export {
     buildAnimal, buildAnimalParts, animalKey, animalSize, animalCoatsFor, animalChoices, resolveAnimalConfig, defaultAnimalConfig,
@@ -15,6 +18,8 @@ export { animalCoats, animalGrass, animalInk, chickenPlumage, chickenCombColours
 export * from "./core/palette";
 export {
     buildAvatar,
+    avatarHands,
+    type AvatarHands,
     avatarKey,
     resolveAvatarConfig,
     defaultAvatarConfig,
@@ -29,16 +34,18 @@ export { growthStages, type GrowthStage } from "./avatar/growth";
 export { buildTile, tileIds } from "./world/tiles";
 export { TILE_SIZE } from "./world/size";
 export { tilePalettes, tileThemes, tileSeasons, defaultTileTheme, tileColorGroups, type TileColor, type TileColors, type TileColorGroup, type TileTheme } from "./world/tiles/palettes";
-export type { TileId, RoadTileId, TownTileId, ObjectId, FruitId, TreeCrop, Vegetable, CropId, VegId, Dish, PlateId, FenceCornerId, WorkshopId, RubbleId } from "./world/types";
+export type { TileId, RoadTileId, TownTileId, ObjectId, FruitId, TreeCrop, Vegetable, CropId, VegId, Dish, FenceCornerId, WorkshopId, RubbleId, FamilyId } from "./world/types";
+export { families, familyIds } from "./world/objects/families";
+export { defaultParams, resolveParams, type ObjectParams, type Family } from "./world/objects/params";
 export { defineTileSet, type Block, type TileSet, type TileSetDefinition } from "./world/tileset";
 export { defineMap, editMap, buildMap, mapDrawables, tileAt, queryCell, mapTileSize, type TileMap, type CellInfo, type PlacedObject, type PlacedBuilding, type PlacedTent, type MapEdit, type MapDrawable, type MapDrawables, type MapDrawOptions } from "./world/map";
 export { tileEdges, resolveTileEdges, type TileEdges } from "./world/softEdges";
 export { solidBoxes, doorBoxes, type Box } from "./world/solids";
-export { treeStages, treeBearings, treeCrops, fruitIds, type TreeStage, type TreeBearing, type FruitTreeOptions } from "./world/objects/fruitTree";
-export { dishes, plateIds } from "./world/objects/plates";
-export { fenceCorners, fenceCornerIds } from "./world/objects/fences";
-export { vegetables, rootVegetables, bushVegetables, cropIds, vegIds } from "./world/objects/vegetables";
-export { buildObject, OBJECT_FOOT, produceLimits, objectIds, objectInfo, objectColors, colorableObjectIds, seasonalObjectIds, objectDamage, type ObjectInfo, type ObjectDamage } from "./world/objects/objects";
+export { treeStages, treeBearings, treeCrops, fruitIds, type TreeStage, type TreeBearing, type FruitTreeOptions } from "./world/objects/farm/fruitTree";
+export { dishes } from "./world/objects/kitchen/food";
+export { fenceCorners, fenceCornerIds } from "./world/objects/structures/fences";
+export { vegetables, rootVegetables, bushVegetables, cropIds, vegIds } from "./world/objects/farm/vegetables";
+export { buildObject, OBJECT_FOOT, produceLimits, objectIds, objectInfo, objectInfoOf, objectParams, objectColors, colorableObjectIds, seasonalObjectIds, objectDamage, type ObjectInfo, type ObjectDamage } from "./world/objects/objects";
 export { objectRamps, type ObjectRampId } from "./world/objects/ramps";
 export {
     buildBuilding, buildingBox, buildingFootprint, buildingMap, randomBuilding, resolveBuildingConfig, defaultBuildingConfig,
