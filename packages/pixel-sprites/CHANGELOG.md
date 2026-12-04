@@ -10,7 +10,7 @@ To draft the next entry from the commit history, run `pnpm changelog pixel-sprit
 
 <!-- next-release -->
 
-## Unreleased
+## [0.25.0] - 2026-12-05
 
 ### Added
 - **`paintBank`** cuts a bank along the edge of any water (a stream or a pond): a few pixels of darker earth where the ground drops to the water and a lighter line along the top, so the water looks sunk into the ground. Like `softenGround` it takes the picture with its objects and the ground alone, so only ground pixels change. Draw it after `paintShore`. `BankOptions` is the type.
