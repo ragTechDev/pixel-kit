@@ -50,6 +50,7 @@ export { defaultParams, resolveParams, type ObjectParams, type Family } from "./
 export { defineTileSet, type Block, type TileSet, type TileSetDefinition } from "./world/tileset";
 export { defineMap, editMap, buildMap, mapDrawables, tileAt, queryCell, mapTileSize, type TileMap, type CellInfo, type PlacedObject, type PlacedBuilding, type PlacedTent, type MapEdit, type MapDrawable, type MapDrawables, type MapDrawOptions } from "./world/map";
 export { tileEdges, resolveTileEdges, type TileEdges } from "./world/softEdges";
+export { paintBank, type BankOptions } from "./world/bank";
 export { softenGround, type SoftenOptions } from "./world/softenGround";
 export { waterway, meander, ramp, inPool, type Pool, type Wave, type WaterwayOptions } from "./world/waterways";
 export { paintShore, shoreColors, type ShoreColors, type ShoreOptions } from "./world/shoreline";

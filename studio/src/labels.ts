@@ -22,7 +22,7 @@ export const tileGroups = ["Terrain", "Pavement", "Roofs", "Walls", "Farmland", 
 /** The names of the species of each plant family, for its choices. */
 const speciesNames: Record<string, string> = {
     norfolk_pine: "Norfolk Island pine", cypress: "Evergreen cypress", thuja: "Chinese thuja", monterey_cypress: "Monterey cypress", date_palm: "Date palm", fan_palm: "California fan palm", spanish_dagger: "Spanish dagger",
-    dracaena: "Dracaena", oleander: "Oleander", num_num: "Num-num", hibiscus: "Hibiscus", wintersweet: "Wintersweet", plumeria: "Singapore graveyard flower", acacia: "Acacia", royal_poinciana: "Royal poinciana", lebbeck: "Lebbeck",
+    dracaena: "Dracaena", oleander: "Oleander", num_num: "Num-num", hibiscus: "Hibiscus", wintersweet: "Wintersweet", plumeria: "Singapore graveyard flower", reeds: "Reeds", acacia: "Acacia", royal_poinciana: "Royal poinciana", lebbeck: "Lebbeck",
     weeping_wattle: "Weeping wattle", coral_tree: "Coral tree", camel_foot: "Camel's foot tree", rosewood: "Rosewood", prickly_pear: "Prickly pear", columnar_cactus: "Columnar cactus", barrel_cactus: "Barrel cactus", cactus_cluster: "Cactus cluster"
 };
 

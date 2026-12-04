@@ -74,7 +74,7 @@ export const noise = (x: number, y: number): number => {
  * Distance, in pixels, from each pixel to the nearest pixel of the other kind (water or land), by two passes over the picture. The
  * pixels on the border are 1. Anything farther than `limit` is left at `limit + 1`.
  */
-function distances(width: number, height: number, water: Uint8Array, limit: number): Uint8Array {
+export function distances(width: number, height: number, water: Uint8Array, limit: number): Uint8Array {
     const far = (limit + 1) * 3;
     const d = new Int32Array(width * height).fill(far);
     for (let y = 0; y < height; y += 1) {

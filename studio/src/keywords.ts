@@ -63,7 +63,7 @@ const campWords: Record<string, string> = {
 };
 const plantWords: Record<string, string> = {
     norfolk_pine: "pine conifer tree evergreen tiered", cypress: "conifer tree evergreen tall narrow", thuja: "conifer tree evergreen arborvitae", monterey_cypress: "conifer tree evergreen wide", date_palm: "palm tree dates fruit desert oasis",
-    fan_palm: "palm tree washingtonia", spanish_dagger: "yucca spiky succulent flower", dracaena: "dragon tree succulent", oleander: "shrub flowers pink", num_num: "carissa shrub flowers fruit thorny", hibiscus: "shrub flowers red",
+    fan_palm: "palm tree washingtonia", spanish_dagger: "yucca spiky succulent flower", dracaena: "dragon tree succulent", reeds: "reeds cattail bulrush water bank marsh", oleander: "shrub flowers pink", num_num: "carissa shrub flowers fruit thorny", hibiscus: "shrub flowers red",
     wintersweet: "shrub flowers yellow winter", plumeria: "frangipani tree flowers white", acacia: "tree umbrella savanna", royal_poinciana: "flamboyant tree flowers red shade", lebbeck: "siris tree shade", weeping_wattle: "tree acacia yellow flowers weeping",
     coral_tree: "erythrina tree flowers red", camel_foot: "bauhinia tree flowers pink purple orchid", rosewood: "tree shade", prickly_pear: "cactus fruit pads desert", columnar_cactus: "cactus tall desert", barrel_cactus: "cactus round desert", cactus_cluster: "cactus small desert"
 };
@@ -92,7 +92,7 @@ const campKeywords = {
     palm: `plant tree ${words("date_palm", "fan_palm")}`,
     conifer: `plant tree ${words("norfolk_pine", "cypress", "thuja", "monterey_cypress")}`,
     shade_tree: `plant tree ${words("acacia", "royal_poinciana", "lebbeck", "weeping_wattle", "coral_tree", "camel_foot", "rosewood")}`,
-    shrub: `plant ${words("oleander", "num_num", "hibiscus", "wintersweet", "plumeria")}`,
+    shrub: `plant ${words("oleander", "num_num", "hibiscus", "wintersweet", "plumeria", "reeds")}`,
     succulent: `plant ${words("spanish_dagger", "dracaena")}`,
     cactus: `plant ${words("prickly_pear", "columnar_cactus", "barrel_cactus", "cactus_cluster")}`
 } as const;
