@@ -10,6 +10,16 @@ To draft the next entry from the commit history, run `pnpm changelog pixel-sprit
 
 <!-- next-release -->
 
+## Unreleased
+
+### Added
+- **`paintBank`** cuts a bank along the edge of any water (a stream or a pond): a few pixels of darker earth where the ground drops to the water and a lighter line along the top, so the water looks sunk into the ground. Like `softenGround` it takes the picture with its objects and the ground alone, so only ground pixels change. Draw it after `paintShore`. `BankOptions` is the type.
+- **`reeds`**, a species of `shrub`: a fan of blades with two cattail heads, for a bank or a pond's edge.
+- **`softenGround`** takes the tile-grid look off the boundaries between kinds of ground (a path against scorched earth, paving against dirt): each boundary is rounded and wanders a little, the lower ground gets a darker rim and the higher a lighter edge, so a path looks worn into the earth. It is given the finished picture and the same picture of the ground alone, so only ground pixels change and anything standing on it keeps its own. `kindOf(x, y)` and `ranks` say which kind each pixel is and how high it lies. `SoftenOptions` is the type.
+- **`waterway`, `meander`, `ramp` and `inPool`** make streams and ponds as shapes rather than tiles: a winding centre line (`meander`), a half-width that thins to a thread and opens into a mouth (`ramp`), small uneven pools such as a spring, and stretches kept dry for a bridge. `waterway(options)` answers `isWater(x, y)` for a picture's pixels, so it goes straight into `paintShore`. `Pool`, `Wave` and `WaterwayOptions` are the types.
+- **`paintShore`** draws a shoreline wherever the sea meets the sand, in any shape (a beach, a curve, a cove): a few pixels of wet sand, a broken line of foam and light shallows that fade, dithered, into the water already in the picture. `isWater(x, y)` says which pixels are sea, so the coast can be a tile edge or any curve, and only sand and water colours are repainted, so things on the beach keep their look. **`shoreColors(theme)`** gives the tones from a tile palette. `ShoreColors` and `ShoreOptions` are the types.
+- **`MapDrawOptions.shore`**: `"auto"` draws that shoreline wherever water tiles meet land in `buildMap` and `mapDrawables`. The default, `"off"`, is the plain tile edge, so no existing picture changes.
+
 ## [0.24.0] - 2026-12-03
 
 ### Added

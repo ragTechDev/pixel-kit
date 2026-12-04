@@ -155,6 +155,16 @@ const spanishDagger = (): ObjectPart[] => {
     return parts;
 };
 
+/** Reeds and bulrushes for a bank: a fan of thin green blades from the mud, two of them carrying brown cattail heads. */
+const reeds = (): ObjectPart[] => {
+    const blades = board(16, 32);
+    const tips: readonly (readonly [number, number])[] = [[0, 16], [3, 8], [5, 13], [7, 4], [9, 11], [11, 6], [13, 12], [15, 19]];
+    for (const [tx, ty] of tips) blades.line(8 + Math.sign(tx - 8) * 2, 31, tx, ty, 2);
+    const heads = board(16, 32);
+    for (const [tx, ty] of [[3, 8], [11, 6]] as const) heads.oval(tx - 1, ty - 6, 3, 8);
+    return [...foliage(blades, "leaf_fern", 0, 0, 6, 8), solid(heads, "bark_palm", 0, 0)];
+};
+
 const dracaena = (): ObjectPart[] => {
     const parts = trunk(32, 32, [[13, 31], [19, 31], [18, 18], [14, 18]], "bark_pale", 4);
     parts.push(solid(board(32, 32).line(16, 19, 8, 12, 3).line(16, 19, 25, 12, 3).line(16, 19, 16, 9, 3), "bark_pale", 0, 0));
@@ -334,7 +344,8 @@ export const plantFamilies = {
         num_num: { draw: numNum, info: low },
         hibiscus: { draw: hibiscus, info: low },
         wintersweet: { draw: wintersweet, info: tall(1, 2) },
-        plumeria: { draw: plumeria, info: tall(2, 2) }
+        plumeria: { draw: plumeria, info: tall(2, 2) },
+        reeds: { draw: reeds, info: tall(1, 2) }
     }),
     succulent: kind({ spanish_dagger: { draw: spanishDagger, info: tall(1, 2) }, dracaena: { draw: dracaena, info: tall(2, 2) } }),
     cactus: kind({
