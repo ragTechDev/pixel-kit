@@ -10,6 +10,12 @@ To draft the next entry from the commit history, run `pnpm changelog pixel-sprit
 
 <!-- next-release -->
 
+## Unreleased
+
+### Added
+- **`paintShore`** draws a shoreline wherever the sea meets the sand, in any shape (a beach, a curve, a cove): a few pixels of wet sand, a broken line of foam and light shallows that fade, dithered, into the water already in the picture. `isWater(x, y)` says which pixels are sea, so the coast can be a tile edge or any curve, and only sand and water colours are repainted, so things on the beach keep their look. **`shoreColors(theme)`** gives the tones from a tile palette. `ShoreColors` and `ShoreOptions` are the types.
+- **`MapDrawOptions.shore`**: `"auto"` draws that shoreline wherever water tiles meet land in `buildMap` and `mapDrawables`. The default, `"off"`, is the plain tile edge, so no existing picture changes.
+
 ## [0.24.0] - 2026-12-03
 
 ### Added

@@ -7,6 +7,7 @@ import { resolveBuildingConfig, type BuildingConfig } from "./buildings/config";
 import { resolveTentConfig, tentBox, tentFootprint, tentLayers, type TentConfig } from "./buildings/tent";
 import { objectColors, objectDamage, objectIds, objectInfoOf, objectLayers, type ObjectDamage } from "./objects/objects";
 import { TILE_SIZE } from "./size";
+import { paintShore, shoreColors } from "./shoreline";
 import { resolveTileEdges, softenTiles, type TileEdges } from "./softEdges";
 import { themeSlots, tileSprite } from "./tiles";
 import { resolveTheme, tileColorsKey, type TileColors } from "./tiles/palettes";
@@ -277,10 +278,15 @@ export function queryCell(map: TileMap, tx: number, ty: number): CellInfo | unde
 export interface MapDrawOptions {
     /** How the border between two kinds of ground looks (`tileEdges`). Default `"hard"`, the plain tile edge. */
     readonly edges?: TileEdges;
+    /**
+     * `"auto"` draws a shoreline wherever water tiles meet land: wet sand, a broken line of foam and shallows that fade into the sea
+     * (`paintShore`). Default `"off"`, the plain tile edge.
+     */
+    readonly shore?: "off" | "auto";
 }
 
 /** The ground tiles of a map as one raster layer, with the borders softened when asked to. */
-function terrainLayers(map: TileMap, slots: readonly string[], edges: TileEdges): Layer[] {
+function terrainLayers(map: TileMap, slots: readonly string[], edges: TileEdges, shore: boolean, theme: string): Layer[] {
     const size = map.tileset.blockSize;
     const ids: TileId[][] = [];
     const layers: Layer[] = [];
@@ -296,9 +302,10 @@ function terrainLayers(map: TileMap, slots: readonly string[], edges: TileEdges)
             }
         }
     }
-    if (edges === "hard") return layers;
+    if (edges === "hard" && !shore) return layers;
     const { width, height } = mapTileSize(map);
-    const ground = softenTiles(composeSprites(layers, { x: 0, y: 0, width: width * TILE_SIZE, height: height * TILE_SIZE }), ids, map.tileset, slots, edges);
+    let ground = softenTiles(composeSprites(layers, { x: 0, y: 0, width: width * TILE_SIZE, height: height * TILE_SIZE }), ids, map.tileset, slots, edges);
+    if (shore) ground = paintShore(ground, (x, y) => map.tileset.water.has(ids[Math.floor(y / TILE_SIZE)][Math.floor(x / TILE_SIZE)]), shoreColors(theme), { reach: TILE_SIZE });
     return [{ sprite: { width: ground.width, height: ground.height, originX: 0, originY: 0, px: ground.px }, slots: ground.colors, x: 0, y: 0 }];
 }
 
@@ -314,7 +321,8 @@ export function buildMap(map: TileMap, theme?: string, colors?: TileColors, opti
     const resolved = resolveTheme(theme);
     const custom = tileColorsKey(colors);
     const edges = resolveTileEdges(options?.edges);
-    const cacheKey = `${resolved}|${custom}|${edges}`;
+    const shore = options?.shore === "auto";
+    const cacheKey = `${resolved}|${custom}|${edges}|${shore}`;
     let byTheme = rendered.get(map);
     if (!byTheme) {
         byTheme = new Map();
@@ -323,7 +331,7 @@ export function buildMap(map: TileMap, theme?: string, colors?: TileColors, opti
     let raster = byTheme.get(cacheKey);
     if (!raster) {
         const slots = themeSlots(resolved, colors);
-        const layers = terrainLayers(map, slots, edges);
+        const layers = terrainLayers(map, slots, edges, shore, resolved);
         // Ground objects first, then standing ones and buildings from back to front so that a
         // tall object (a tree, a house) covers whatever stands behind it.
         const drawables = [
@@ -369,7 +377,8 @@ const drawablesCache = new WeakMap<TileMap, Map<string, MapDrawables>>();
 export function mapDrawables(map: TileMap, theme?: string, colors?: TileColors, options?: MapDrawOptions): MapDrawables {
     const resolved = resolveTheme(theme);
     const edges = resolveTileEdges(options?.edges);
-    const cacheKey = `${resolved}|${tileColorsKey(colors)}|${edges}`;
+    const shore = options?.shore === "auto";
+    const cacheKey = `${resolved}|${tileColorsKey(colors)}|${edges}|${shore}`;
     let byTheme = drawablesCache.get(map);
     if (!byTheme) {
         byTheme = new Map();
@@ -378,7 +387,7 @@ export function mapDrawables(map: TileMap, theme?: string, colors?: TileColors, 
     let found = byTheme.get(cacheKey);
     if (!found) {
         const slots = themeSlots(resolved, colors);
-        const layers = terrainLayers(map, slots, edges);
+        const layers = terrainLayers(map, slots, edges, shore, resolved);
         const standing: (MapDrawable & { readonly x0: number })[] = [];
         for (const o of map.objects) {
             const info = objectInfoOf(o.id, o.params);

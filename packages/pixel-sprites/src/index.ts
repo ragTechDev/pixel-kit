@@ -50,6 +50,7 @@ export { defaultParams, resolveParams, type ObjectParams, type Family } from "./
 export { defineTileSet, type Block, type TileSet, type TileSetDefinition } from "./world/tileset";
 export { defineMap, editMap, buildMap, mapDrawables, tileAt, queryCell, mapTileSize, type TileMap, type CellInfo, type PlacedObject, type PlacedBuilding, type PlacedTent, type MapEdit, type MapDrawable, type MapDrawables, type MapDrawOptions } from "./world/map";
 export { tileEdges, resolveTileEdges, type TileEdges } from "./world/softEdges";
+export { paintShore, shoreColors, type ShoreColors, type ShoreOptions } from "./world/shoreline";
 export { solidBoxes, doorBoxes, type Box } from "./world/solids";
 export { treeStages, treeBearings, treeCrops, fruitIds, type TreeStage, type TreeBearing, type FruitTreeOptions } from "./world/objects/farm/fruitTree";
 export { dishes } from "./world/objects/kitchen/food";
