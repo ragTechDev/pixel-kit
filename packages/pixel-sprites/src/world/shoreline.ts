@@ -23,7 +23,7 @@ export interface ShoreOptions {
     readonly wet?: number;
 }
 
-const mix = (a: string, b: string, t: number): string => {
+export const mix = (a: string, b: string, t: number): string => {
     const n = (hex: string, at: number) => Number.parseInt(hex.slice(1 + at * 2, 3 + at * 2), 16);
     const c = (at: number) =>
         Math.round(n(a, at) + (n(b, at) - n(a, at)) * t)
@@ -49,7 +49,7 @@ export function shoreColors(theme?: string): ShoreColors {
  * The picture with the colours nothing uses left out, so there is room to add some: a pixel is one byte, so a picture can name 256
  * colours at most, and a map drawn in a big palette may list more than it shows.
  */
-function compact(ground: Raster): Raster {
+export function compact(ground: Raster): Raster {
     const used = new Uint8Array(ground.colors.length);
     for (const v of ground.px) used[v] = 1;
     used[0] = 1;
@@ -64,7 +64,7 @@ function compact(ground: Raster): Raster {
 }
 
 /** A fixed pseudo-random number in [0, 1) for a pixel, so the same picture comes out every time. */
-const noise = (x: number, y: number): number => {
+export const noise = (x: number, y: number): number => {
     let h = Math.imul(x + 374761393, 668265263) ^ Math.imul(y + 1274126177, 2246822519);
     h = Math.imul(h ^ (h >>> 13), 1274126177);
     return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
