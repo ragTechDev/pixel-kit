@@ -65,9 +65,10 @@ export function buildTentWalls(room: TentRoom): TentWalls {
     for (const left of [true, false]) {
         const edge = left ? 0 : w - side;
         back.fill(DARK, edge, 0, side, h);
-        // Rectangles of cloth that fill the wall's width bar a dark margin by the seam, one the mirror of the other, however thin the wall.
-        const cloth = Math.max(1, side - 2);
-        for (let row = 0; row < h; row += 7) back.fill(BASE, left ? edge : edge + side - cloth, row, cloth, 4);
+        // Rectangles of cloth that run the whole width of the wall, flush with the seam at one side and the room's edge at the other, one the
+        // mirror of the other, with dark rows between them, however thin the wall.
+        const cloth = Math.max(1, side - 1);
+        for (let row = 0; row < h; row += 7) back.fill(BASE, left ? edge : edge + 1, row, cloth, 4);
         back.fill(SEAM, left ? edge + side - 1 : edge, 0, 1, h);
         back.fill(LIGHT, left ? edge + side - 3 : edge + 2, wall, 1, h - wall);
     }
