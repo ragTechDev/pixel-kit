@@ -94,3 +94,13 @@ test("with depth, a thing standing beside a tent shades its side when the sun is
     const flat = buildSceneShadows({ width: 128, height: 96, sun, ground: false, casters: [{ ...tent, depth: 0 }, { ...beside, depth: 0 }] }).onCaster[0];
     assert.equal(flat, undefined);
 });
+
+test("a person at a tent's front, with the sun along it, shades its side and never its flat facade", () => {
+    const tent = { raster: block(32, 24), x: 40, y: 30, depth: 24 };
+    const touching = { raster: block(10, 22), x: 24, y: 40, depth: 10 }; // foot at 62, 8 in front of the tent's front at 54... reaching back past it
+    const { onCaster } = buildSceneShadows({ width: 128, height: 96, sun: { azimuth: 270, elevation: 20 }, ground: false, casters: [tent, touching] });
+    const px = onCaster[0]?.px ?? [];
+    let facade = 0;
+    for (let i = 0; i < px.length; i += 1) if (px[i] && Math.abs((i % 32) + 0.5 - 16) / 16 < 0.5) facade += 1;
+    assert.equal(facade, 0, "nothing on the middle of the front");
+});
