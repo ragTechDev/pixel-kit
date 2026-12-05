@@ -15,7 +15,7 @@ export interface ShadowOptions {
     readonly groundY?: number;
     /** The shadow's colour. Default black; draw it with some transparency (`SHADOW_ALPHA`). */
     readonly color?: string;
-    /** The longest a shadow may be, as a multiple of the height. Default 4. */
+    /** The longest a shadow may be, as a multiple of the height. Default 2: shadows ease towards it as the light sinks, so a low sun is long but never a stripe. */
     readonly maxLength?: number;
 }
 
@@ -43,7 +43,7 @@ export function castShadow(raster: Raster, options: ShadowOptions): Shadow | und
     const groundY = Math.max(0, Math.min(raster.height, Math.round(options.groundY ?? raster.height)));
     const height = options.height ?? groundY;
     const color = options.color ?? "#000000";
-    const key = [lightKey(options.light), height, groundY, color, options.maxLength ?? 4].join("|");
+    const key = [lightKey(options.light), height, groundY, color, options.maxLength ?? 2].join("|");
     let byKey = cache.get(raster);
     if (!byKey) cache.set(raster, (byKey = new Map()));
     if (byKey.has(key)) return byKey.get(key);
