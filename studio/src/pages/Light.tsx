@@ -45,7 +45,7 @@ const people: { look: AvatarConfig; x: number; y: number }[] = [
     { look: randomAvatar(), x: 5, y: 10 }
 ];
 
-function draw(ctx: CanvasRenderingContext2D, light: Light, shadeToo: boolean, scale: number) {
+function draw(ctx: CanvasRenderingContext2D, light: Light, shadeToo: boolean, onThings: boolean, scale: number) {
     // Shading is drawn into the pictures and snaps to eight directions; shadows follow the light exactly.
     setLight(shadeToo ? light : DEFAULT_LIGHT);
     const { width, height } = mapTileSize(map);
@@ -66,7 +66,19 @@ function draw(ctx: CanvasRenderingContext2D, light: Light, shadeToo: boolean, sc
             return { sortY: (p.y + 1) * TILE_SIZE, raster: at.raster, x: p.x * TILE_SIZE + at.x, y: p.y * TILE_SIZE + at.y };
         })
     ].sort((a, b) => a.sortY - b.sortY);
-    for (const t of things) drawRaster(ctx, t.raster, t.x * scale, t.y * scale, scale);
+    // Shadows on things: a person walking past a tent shades its front, a tent shades the box beside it. The ground already has its own.
+    const onto = onThings
+        ? buildSceneShadows({ width: width * TILE_SIZE, height: height * TILE_SIZE, sun: light, ground: false, casters: things.map((t) => ({ raster: t.raster, x: t.x, y: t.y })) }).onCaster
+        : [];
+    things.forEach((t, i) => {
+        drawRaster(ctx, t.raster, t.x * scale, t.y * scale, scale);
+        const on = onto[i];
+        if (on) {
+            ctx.globalAlpha = SHADOW_ALPHA + 0.1;
+            drawRaster(ctx, on, t.x * scale, t.y * scale, scale);
+            ctx.globalAlpha = 1;
+        }
+    });
 }
 
 /** A small room to light from inside: a lamp hangs in it, and everything in it throws a shadow away from the lamp. */
@@ -116,7 +128,7 @@ function drawRoom(ctx: CanvasRenderingContext2D, lamps: PointLight[], ambient: n
     ctx.rect(ROOM.side * scale, 0, (ROOM.width - 2 * ROOM.side) * scale, h * scale);
     ctx.clip();
     ctx.globalAlpha = SHADOW_ALPHA + 0.1;
-    for (const set of sets) drawRaster(ctx, set.surface, 0, 0, scale);
+    for (const set of sets) if (set.surface) drawRaster(ctx, set.surface, 0, 0, scale);
     ctx.restore();
     things.forEach((t, i) => {
         drawRaster(ctx, t.raster, t.x * scale, t.y * scale, scale);
@@ -199,6 +211,7 @@ export function LightPage() {
     const [azimuth, setAzimuth] = useState(DEFAULT_LIGHT.azimuth);
     const [elevation, setElevation] = useState(DEFAULT_LIGHT.elevation);
     const [shadeToo, setShadeToo] = useState(true);
+    const [onThings, setOnThings] = useState(true);
     const [playing, setPlaying] = useState(false);
     const [stage, stageWidth] = useWidth<HTMLDivElement>();
     const canvas = useRef<HTMLCanvasElement>(null);
@@ -220,8 +233,8 @@ export function LightPage() {
         const ctx = canvas.current?.getContext("2d");
         if (!ctx) return;
         ctx.imageSmoothingEnabled = false;
-        draw(ctx, light, shadeToo, scale);
-    }, [light, shadeToo, scale]);
+        draw(ctx, light, shadeToo, onThings, scale);
+    }, [light, shadeToo, onThings, scale]);
     // Other pages show the art in its own light.
     useEffect(() => () => setLight(DEFAULT_LIGHT), []);
 
@@ -263,6 +276,10 @@ export function LightPage() {
                 <label>
                     <input type="checkbox" checked={shadeToo} onChange={(e) => setShadeToo(e.target.checked)} />
                     Shade the art by the light
+                </label>
+                <label>
+                    <input type="checkbox" checked={onThings} onChange={(e) => setOnThings(e.target.checked)} />
+                    Shadows on tents and things
                 </label>
             </div>
             <p className="muted">

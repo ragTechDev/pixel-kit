@@ -56,3 +56,26 @@ test("a thing does not shade itself, a lamp's fixture can be left out, and trans
     const off = buildSceneShadows({ ...room, casters: [{ ...post, casts: false }] });
     assert.equal(at(off.surface, 64, 56), false, "casts: false throws no shadow");
 });
+
+test("the sun shades a thing behind another along its rays, longer when it is low, and needs a light or a sun", () => {
+    // The sun is in the south (azimuth 180: the bottom of the page), 30 degrees up: shadows run up the page.
+    const front = { raster: block(16, 30), x: 56, y: 40 }; // foot at 70, 30 tall
+    const back = { raster: block(8, 28), x: 60, y: 22 }; // foot at 50
+    const low = buildSceneShadows({ width: 128, height: 96, sun: { azimuth: 180, elevation: 30 }, ground: false, casters: [front, back] });
+    assert.equal(low.surface, undefined, "ground: false works out nothing for the floor");
+    assert.equal(low.onCaster[0], undefined, "the front one is in the sun");
+    assert.ok(low.onCaster[1], "the one behind it is in its shadow");
+    const high = buildSceneShadows({ width: 128, height: 96, sun: { azimuth: 180, elevation: 80 }, ground: false, casters: [front, back] });
+    assert.equal(high.onCaster[1], undefined, "with the sun nearly overhead the shadow is too short to reach it");
+    const east = buildSceneShadows({ width: 128, height: 96, sun: { azimuth: 90, elevation: 30 }, ground: false, casters: [front, back] });
+    assert.equal(east.onCaster[1], undefined, "and with the sun in the east the shadow runs sideways, not onto it");
+    assert.throws(() => buildSceneShadows({ width: 8, height: 8, casters: [] }), /light or a sun/);
+});
+
+test("a walker's shadow falls on the front of a tent behind them when the sun is low in the south", () => {
+    const tent = { raster: block(32, 24), x: 40, y: 30 }; // front at row 54
+    const walker = { raster: block(10, 22), x: 51, y: 56 }; // foot at 78, in front of the tent
+    const { onCaster } = buildSceneShadows({ width: 128, height: 96, sun: { azimuth: 180, elevation: 35 }, ground: false, casters: [tent, walker] });
+    assert.ok(onCaster[0], "the tent takes the walker's shadow");
+    assert.equal(onCaster[1], undefined, "and the walker is in full sun");
+});
