@@ -42,6 +42,8 @@ import { grassLightMask } from "../masks/tiles/grass/light.mask";
 import { grassShadeMask } from "../masks/tiles/grass/shade.mask";
 import { pathLightMask } from "../masks/tiles/path/light.mask";
 import { pathShadeMask } from "../masks/tiles/path/shade.mask";
+import { sandLightMask } from "../masks/tiles/sand/light.mask";
+import { sandShadeMask } from "../masks/tiles/sand/shade.mask";
 import { roadCurbMask } from "../masks/tiles/road/curb.mask";
 import { roadLineMask } from "../masks/tiles/road/line.mask";
 import { roofLightMask } from "../masks/tiles/roof/light.mask";
@@ -209,6 +211,7 @@ export const tileDefs: Record<TileId, TileDef> = {
     grass: material("grass", [grassShadeMask, "grassShade"], [grassLightMask, "grassLight"]),
     tall_grass: material("grass", [tallGrassShadeMask, "grassShade"], [tallGrassLightMask, "grassLight"]),
     path: material("path", [pathShadeMask, "pathShade"], [pathLightMask, "pathLight"]),
+    sand: material("sand", [sandShadeMask, "sandShade"], [sandLightMask, "sandLight"]),
     water: material("water", [waterLightMask, "waterLight"], [waterShadeMask, "waterShade"]),
     wall: material("wall", [wallMask, "wallShade"]),
     floor: material("floor", [floorMask, "floorLine"]),

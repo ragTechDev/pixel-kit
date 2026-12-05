@@ -187,6 +187,7 @@ const tileBase: Record<string, string> = {
     grass: "lawn field green meadow",
     tall_grass: "long grass meadow wild bush",
     path: "trail dirt track walkway",
+    sand: "beach shore dune desert coast pale warm",
     water: "river lake pond sea blue",
     wall: "building house brick",
     floor: "indoor room boards tiles",

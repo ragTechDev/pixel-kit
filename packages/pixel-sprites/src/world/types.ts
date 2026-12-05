@@ -3,7 +3,7 @@ export type RoadTileId = "road" | "beige_pavement" | "brick_pavement" | "cracked
 
 /** Terrain tiles for towns and interiors (`src/world/masks/tiles`). */
 export type TownTileId =
-    | "grass" | "tall_grass" | "path" | "water" | "shore" | "wall" | "floor" | "sky"
+    | "grass" | "tall_grass" | "path" | "sand" | "water" | "shore" | "wall" | "floor" | "sky"
     // Ground that a war has been over: burnt earth, a field of rubble, and a floor broken up.
     | "scorched_earth" | "rubble" | "broken_floor"
     // Farmland, in the order it is worked: wild ground, tilled soil, seeded soil and sprouting seedlings.

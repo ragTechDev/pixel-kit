@@ -10,6 +10,9 @@ To draft the next entry from the commit history, run `pnpm changelog pixel-sprit
 
 <!-- next-release -->
 
+### Added
+- **A `sand` tile**, pale and warm in every palette (it stays bright even in `ash`, the one light ground in a ruined city), with wind ripples and grains. `townTileset` has it as the block `a`; it can be walked on, and `paintShore` / `shoreColors().sand` treat it as sand, so a beach of `a` blocks beside `w` water gets its wet sand and foam.
+
 ## [0.27.0] - 2026-12-06
 
 ### Changed
