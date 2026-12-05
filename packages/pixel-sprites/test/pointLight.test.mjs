@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { buildDarkness, buildGlow, castPointShadow } from "../dist/index.js";
+import { buildDarkness, buildGlow, castPointShadow, lightReach } from "../dist/index.js";
 
 const post = (height) => ({ width: 1, height, colors: ["", "#fff"], px: new Uint8Array(height).fill(1) });
 const lamp = { x: 50, y: 50, height: 40, radius: 30 };
@@ -48,4 +48,10 @@ test("the darkness is clear at the lamp and darkest where no lamp reaches, and a
     assert.ok(alpha(day, 5) < alpha(night, 5), "faint by day, strong at night");
     const unlit = buildDarkness(10, 10, [], { ambient: 0.5 });
     assert.ok(unlit.px.every((v) => v === 5));
+});
+
+test("a lamp's reach is 1 at the lamp, fades with distance and is 0 at its radius", () => {
+    assert.equal(lightReach(lamp, 50, 50), 1);
+    assert.ok(lightReach(lamp, 60, 50) < 1 && lightReach(lamp, 60, 50) > lightReach(lamp, 70, 50));
+    assert.equal(lightReach(lamp, 80, 50), 0);
 });

@@ -11,7 +11,7 @@ To draft the next entry from the commit history, run `pnpm changelog pixel-sprit
 <!-- next-release -->
 
 ### Added
-- **Point lights.** A `PointLight` is `{ x, y, height, radius, color? }`: a lamp, lantern or fire with a place. `castPointShadow(raster, { light, x, y, ... })` lays the floor shadow of any picture from it, fanning away from the lamp (taller things throw longer shadows, things under the lamp almost none). `buildGlow(light, { intensity?, levels? })` is its warm, dithered pool of light and `buildDarkness(width, height, lights, { ambient, ... })` the dark of a room, clear where a lamp reaches, so a room can be faint by day and strong at night. Their colours carry transparency, so canvas painting now reads `#rrggbbaa`.
+- **Point lights.** A `PointLight` is `{ x, y, height, radius, color? }`: a lamp, lantern or fire with a place. `castPointShadow(raster, { light, x, y, ... })` lays the floor shadow of any picture from it, fanning away from the lamp (taller things throw longer shadows, things under the lamp almost none). `buildGlow(light, { intensity?, levels? })` is its warm, dithered pool of light and `buildDarkness(width, height, lights, { ambient, ... })` the dark of a room, clear where a lamp reaches, so a room can be faint by day and strong at night. Their colours carry transparency, so canvas painting now reads `#rrggbbaa`. `lightReach(light, x, y)` says how strongly a lamp lights a spot, so with several lamps (one shadow and glow each; `buildDarkness` takes them all) a far lamp's shadow can be drawn fainter.
 
 ## [0.26.0] - 2026-12-05
 

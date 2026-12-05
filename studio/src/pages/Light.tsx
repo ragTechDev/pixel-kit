@@ -7,6 +7,7 @@ import {
     buildDarkness,
     buildGlow,
     castPointShadow,
+    lightReach,
     defineMap,
     mapDrawables,
     mapTileSize,
@@ -81,7 +82,7 @@ const roomMap = defineMap(
     []
 );
 
-function drawRoom(ctx: CanvasRenderingContext2D, lamp: PointLight, ambient: number, scale: number) {
+function drawRoom(ctx: CanvasRenderingContext2D, lamps: PointLight[], ambient: number, scale: number) {
     setLight(DEFAULT_LIGHT);
     const { width, height } = mapTileSize(roomMap);
     const w = width * TILE_SIZE;
@@ -90,15 +91,20 @@ function drawRoom(ctx: CanvasRenderingContext2D, lamp: PointLight, ambient: numb
     const drawables = mapDrawables(roomMap, "summer");
     drawRaster(ctx, drawables.ground, 0, 0, scale);
     // Point shadows: every standing thing, from its own picture and place.
-    ctx.globalAlpha = SHADOW_ALPHA + 0.1;
-    for (const d of drawables.standing) {
-        const s = castPointShadow(d.raster, { light: lamp, x: d.x, y: d.y });
-        if (s) drawRaster(ctx, s.raster, (d.x + s.x) * scale, (d.y + s.y) * scale, scale);
+    // One shadow per lamp, fainter for a lamp that is far from the thing.
+    for (const lamp of lamps) {
+        for (const d of drawables.standing) {
+            const s = castPointShadow(d.raster, { light: lamp, x: d.x, y: d.y });
+            if (!s) continue;
+            ctx.globalAlpha = (SHADOW_ALPHA + 0.1) * Math.max(0.25, lightReach(lamp, d.x + d.raster.width / 2, d.y + d.raster.height));
+            drawRaster(ctx, s.raster, (d.x + s.x) * scale, (d.y + s.y) * scale, scale);
+        }
     }
     ctx.globalAlpha = 1;
     for (const d of drawables.standing) drawRaster(ctx, d.raster, d.x * scale, d.y * scale, scale);
-    drawRaster(ctx, buildGlow(lamp, { intensity: 0.4 + ambient * 0.6 }), (lamp.x - lamp.radius) * scale, (lamp.y - lamp.radius) * scale, scale);
-    drawRaster(ctx, buildDarkness(w, h, [lamp], { ambient }), 0, 0, scale);
+    for (const lamp of lamps)
+        drawRaster(ctx, buildGlow(lamp, { intensity: 0.4 + ambient * 0.6 }), (lamp.x - lamp.radius) * scale, (lamp.y - lamp.radius) * scale, scale);
+    drawRaster(ctx, buildDarkness(w, h, lamps, { ambient }), 0, 0, scale);
 }
 
 function RoomLight() {
@@ -106,6 +112,9 @@ function RoomLight() {
     const [y, setY] = useState(40);
     const [lampHeight, setLampHeight] = useState(40);
     const [radius, setRadius] = useState(56);
+    const [second, setSecond] = useState(false);
+    const [x2, setX2] = useState(16);
+    const [y2, setY2] = useState(72);
     const [ambient, setAmbient] = useState(0.7);
     const [stage, stageWidth] = useWidth<HTMLDivElement>();
     const canvas = useRef<HTMLCanvasElement>(null);
@@ -115,20 +124,29 @@ function RoomLight() {
         const ctx = canvas.current?.getContext("2d");
         if (!ctx) return;
         ctx.imageSmoothingEnabled = false;
-        drawRoom(ctx, { x, y, height: lampHeight, radius }, ambient, scale);
-    }, [x, y, lampHeight, radius, ambient, scale]);
+        const lamps: PointLight[] = [{ x, y, height: lampHeight, radius }];
+        if (second) lamps.push({ x: x2, y: y2, height: lampHeight, radius, color: "#ffb36b" });
+        drawRoom(ctx, lamps, ambient, scale);
+    }, [x, y, x2, y2, second, lampHeight, radius, ambient, scale]);
     return (
         <div className="stack">
             <h2 className="h" style={{ fontSize: 16 }}>Indoors: a point light</h2>
             <p className="muted" style={{ maxWidth: 720 }}>
                 A lamp has a place, so shadows fan away from it, a tall thing throws a long one and a thing under the lamp hardly any. Its glow is warm and fades into the dark of the
-                room; the darker the room, the more the lamp matters. Slide the room from daylight to night.
+                room; the darker the room, the more the lamp matters. Add a second lamp: each throws its own shadows, fainter when it is far from the thing. Slide the room from daylight to night.
             </p>
             <div className="tools">
                 <label>Lamp across {x}<input type="range" min={0} max={width * TILE_SIZE} value={x} aria-label="Lamp across" onChange={(e) => setX(Number(e.target.value))} /></label>
                 <label>Lamp down {y}<input type="range" min={0} max={height * TILE_SIZE} value={y} aria-label="Lamp down" onChange={(e) => setY(Number(e.target.value))} /></label>
                 <label>Hangs at {lampHeight}<input type="range" min={12} max={80} value={lampHeight} aria-label="Lamp height" onChange={(e) => setLampHeight(Number(e.target.value))} /></label>
                 <label>Reach {radius}<input type="range" min={16} max={120} value={radius} aria-label="Lamp reach" onChange={(e) => setRadius(Number(e.target.value))} /></label>
+                <label><input type="checkbox" checked={second} onChange={(e) => setSecond(e.target.checked)} />Second lamp</label>
+                {second && (
+                    <>
+                        <label>Second across {x2}<input type="range" min={0} max={width * TILE_SIZE} value={x2} aria-label="Second lamp across" onChange={(e) => setX2(Number(e.target.value))} /></label>
+                        <label>Second down {y2}<input type="range" min={0} max={height * TILE_SIZE} value={y2} aria-label="Second lamp down" onChange={(e) => setY2(Number(e.target.value))} /></label>
+                    </>
+                )}
                 <label>Dark {Math.round(ambient * 100)}%<input type="range" min={0.1} max={0.9} step={0.05} value={ambient} aria-label="How dark the room is" onChange={(e) => setAmbient(Number(e.target.value))} /></label>
             </div>
             <div ref={stage} className="scroll-stage">

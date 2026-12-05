@@ -121,6 +121,12 @@ const reach = (distance: number, radius: number) => {
     return t * t * (3 - 2 * t);
 };
 
+/**
+ * How strongly a lamp lights the point `x, y` on the floor, from 1 at the lamp to 0 at its radius. With several lamps, draw each lamp's
+ * shadow of a thing at this strength (times your shadow opacity) so a far or small lamp casts a fainter one than a near lamp.
+ */
+export const lightReach = (light: PointLight, x: number, y: number) => reach(Math.hypot(x - light.x, y - light.y), light.radius);
+
 const hex = (n: number) => Math.round(Math.max(0, Math.min(255, n))).toString(16).padStart(2, "0");
 /** `#rrggbb` with an opacity from 0 to 1 as `#rrggbbaa`. */
 const withAlpha = (color: string, alpha: number) => `${color}${hex(alpha * 255)}`;
