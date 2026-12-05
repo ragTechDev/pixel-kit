@@ -8,8 +8,10 @@ const painted = new WeakMap<Raster, AnyCanvas>();
 function hexToRgba(color: string): [number, number, number, number] {
     let hex = color.slice(1);
     if (hex.length === 3) hex = hex.replace(/./g, "$&$&");
-    const n = parseInt(hex, 16);
-    return [(n >> 16) & 255, (n >> 8) & 255, n & 255, 255];
+    // `#rrggbbaa` carries an opacity (light, dark and glow pictures use it); a short or long colour without one is opaque.
+    const alpha = hex.length === 8 ? parseInt(hex.slice(6), 16) : 255;
+    const n = parseInt(hex.slice(0, 6), 16);
+    return [(n >> 16) & 255, (n >> 8) & 255, n & 255, alpha];
 }
 
 /** Paints a raster once at 1:1 into an (offscreen) canvas; repeated calls reuse it. */

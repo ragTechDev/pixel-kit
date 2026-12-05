@@ -44,11 +44,14 @@ export function sunLight(hour: number, options: SunOptions = {}): Light {
 
 /**
  * Where a shadow falls: the offset on the ground, in pixels, of the top of something `height` pixels tall from its foot. It points away from
- * the light and is `height / tan(elevation)` long, but never longer than `maxLength` times the height.
+ * the light and is `height / tan(elevation)` long up to the height itself (a light at 45 degrees or higher is exact), then eases towards
+ * `maxLength` times the height (default 2) as the light sinks, so a low sun gives long shadows that never run on like stripes.
  */
-export function shadowVector(light: Light, height: number, maxLength = 4): { x: number; y: number } {
+export function shadowVector(light: Light, height: number, maxLength = 2): { x: number; y: number } {
     const { azimuth, elevation } = normalizeLight(light);
-    const length = Math.min(height / Math.tan((elevation * Math.PI) / 180), height * maxLength);
+    const cot = 1 / Math.tan((elevation * Math.PI) / 180);
+    const reach = cot <= 1 || maxLength <= 1 ? Math.min(cot, Math.max(maxLength, 0)) : 1 + (maxLength - 1) * Math.tanh((cot - 1) / (maxLength - 1));
+    const length = height * reach;
     const a = (azimuth * Math.PI) / 180;
     return { x: -Math.sin(a) * length, y: Math.cos(a) * length };
 }
