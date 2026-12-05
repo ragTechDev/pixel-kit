@@ -42,7 +42,7 @@ export { trimRaster } from "./core/trim";
 export { stampRasters, type Stamp } from "./core/stamp";
 export { buildHeldObject } from "./world/objects/held";
 export { buildHandshake } from "./avatar/handshake";
-export { avatarFrame, avatarHandPoint, avatarPortrait, placeAvatar, type Facing, type Placement } from "./avatar/placement";
+export { avatarFrame, avatarHandPoint, avatarPortrait, avatarShadow, placeAvatar, type Facing, type Placement } from "./avatar/placement";
 export { tilePalettes, tileThemes, tileSeasons, defaultTileTheme, tileColorGroups, type TileColor, type TileColors, type TileColorGroup, type TileTheme } from "./world/tiles/palettes";
 export type { TileId, RoadTileId, TownTileId, ObjectId, FruitId, TreeCrop, Vegetable, CropId, VegId, Dish, FenceCornerId, WorkshopId, RubbleId, FamilyId } from "./world/types";
 export { families, familyIds } from "./world/objects/families";
@@ -77,6 +77,8 @@ export { buildTentWalls, TENT_NEAR_WALL, type TentRoom, type TentWalls } from ".
 export { townTileset } from "./world/tilesets/town";
 export { houseTileset } from "./world/tilesets/house";
 export type { Raster } from "./core/compose";
+export { DEFAULT_LIGHT, MIN_ELEVATION, getLight, lightKey, normalizeLight, quantizeLight, setLight, shadeDirectionOf, shadowVector, sunLight, type Light, type ShadeDirection, type SunOptions } from "./core/light";
+export { SHADOW_ALPHA, castShadow, type Shadow, type ShadowOptions } from "./core/shadow";
 export type { Ramp } from "./core/sprite";
 export { configKey, createCache, type Cache } from "./core/cache";
 export { toSvg, toSvgPaths, toSvgDataUrl } from "./core/svg";

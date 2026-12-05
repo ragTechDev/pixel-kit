@@ -157,6 +157,37 @@ const room = { width: 128, height: 96, wall: 28, side: 9, gapFrom: 48, gapTo: 80
 const { back, front } = buildTentWalls({ ...room, color: "blue" });`} />
         </>
     ),
+    light: () => (
+        <>
+            <p>
+                A <code>Light</code> is the direction it comes from and how high it stands: <code>{`{ azimuth, elevation }`}</code> in degrees, with the picture's top as north, so 0 is a light at the top, 90 at the right, 180 at the bottom and 270 at the left. A low light gives long shadows and 90 is straight overhead.
+                <code>sunLight(hour)</code> is a light that moves: low in the east at sunrise, highest and due south at midday, low in the west at sunset.
+            </p>
+            <CodeBlock code={`import { castShadow, avatarShadow, mapDrawables, quantizeLight, setLight, sunLight, SHADOW_ALPHA } from "@ragtechdev/pixel-sprites";
+
+const light = sunLight(15.5);                         // { azimuth: 232, elevation: 41 }, say`} />
+            <h2>Shadows</h2>
+            <p>
+                <code>castShadow(raster, {`{ light }`})</code> takes any finished picture and lays its shadow on the ground. Each pixel is a point at some height above the picture's ground line, and the light carries it along the ground: further for a higher point and a lower light. The height defaults to the picture's drawn height, so a tree throws a longer shadow than a box; pass <code>height</code> in pixels to say it is taller or shorter, and <code>groundY</code> if the thing does not stand on the bottom row. It returns a one-colour picture and where it goes from the caster's top-left corner; draw it before whatever casts it, at <code>SHADOW_ALPHA</code>. The result is remembered per picture and light, so hand it a light snapped with <code>quantizeLight</code> while the sun moves.
+            </p>
+            <CodeBlock code={`const shadow = castShadow(treeRaster, { light, height: 40 });
+ctx.globalAlpha = SHADOW_ALPHA;
+drawRaster(ctx, shadow.raster, treeX + shadow.x, treeY + shadow.y);
+ctx.globalAlpha = 1;
+
+const mine = avatarShadow(avatarConfig, "down", light);   // from the corner of the tile they stand on`} />
+            <p>
+                A map does it for everything on it: pass <code>light</code> in the options of <code>mapDrawables</code> and it returns <code>shadows</code> next to <code>standing</code>, one per object, building and tent, on the row each stands on. Draw the ground, then the shadows, then everything that stands. <code>shadowHeights</code> overrides an object's height by id.
+            </p>
+            <CodeBlock code={`const { ground, shadows, standing } = mapDrawables(map, "summer", undefined, { light: quantizeLight(light) });`} />
+            <h2>Shading</h2>
+            <p>
+                The art is shaded as it is built: a highlight on the edges that face the light and a darker tone on the edges that face away. <code>setLight(light)</code> sets the light it is shaded by, snapped to the nearest of eight directions, for avatars, objects, buildings, tents, icons and animals. The default is the top left, the light the art was drawn in. Pictures you already hold keep their shading; ask again after a change to get the new one. Call it when the sun has moved to a new direction, not every frame: shadows follow the light smoothly and need no call.
+            </p>
+            <CodeBlock code={`setLight(sunLight(9));      // the morning sun, from the east: highlights on the right edges
+const raster = buildObject("box");`} />
+        </>
+    ),
     variants: () => (
         <>
             <p>

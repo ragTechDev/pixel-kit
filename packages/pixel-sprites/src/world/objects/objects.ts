@@ -1,3 +1,4 @@
+import { shadeMap, shadeWeakMap } from "../../core/light";
 import { colorRamps, type ColorName } from "../../core/colors";
 import { parseHex, rampFromHex, type HexColor } from "../../core/customColor";
 import { composeSprites, type Layer, type Raster } from "../../core/compose";
@@ -102,7 +103,7 @@ function flatSprite(mask: ObjectPart["mask"], slot: number): Sprite {
     return { width, height: mask.length, originX: 0, originY: 0, px };
 }
 
-const partSprites = new WeakMap<ObjectPart, Sprite>();
+const partSprites = shadeWeakMap<ObjectPart, Sprite>();
 
 function partSprite(part: ObjectPart): Sprite {
     let sprite = partSprites.get(part);
@@ -160,7 +161,7 @@ export function objectLayers(id: ObjectId, px: number, py: number, theme: TileTh
     }]));
 }
 
-const built = new Map<string, Raster>();
+const built = shadeMap<string, Raster>();
 
 /**
  * Returns the (memoised) raster for an object, sized to its tile footprint. Trees and flowers

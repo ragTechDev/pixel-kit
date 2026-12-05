@@ -11,6 +11,7 @@ export const docGroups = [
             ["icons", "Icons"],
             ["avatars", "Avatars"],
             ["worlds", "Tiles, objects and worlds"],
+            ["light", "Light and shadow"],
             ["variants", "Sizes and colour depths"],
             ["together", "Using assets together"],
             ["colours", "Colours and palettes"],
