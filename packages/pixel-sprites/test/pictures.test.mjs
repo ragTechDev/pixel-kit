@@ -49,6 +49,19 @@ test("the walls of a tent room are two pictures the size of the room, in the ten
     assert.notEqual(at(blue.back, 40, 10), at(walls.back, 40, 10));
 });
 
+test("the two side walls of a tent room are mirror images of each other, at any thickness", () => {
+    for (const side of [5, 9]) {
+        const w = 128;
+        const { back } = buildTentWalls({ width: w, height: 96, wall: 28, side, gapFrom: 48, gapTo: 80 });
+        for (let y = 0; y < 96; y += 1) {
+            for (let x = 0; x < side; x += 1) {
+                assert.equal(at(back, x, y), at(back, w - 1 - x, y), `side ${side}: (${x}, ${y}) matches its mirror`);
+            }
+            assert.equal(at(back, side + 1, y) !== "" && y > 28, false, `side ${side}: no wall paint beyond the wall at row ${y}`);
+        }
+    }
+});
+
 test("a stove and a lantern flicker through the frames of the cycle, each out of step with its neighbour", () => {
     const map = defineMap(townTileset, ["NNNN", "NNNN"], [
         { id: "brick_stove", x: 0, y: 0 },

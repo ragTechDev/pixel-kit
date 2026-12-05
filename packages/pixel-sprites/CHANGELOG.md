@@ -10,6 +10,11 @@ To draft the next entry from the commit history, run `pnpm changelog pixel-sprit
 
 <!-- next-release -->
 
+## [Unreleased]
+
+### Fixed
+- **`buildTentWalls`**: the cloth rectangles on the two side walls were cut for a wall 9 pixels wide, so on a thinner wall they spilled onto the floor on the left and were clipped on the right. They now fill the wall's width bar a dark margin by the seam, and the light crease beside the seam was one pixel off on the right. The two sides are now mirror images at any `side`.
+
 ## [0.25.0] - 2026-12-05
 
 ### Added
