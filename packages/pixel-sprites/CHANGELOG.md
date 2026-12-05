@@ -10,7 +10,7 @@ To draft the next entry from the commit history, run `pnpm changelog pixel-sprit
 
 <!-- next-release -->
 
-## [Unreleased]
+## [0.26.0] - 2026-12-05
 
 ### Added
 - **Light and shadow.** A `Light` is `{ azimuth, elevation }` in degrees (0 at the top of the picture, 90 at the right; elevation 90 is overhead). `sunLight(hour)` moves one through the day (east at sunrise, south at midday, west at sunset); `shadowVector`, `normalizeLight`, `quantizeLight`, `DEFAULT_LIGHT` and `MIN_ELEVATION` are its helpers.
