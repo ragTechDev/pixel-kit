@@ -26,23 +26,28 @@ import { drawRaster } from "@ragtechdev/pixel-sprites/canvas";
 import { useWidth } from "../hooks";
 import { CodeBlock } from "../ui";
 
-/** A small camp to light: a house, a tent, trees, a box, a kettle and two people, on grass. */
-const rows = Array.from({ length: 8 }, () => "g".repeat(12));
+/**
+ * A small camp to light, with everything close together so that shadows fall on each other: two tents, a box and a kettle beside them, a tree
+ * and two people, one beside each side of the first tent.
+ */
+const rows = Array.from({ length: 5 }, () => "g".repeat(7));
 const map = defineMap(
     townTileset,
     rows,
     [
-        { id: "tree", x: 20, y: 1 },
-        { id: "tree", x: 21, y: 8 },
-        { id: "box", x: 12, y: 3 },
-        { id: "kettle", x: 8, y: 11 }
+        { id: "tree", x: 1, y: 2 },
+        { id: "box", x: 10, y: 5 },
+        { id: "kettle", x: 9, y: 7 }
     ],
-    [{ config: {}, x: 1, y: 2 }],
-    [{ config: {}, x: 14, y: 9 }]
+    [],
+    [
+        { config: {}, x: 4, y: 3 },
+        { config: { color: "blue" }, x: 10, y: 7 }
+    ]
 );
 const people: { look: AvatarConfig; x: number; y: number }[] = [
-    { look: randomAvatar(), x: 10, y: 7 },
-    { look: randomAvatar(), x: 5, y: 10 }
+    { look: randomAvatar(), x: 3, y: 5 },
+    { look: randomAvatar(), x: 8, y: 5 }
 ];
 
 function draw(ctx: CanvasRenderingContext2D, light: Light, shadeToo: boolean, onThings: boolean, scale: number) {
@@ -86,8 +91,8 @@ const roomMap = defineMap(
     townTileset,
     Array.from({ length: 3 }, () => "g".repeat(4)),
     [
-        { id: "box", x: 6, y: 3 },
-        { id: "kettle", x: 2, y: 4 },
+        { id: "box", x: 6, y: 4 },
+        { id: "kettle", x: 3, y: 4 },
         { id: "box", x: 1, y: 2 }
     ],
     [],
@@ -97,7 +102,7 @@ const roomMap = defineMap(
 const ROOM = { width: 128, height: 96, wall: 28, side: 5, gapFrom: 48, gapTo: 80 } as const;
 const roomPeople: { look: AvatarConfig; x: number; y: number }[] = [
     { look: randomAvatar(), x: 5, y: 3 },
-    { look: randomAvatar(), x: 2, y: 4 }
+    { look: randomAvatar(), x: 3, y: 3 }
 ];
 
 function drawRoom(ctx: CanvasRenderingContext2D, lamps: PointLight[], ambient: number, scale: number) {
