@@ -79,6 +79,7 @@ export { houseTileset } from "./world/tilesets/house";
 export type { Raster } from "./core/compose";
 export { DEFAULT_LIGHT, MIN_ELEVATION, getLight, lightKey, normalizeLight, quantizeLight, setLight, shadeDirectionOf, shadowVector, sunLight, type Light, type ShadeDirection, type SunOptions } from "./core/light";
 export { SHADOW_ALPHA, castShadow, type Shadow, type ShadowOptions } from "./core/shadow";
+export { buildSceneShadows, type SceneCaster, type SceneShadowOptions, type SceneShadows } from "./core/sceneShadow";
 export { buildDarkness, buildGlow, castPointShadow, lightReach, type DarknessOptions, type GlowOptions, type PointLight, type PointShadowOptions } from "./core/pointLight";
 export type { Ramp } from "./core/sprite";
 export { configKey, createCache, type Cache } from "./core/cache";

@@ -5,9 +5,9 @@ import {
     TILE_SIZE,
     avatarShadow,
     buildDarkness,
+    buildSceneShadows,
+    buildTentWalls,
     buildGlow,
-    castPointShadow,
-    lightReach,
     defineMap,
     mapDrawables,
     mapTileSize,
@@ -72,15 +72,21 @@ function draw(ctx: CanvasRenderingContext2D, light: Light, shadeToo: boolean, sc
 /** A small room to light from inside: a lamp hangs in it, and everything in it throws a shadow away from the lamp. */
 const roomMap = defineMap(
     townTileset,
-    Array.from({ length: 6 }, () => "g".repeat(8)),
+    Array.from({ length: 3 }, () => "g".repeat(4)),
     [
-        { id: "box", x: 12, y: 3 },
-        { id: "kettle", x: 4, y: 7 },
-        { id: "box", x: 3, y: 1 }
+        { id: "box", x: 6, y: 3 },
+        { id: "kettle", x: 2, y: 4 },
+        { id: "box", x: 1, y: 2 }
     ],
     [],
     []
 );
+
+const ROOM = { width: 128, height: 96, wall: 28, side: 5, gapFrom: 48, gapTo: 80 } as const;
+const roomPeople: { look: AvatarConfig; x: number; y: number }[] = [
+    { look: randomAvatar(), x: 5, y: 3 },
+    { look: randomAvatar(), x: 2, y: 4 }
+];
 
 function drawRoom(ctx: CanvasRenderingContext2D, lamps: PointLight[], ambient: number, scale: number) {
     setLight(DEFAULT_LIGHT);
@@ -90,18 +96,38 @@ function drawRoom(ctx: CanvasRenderingContext2D, lamps: PointLight[], ambient: n
     ctx.clearRect(0, 0, w * scale, h * scale);
     const drawables = mapDrawables(roomMap, "summer");
     drawRaster(ctx, drawables.ground, 0, 0, scale);
-    // Point shadows: every standing thing, from its own picture and place.
-    // One shadow per lamp, fainter for a lamp that is far from the thing.
-    for (const lamp of lamps) {
-        for (const d of drawables.standing) {
-            const s = castPointShadow(d.raster, { light: lamp, x: d.x, y: d.y });
-            if (!s) continue;
-            ctx.globalAlpha = (SHADOW_ALPHA + 0.1) * Math.max(0.25, lightReach(lamp, d.x + d.raster.width / 2, d.y + d.raster.height));
-            drawRaster(ctx, s.raster, (d.x + s.x) * scale, (d.y + s.y) * scale, scale);
+    const walls = buildTentWalls({ ...ROOM, color: "canvas" });
+    drawRaster(ctx, walls.back, 0, 0, scale);
+    // Everything that stands is a cut-out on its foot line: the objects and the people.
+    const things = [
+        ...drawables.standing.map((d) => ({ raster: d.raster, x: d.x, y: d.y, sortY: d.sortY })),
+        ...roomPeople.map((p) => {
+            const at = placeAvatar(p.look, "down");
+            return { raster: at.raster, x: p.x * TILE_SIZE + at.x, y: p.y * TILE_SIZE + at.y, sortY: (p.y + 1) * TILE_SIZE };
+        })
+    ].sort((a, b) => a.sortY - b.sortY);
+    // One set of shadows per lamp: on the floor and wall, then on each thing that another thing is in front of.
+    const sets = lamps.map((lamp) =>
+        buildSceneShadows({ light: lamp, width: w, height: h, wallY: ROOM.wall, casters: things.map((t) => ({ raster: t.raster, x: t.x, y: t.y })) })
+    );
+    // The floor and the back wall take the shadows, not the thin side walls.
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(ROOM.side * scale, 0, (ROOM.width - 2 * ROOM.side) * scale, h * scale);
+    ctx.clip();
+    ctx.globalAlpha = SHADOW_ALPHA + 0.1;
+    for (const set of sets) drawRaster(ctx, set.surface, 0, 0, scale);
+    ctx.restore();
+    things.forEach((t, i) => {
+        drawRaster(ctx, t.raster, t.x * scale, t.y * scale, scale);
+        ctx.globalAlpha = SHADOW_ALPHA + 0.1;
+        for (const set of sets) {
+            const on = set.onCaster[i];
+            if (on) drawRaster(ctx, on, t.x * scale, t.y * scale, scale);
         }
-    }
-    ctx.globalAlpha = 1;
-    for (const d of drawables.standing) drawRaster(ctx, d.raster, d.x * scale, d.y * scale, scale);
+        ctx.globalAlpha = 1;
+    });
+    drawRaster(ctx, walls.front, 0, 0, scale);
     for (const lamp of lamps)
         drawRaster(ctx, buildGlow(lamp, { intensity: 0.4 + ambient * 0.6 }), (lamp.x - lamp.radius) * scale, (lamp.y - lamp.radius) * scale, scale);
     drawRaster(ctx, buildDarkness(w, h, lamps, { ambient }), 0, 0, scale);
@@ -132,8 +158,8 @@ function RoomLight() {
         <div className="stack">
             <h2 className="h" style={{ fontSize: 16 }}>Indoors: a point light</h2>
             <p className="muted" style={{ maxWidth: 720 }}>
-                A lamp has a place, so shadows fan away from it, a tall thing throws a long one and a thing under the lamp hardly any. Its glow is warm and fades into the dark of the
-                room; the darker the room, the more the lamp matters. Add a second lamp: each throws its own shadows, fainter when it is far from the thing. Slide the room from daylight to night.
+                A lamp has a place, so shadows fan away from it, a tall thing throws a long one that climbs the back wall, and one thing can throw its shadow on another. Its glow is warm and fades into the dark of the
+                room; the darker the room, the more the lamp matters. Add a second lamp: each throws its own shadows. Slide the room from daylight to night.
             </p>
             <div className="tools">
                 <label>Lamp across {x}<input type="range" min={0} max={width * TILE_SIZE} value={x} aria-label="Lamp across" onChange={(e) => setX(Number(e.target.value))} /></label>
@@ -153,10 +179,11 @@ function RoomLight() {
                 <canvas ref={canvas} width={width * TILE_SIZE * scale} height={height * TILE_SIZE * scale} style={{ imageRendering: "pixelated", maxWidth: "100%" }} role="img" aria-label="A room lit by a lamp" />
             </div>
             <CodeBlock
-                code={`import { buildDarkness, buildGlow, castPointShadow } from "@ragtechdev/pixel-sprites";
+                code={`import { buildDarkness, buildGlow, buildSceneShadows } from "@ragtechdev/pixel-sprites";
 
 const lamp = { x: 64, y: 40, height: 40, radius: 56 };
-const shadow = castPointShadow(raster, { light: lamp, x, y });   // draw before the thing, at SHADOW_ALPHA
+const { surface, onCaster } = buildSceneShadows({ light: lamp, width, height, wallY: 28, casters });   // casters: [{ raster, x, y }]
+// draw surface (floor and back wall) at SHADOW_ALPHA, then each caster, then onCaster[i] over it: shadows fall on the floor, the wall and each other
 drawRaster(ctx, buildGlow(lamp), lamp.x - lamp.radius, lamp.y - lamp.radius);
 drawRaster(ctx, buildDarkness(width, height, [lamp], { ambient: 0.7 }), 0, 0);   // night strong, day faint`}
             />

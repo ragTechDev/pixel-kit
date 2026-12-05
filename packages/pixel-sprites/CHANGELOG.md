@@ -10,6 +10,9 @@ To draft the next entry from the commit history, run `pnpm changelog pixel-sprit
 
 <!-- next-release -->
 
+### Added
+- **`buildSceneShadows({ light, width, height, casters, wallY? })`**: the shadows in a room lit by one lamp, on the floor, on the back wall and on the things in it. Every picture is a cut-out standing upright on its foot line, with real height; each pixel to be lit has a ray traced to the lamp, so a tall thing's shadow crosses the floor and climbs the wall, and one thing can shade another (`onCaster[i]` is the shadow on caster `i`, on its own pixels only). Use it per lamp, indoors; for a whole town, `castShadow` is still the cheap one.
+
 ## [0.28.0] - 2026-12-06
 
 ### Added
