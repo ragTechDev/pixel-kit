@@ -40,7 +40,7 @@ export function shoreColors(theme?: string): ShoreColors {
         foam: mix(p.waterLight, "#FFFFFF", 0.7),
         shallow: p.waterLight,
         mid: mix(p.waterLight, p.water, 0.55),
-        sand: [p.path, p.pathShade],
+        sand: [p.path, p.pathShade, p.sand, p.sandShade, p.sandLight],
         water: [p.water, p.waterLight, p.waterShade]
     };
 }

@@ -6,7 +6,7 @@ import {
     buildMap, buildObject, buildTile, defineMap, editMap, defineTileSet, solidBoxes, houseTileset, mapTileSize,
     colorRamps, colorableObjectIds, bushVegetables, produceLimits, cropIds, rootVegetables, treeCrops, treeStages, vegIds, vegetables, objectColors, objectIds, objectInfo, objectInfoOf, objectParams, objectRamps, queryCell, seasonalObjectIds, tileAt, defaultTileTheme, tileSeasons, tileIds, tilePalettes, tileThemes, townTileset
     , OBJECT_FOOT
-    , fireCycle, fireFrames
+    , fireCycle, fireFrames, shoreColors
 } from "../dist/index.js";
 
 test("every tile is 16×16, opaque terrain, and only uses palette colours", () => {
@@ -645,4 +645,22 @@ test("washing hangs on a clothesline's own tile, and two pieces of washing still
     const shirt = { id: "laundry", x: 2, y: 2, params: { garment: "shirt" } };
     assert.doesNotThrow(() => defineMap(townTileset, rows, [line, shirt]));
     assert.throws(() => defineMap(townTileset, rows, [line, shirt, { ...shirt, params: { garment: "dress" } }]), /overlaps another overhead object/);
+});
+
+test("sand is a pale, warm, walkable ground that a shoreline treats as sand", () => {
+    assert.ok(tileIds.includes("sand"));
+    const map = defineMap(townTileset, ["aa", "aw"], []);
+    assert.equal(queryCell(map, 0, 0).solid, false, "sand can be walked on");
+    assert.equal(queryCell(map, 2, 2).solid, true, "and the water beside it cannot");
+    const lum = (hex) => {
+        const n = parseInt(hex.slice(1), 16);
+        return 0.3 * (n >> 16) + 0.59 * ((n >> 8) & 255) + 0.11 * (n & 255);
+    };
+    for (const theme of tileThemes) {
+        const p = tilePalettes[theme];
+        assert.ok(lum(p.sand) > lum(p.scorchBase) + 60, `${theme}: sand is lighter than burnt earth`);
+        const n = parseInt(p.sand.slice(1), 16);
+        assert.ok((n >> 16) >= (n & 255) + 20, `${theme}: and warm (more red than blue)`);
+        assert.ok(shoreColors(theme).sand.includes(p.sand), `${theme}: the shoreline repaints it as wet sand`);
+    }
 });
