@@ -98,7 +98,7 @@ export function buildSceneShadows(options: SceneShadowOptions): SceneShadows {
     const rise = sun ? Math.tan((sun.elevation * Math.PI) / 180) : 0;
 
     /** Whether a point at `x`, `depth` (a row of the floor) and `z` (pixels above the floor) can see the light, skipping the caster at `skip`. */
-    const lit = (x: number, depth: number, z: number, skip: number, facade = false): boolean => {
+    const lit = (x: number, depth: number, z: number, skip: number, facade = 0): boolean => {
         // The ray from the point to the light, as `at(t) = point + t * direction`, for `t` from 0 to `tmax`.
         let dx: number;
         let dd: number;
@@ -120,8 +120,8 @@ export function buildSceneShadows(options: SceneShadowOptions): SceneShadows {
         for (let i = 0; i < standing.length; i += 1) {
             const s = standing[i];
             if (!s || i === skip) continue;
-            // Whatever reaches back past a facade stands beside it, not in front of it: it shades the sides, not the front.
-            if (facade && s.back < depth - 1e-6) continue;
+            // Whatever stands within a tent's depth of its facade is walking along it, not in front of it: it shades the sides, not the front.
+            if (facade && s.back < depth + facade) continue;
             // The part of the ray inside the slab, between its back and its front.
             let from: number;
             let to: number;
@@ -168,7 +168,7 @@ export function buildSceneShadows(options: SceneShadowOptions): SceneShadows {
         // A thing with depth takes its shadows in depth: its front in the middle of the picture, its sides back towards the left and right edges.
         const front = c.y + ground;
         const reach = Math.max(0, c.depth ?? 0);
-        const FACADE = 0.55;
+        const FACADE = 0.85;
         const half = c.raster.width / 2;
         const px = new Uint8Array(c.raster.width * c.raster.height);
         let any = false;
@@ -178,7 +178,7 @@ export function buildSceneShadows(options: SceneShadowOptions): SceneShadows {
                 // The facade is flat across the middle of the picture; only the outer bands lean back as its sides.
                 const lean = Math.max(0, Math.min(1, (Math.abs(x + 0.5 - half) / half - FACADE) / (1 - FACADE)));
                 const depth = front - reach * lean;
-                if (!lit(c.x + x + 0.5, depth, ground - y - 0.5, s ? index : -1, reach > 0 && lean === 0)) {
+                if (!lit(c.x + x + 0.5, depth, ground - y - 0.5, s ? index : -1, lean === 0 ? reach : 0)) {
                     px[y * c.raster.width + x] = 1;
                     any = true;
                 }
