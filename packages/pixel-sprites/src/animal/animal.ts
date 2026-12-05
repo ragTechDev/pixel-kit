@@ -1,3 +1,4 @@
+import { shadeMap, shadeWeakMap } from "../core/light";
 import { composeSprites, type Layer, type Raster } from "../core/compose";
 import { configKey } from "../core/cache";
 import { legPoses, type LegPose } from "../avatar/legPoses";
@@ -317,7 +318,7 @@ export function resolveAnimalConfig(config: AnimalConfig = {}): ResolvedAnimalCo
 /** A key that is the same for every config that draws the same animal. */
 export const animalKey = (config: AnimalConfig = {}): string => configKey(resolveAnimalConfig(config));
 
-const sprites = new WeakMap<PixelMask, Sprite>();
+const sprites = shadeWeakMap<PixelMask, Sprite>();
 function shadedSprite(mask: PixelMask): Sprite {
     let sprite = sprites.get(mask);
     if (!sprite) {
@@ -456,8 +457,8 @@ function canvasOf(species: AnimalSpecies): Canvas {
     canvases.set(species, found);
     return found;
 }
-const built = new Map<string, Raster>();
-const builtGroups = new Map<string, { body: Raster; head: Raster }>();
+const built = shadeMap<string, Raster>();
+const builtGroups = shadeMap<string, { body: Raster; head: Raster }>();
 
 /** The layers of an animal group by group, in the order the species draws them (back to front), each placed on the species' canvas, the head moved by its pose. */
 function groupLayers(resolved: ResolvedAnimalConfig): { groups: { name: "body" | "head"; layers: Layer[] }[]; canvas: Canvas } {

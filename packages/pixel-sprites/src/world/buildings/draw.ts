@@ -1,3 +1,4 @@
+import { shadeMap } from "../../core/light";
 import { composeSprites, type Layer, type Raster } from "../../core/compose";
 import { SLOT } from "../../core/sprite";
 import { TILE_SIZE } from "../size";
@@ -114,7 +115,7 @@ function rooms(c: ResolvedBuildingConfig): Room[] {
     });
 }
 
-const drawn = new Map<string, readonly Layer[]>();
+const drawn = shadeMap<string, readonly Layer[]>();
 
 /** Internal: the layers of a building with its box's top-left corner at pixel (px, py). */
 export function buildingLayers(config: BuildingConfig | undefined, px: number, py: number): Layer[] {
@@ -134,7 +135,7 @@ export function buildingLayers(config: BuildingConfig | undefined, px: number, p
     return layers.map((layer) => ({ ...layer, x: layer.x + px, y: layer.y + py }));
 }
 
-const built = new Map<string, Raster>();
+const built = shadeMap<string, Raster>();
 
 /**
  * Returns the (memoised) raster for a building, a whole number of tiles wide and tall (16 px per tile). The

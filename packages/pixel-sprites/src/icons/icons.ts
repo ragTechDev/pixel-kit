@@ -1,3 +1,4 @@
+import { shadeMap, shadeWeakMap } from "../core/light";
 import { colorRamps, type ColorName } from "../core/colors";
 import { parseHex, rampFromHex, type HexColor } from "../core/customColor";
 import { composeSprites, layerBounds, type Layer, type Raster } from "../core/compose";
@@ -63,7 +64,7 @@ export const iconCategories = Object.fromEntries(
 ) as unknown as { [C in IconCategory]: readonly IconId[] };
 
 
-const shadedSprites = new WeakMap<PixelMask, Sprite>();
+const shadedSprites = shadeWeakMap<PixelMask, Sprite>();
 
 function layerOf(part: Part, accent?: Ramp, color?: Ramp): Layer {
     if ("shaded" in part) {
@@ -104,7 +105,7 @@ export function iconLayers(id: IconId, x: number, y: number): Layer[] {
     });
 }
 
-const built = new Map<string, Raster>();
+const built = shadeMap<string, Raster>();
 
 /** Returns the (memoised) coloured, shaded raster for an icon. Colours come from fixed ramps. */
 export function buildIcon(id: IconId, options: IconOptions = {}): Raster {

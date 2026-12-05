@@ -1,3 +1,4 @@
+import { shadeWeakMap } from "../core/light";
 import { bodyPoses, floorLegs, lieSides, poseAvatar, withMark, type BodyPose, type FloorLegs, type LieSide, type Point } from "./bodyPoses";
 import { allEmoteLayers, emoteLayers, emotes, type Emote } from "./emotes";
 import { armSides, gestureFigure, gestureRoom, gesturePoses, isGesturePose, oneArmGestures, type ArmSide, type PlacedMask } from "./armGestures";
@@ -315,7 +316,7 @@ export function avatarKey(config: AvatarConfig = {}): string {
     return configKey(resolveAvatarConfig(config));
 }
 
-const shaded = new WeakMap<PixelMask, Sprite>();
+const shaded = shadeWeakMap<PixelMask, Sprite>();
 function shadedSprite(mask: PixelMask): Sprite {
     let sprite = shaded.get(mask);
     if (!sprite) {

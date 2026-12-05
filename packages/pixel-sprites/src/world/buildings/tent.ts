@@ -1,3 +1,4 @@
+import { shadeMap } from "../../core/light";
 import { colorRamps } from "../../core/colors";
 import { composeSprites, type Layer, type Raster } from "../../core/compose";
 import { parseHex } from "../../core/customColor";
@@ -223,7 +224,7 @@ function collapsed(m: Measure, ramp: Ramp, key: string): Layer[] {
     ];
 }
 
-const drawn = new Map<string, Raster>();
+const drawn = shadeMap<string, Raster>();
 
 /**
  * Returns the (memoised) raster for a tent, a whole number of tiles wide and tall (16 px per tile, see `tentBox`). The

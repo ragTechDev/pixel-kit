@@ -12,6 +12,12 @@ To draft the next entry from the commit history, run `pnpm changelog pixel-sprit
 
 ## [Unreleased]
 
+### Added
+- **Light and shadow.** A `Light` is `{ azimuth, elevation }` in degrees (0 at the top of the picture, 90 at the right; elevation 90 is overhead). `sunLight(hour)` moves one through the day (east at sunrise, south at midday, west at sunset); `shadowVector`, `normalizeLight`, `quantizeLight`, `DEFAULT_LIGHT` and `MIN_ELEVATION` are its helpers.
+- **`castShadow(raster, { light, height?, groundY?, color?, maxLength? })`** lays the ground shadow of any finished picture: each pixel is a point at a height above the ground line, carried along the ground by the light, so a taller thing throws a longer shadow and a lower light a longer one. **`avatarShadow`** does it for a character from their tile's corner, and `mapDrawables(map, theme, colors, { light, shadowHeights })` returns `shadows` for every standing object, building and tent. `SHADOW_ALPHA` is the opacity to draw them at.
+- **`setLight(light)`** shades avatars, objects, buildings, tents, icons and animals to face a light: the highlight goes to the edges that face it and the shade to the edges that face away, snapped to eight directions. Pictures made in another direction are forgotten and built again on request. The default is the top left the art was drawn in, so nothing changes until a game sets a light. `getLight`, `shadeDirectionOf` and the `ShadeDirection` type go with it.
+- The studio has a **Light** page (Library) and a Docs topic: move the sun through the day or set the direction by hand and see the shadows and shading on a camp.
+
 ### Fixed
 - **`buildTentWalls`**: the cloth rectangles on the two side walls were cut for a wall 9 pixels wide, so on a thinner wall they spilled onto the floor on the left and were clipped on the right. They now run the whole width of the wall, flush with the seam, and the light crease beside the seam was one pixel off on the right. The two sides are now mirror images at any `side`.
 

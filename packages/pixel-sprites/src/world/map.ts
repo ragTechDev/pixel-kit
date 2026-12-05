@@ -1,3 +1,5 @@
+import { castShadow } from "../core/shadow";
+import { lightKey, normalizeLight, shadeKey, type Light } from "../core/light";
 import type { ObjectParams } from "./objects/params";
 import type { ColorName } from "../core/colors";
 import { composeSprites, layerBounds, type Layer, type Raster } from "../core/compose";
@@ -283,6 +285,14 @@ export interface MapDrawOptions {
      * (`paintShore`). Default `"off"`, the plain tile edge.
      */
     readonly shore?: "off" | "auto";
+    /**
+     * For `mapDrawables`: the light the map is lit by. Every standing object, building and tent then casts a shadow on the ground
+     * (`MapDrawables.shadows`), long or short by how tall it is drawn and how low the light stands. Default none. Snap a moving light
+     * with `quantizeLight` so the shadows it has made are reused.
+     */
+    readonly light?: Light;
+    /** For `mapDrawables` with a light: how tall, in pixels, an object really is, by its id, where its drawn height is not the one to use. */
+    readonly shadowHeights?: Readonly<Record<string, number>>;
 }
 
 /** The ground tiles of a map as one raster layer, with the borders softened when asked to. */
@@ -322,7 +332,7 @@ export function buildMap(map: TileMap, theme?: string, colors?: TileColors, opti
     const custom = tileColorsKey(colors);
     const edges = resolveTileEdges(options?.edges);
     const shore = options?.shore === "auto";
-    const cacheKey = `${resolved}|${custom}|${edges}|${shore}`;
+    const cacheKey = `${resolved}|${custom}|${edges}|${shore}|${shadeKey()}`;
     let byTheme = rendered.get(map);
     if (!byTheme) {
         byTheme = new Map();
@@ -365,6 +375,11 @@ export interface MapDrawables {
     readonly ground: Raster;
     /** Standing objects and buildings, back to front. */
     readonly standing: readonly MapDrawable[];
+    /**
+     * The shadows they cast, only when the options had a `light`. Draw them over the ground and under everything that stands, with
+     * `SHADOW_ALPHA` (their `sortY` is that of the thing that casts them).
+     */
+    readonly shadows: readonly MapDrawable[];
 }
 
 const drawablesCache = new WeakMap<TileMap, Map<string, MapDrawables>>();
@@ -378,7 +393,8 @@ export function mapDrawables(map: TileMap, theme?: string, colors?: TileColors, 
     const resolved = resolveTheme(theme);
     const edges = resolveTileEdges(options?.edges);
     const shore = options?.shore === "auto";
-    const cacheKey = `${resolved}|${tileColorsKey(colors)}|${edges}|${shore}`;
+    const light = options?.light ? normalizeLight(options.light) : undefined;
+    const cacheKey = `${resolved}|${tileColorsKey(colors)}|${edges}|${shore}|${light ? lightKey(light) : "-"}|${shadeKey()}|${JSON.stringify(options?.shadowHeights ?? {})}`;
     let byTheme = drawablesCache.get(map);
     if (!byTheme) {
         byTheme = new Map();
@@ -388,7 +404,7 @@ export function mapDrawables(map: TileMap, theme?: string, colors?: TileColors, 
     if (!found) {
         const slots = themeSlots(resolved, colors);
         const layers = terrainLayers(map, slots, edges, shore, resolved);
-        const standing: (MapDrawable & { readonly x0: number })[] = [];
+        const standing: (MapDrawable & { readonly x0: number; readonly id?: string })[] = [];
         for (const o of map.objects) {
             const info = objectInfoOf(o.id, o.params);
             const objectLayer = objectLayers(o.id, o.x * TILE_SIZE, o.y * TILE_SIZE, resolved, o.color, o.damage, o, o.params);
@@ -397,7 +413,7 @@ export function mapDrawables(map: TileMap, theme?: string, colors?: TileColors, 
                 continue;
             }
             const bounds = layerBounds(objectLayer);
-            standing.push({ raster: composeSprites(objectLayer, bounds), x: bounds.x, y: bounds.y, sortY: (o.y + info.height) * TILE_SIZE, x0: o.x });
+            standing.push({ raster: composeSprites(objectLayer, bounds), x: bounds.x, y: bounds.y, sortY: (o.y + info.height) * TILE_SIZE, x0: o.x, id: o.id });
         }
         for (const b of map.buildings) {
             const buildingLayer = buildingLayers(b.config, b.x * TILE_SIZE, b.y * TILE_SIZE);
@@ -412,7 +428,19 @@ export function mapDrawables(map: TileMap, theme?: string, colors?: TileColors, 
         standing.sort((a, b) => a.sortY - b.sortY || a.x0 - b.x0);
         const { width, height } = mapTileSize(map);
         const ground = composeSprites(layers, { x: 0, y: 0, width: width * TILE_SIZE, height: height * TILE_SIZE });
-        found = { ground, standing: standing.map(({ raster, x, y, sortY }) => ({ raster, x, y, sortY })) };
+        // Each standing thing's shadow, on the line it stands on.
+        const shadows: MapDrawable[] = [];
+        if (light) {
+            for (const d of standing) {
+                const groundY = Math.max(0, Math.min(d.raster.height, d.sortY - d.y));
+                const height = d.id ? options?.shadowHeights?.[d.id] : undefined;
+                const shadow = castShadow(d.raster, { light, groundY, height });
+                if (shadow) shadows.push({ raster: shadow.raster, x: d.x + shadow.x, y: d.y + shadow.y, sortY: d.sortY });
+            }
+        }
+        found = { ground, standing: standing.map(({ raster, x, y, sortY }) => ({ raster, x, y, sortY })), shadows };
+        // A moving sun makes many lights: keep the latest few for each map.
+        if (byTheme.size >= 64) byTheme.delete(byTheme.keys().next().value as string);
         byTheme.set(cacheKey, found);
     }
     return found;

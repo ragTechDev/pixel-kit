@@ -1,3 +1,4 @@
+import { getLight, shadeDirectionOf, type ShadeDirection } from "./light";
 import {
     forEachFilledPixel,
     fromPointKey,
@@ -30,16 +31,19 @@ export function computeOutlinePixels(mask: PixelMask): Set<string> {
     return outline;
 }
 
-export function computeShadowPixels(mask: PixelMask): Set<string> {
+/** The steps toward the light, one for each axis it leans on: a light from the top left leans on up and on left, one from the top on up only. */
+const towards = (dir: ShadeDirection) => [...(dir.x ? [{ x: dir.x, y: 0 }] : []), ...(dir.y ? [{ x: 0, y: dir.y }] : [])];
+
+/** Pixels on an edge facing away from the light, with something lit-side of them: the shade. */
+export function computeShadowPixels(mask: PixelMask, dir: ShadeDirection = shadeDirectionOf(getLight())): Set<string> {
     const shadow = new Set<string>();
+    const toward = towards(dir);
 
     forEachFilledPixel(mask, ({ x, y }) => {
-        const hasTopNeighbor = isFilled(mask, x, y - 1);
-        const hasLeftNeighbor = isFilled(mask, x - 1, y);
-        const hasBottomGap = !isFilled(mask, x, y + 1);
-        const hasRightGap = !isFilled(mask, x + 1, y);
+        const lit = toward.some((d) => isFilled(mask, x + d.x, y + d.y));
+        const away = toward.some((d) => !isFilled(mask, x - d.x, y - d.y));
 
-        if ((hasTopNeighbor || hasLeftNeighbor) && (hasBottomGap || hasRightGap)) {
+        if (lit && away) {
             shadow.add(toPointKey(x, y));
         }
     });
@@ -47,14 +51,13 @@ export function computeShadowPixels(mask: PixelMask): Set<string> {
     return shadow;
 }
 
-export function computeHighlightPixels(mask: PixelMask): Set<string> {
+/** Pixels on an edge facing the light: the highlight. */
+export function computeHighlightPixels(mask: PixelMask, dir: ShadeDirection = shadeDirectionOf(getLight())): Set<string> {
     const highlight = new Set<string>();
+    const toward = towards(dir);
 
     forEachFilledPixel(mask, ({ x, y }) => {
-        const hasTopGap = !isFilled(mask, x, y - 1);
-        const hasLeftGap = !isFilled(mask, x - 1, y);
-
-        if (hasTopGap || hasLeftGap) {
+        if (toward.some((d) => !isFilled(mask, x + d.x, y + d.y))) {
             highlight.add(toPointKey(x, y));
         }
     });

@@ -1,4 +1,7 @@
+import { shadeMap } from "../core/light";
 import { buildAvatar, avatarHands, avatarSeat, type AvatarConfig } from "./buildAvatar";
+import { castShadow } from "../core/shadow";
+import type { Light } from "../core/light";
 import type { Raster } from "../core/compose";
 import type { LegPose } from "./legPoses";
 import { TILE_SIZE } from "../world/size";
@@ -21,7 +24,7 @@ interface Point {
     readonly y: number;
 }
 
-const frames = new Map<string, Raster>();
+const frames = shadeMap<string, Raster>();
 /** The avatar for one way of facing and one frame of the walk, built once. */
 export function avatarFrame(config: AvatarConfig, facing: Facing, legPose: LegPose = "neutral"): Raster {
     const key = `${JSON.stringify(config)}:${facing}:${legPose}`;
@@ -87,4 +90,16 @@ export function avatarPortrait(config: AvatarConfig, rows?: number): Raster {
     const full = avatarFrame(config, "down", "neutral");
     const shown = Math.min(full.height, rows ?? (config.growthStage === "child" ? Math.round(full.height * 0.8) : 18));
     return { ...full, height: shown, px: full.px.slice(0, shown * full.width) };
+}
+
+/**
+ * The ground shadow of a character at a light, as a one-colour picture and its top-left corner in pixels from the top-left corner of the
+ * tile they are on (like `placeAvatar`). It falls from their feet and is as long as they are tall, so it follows the light; an emote's
+ * mark does not cast one. Draw it with `SHADOW_ALPHA` before the character.
+ */
+export function avatarShadow(config: AvatarConfig, facing: Facing, light: Light, legPose: LegPose = "neutral", rest?: Point): Placement | undefined {
+    const plain = { ...config, emote: "none" as const };
+    const at = placeAvatar(plain, facing, legPose, rest);
+    const shadow = castShadow(at.raster, { light });
+    return shadow ? { raster: shadow.raster, x: at.x + shadow.x, y: at.y + shadow.y } : undefined;
 }

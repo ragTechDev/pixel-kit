@@ -7,6 +7,7 @@ import { BrowsePage } from "./pages/Browse";
 import { BuildingsPage } from "./pages/Buildings";
 import { DocsPage } from "./pages/Docs";
 import { docSections, docTitle } from "./pages/docTopics";
+import { LightPage } from "./pages/Light";
 import { HomePage } from "./pages/Home";
 import { PlayPage } from "./pages/Play";
 import { WorldsPage } from "./pages/Worlds";
@@ -19,7 +20,8 @@ const library = [
     ["buildings", "Buildings"],
     ["avatars", "Avatars"],
     ["animals", "Animals"],
-    ["worlds", "Worlds"]
+    ["worlds", "Worlds"],
+    ["light", "Light"]
 ] as const;
 
 const GITHUB = "https://github.com/ragTechDev/pixel-kit";
@@ -63,6 +65,7 @@ export default function App() {
             case "animals": return <AnimalsPage route={route} />;
             case "avatars": return <AvatarsPage route={route} />;
             case "worlds": return <WorldsPage route={route} />;
+            case "light": return <LightPage />;
             case "play": return <PlayPage route={route} />;
             case "docs": return <DocsPage topic={route.path[1]} />;
             default: return <HomePage route={route} />;
