@@ -79,3 +79,18 @@ test("a walker's shadow falls on the front of a tent behind them when the sun is
     assert.ok(onCaster[0], "the tent takes the walker's shadow");
     assert.equal(onCaster[1], undefined, "and the walker is in full sun");
 });
+
+test("with depth, a thing standing beside a tent shades its side when the sun is low and along its front, and not when it stands in front", () => {
+    // A tent 32 wide and 24 tall whose front is at row 54 and which reaches 24 back; the sun is in the west, low.
+    const tent = { raster: block(32, 24), x: 40, y: 30, depth: 24 };
+    const sun = { azimuth: 270, elevation: 20 };
+    const beside = { raster: block(10, 22), x: 24, y: 16, depth: 10 }; // foot at 38: beside the tent's middle, on its west
+    const front = { raster: block(10, 22), x: 24, y: 48, depth: 10 }; // foot at 70: in front of it, clear of its front
+    const near = buildSceneShadows({ width: 128, height: 96, sun, ground: false, casters: [tent, beside] }).onCaster[0];
+    assert.ok(near, "a person beside the tent shades its west side");
+    const clear = buildSceneShadows({ width: 128, height: 96, sun, ground: false, casters: [tent, front] }).onCaster[0];
+    assert.equal(clear, undefined, "a person in front of the tent, beyond its front, does not");
+    // And without depth the cut-outs hide nothing from a ray along their planes, as before.
+    const flat = buildSceneShadows({ width: 128, height: 96, sun, ground: false, casters: [{ ...tent, depth: 0 }, { ...beside, depth: 0 }] }).onCaster[0];
+    assert.equal(flat, undefined);
+});

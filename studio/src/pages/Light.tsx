@@ -47,7 +47,7 @@ const map = defineMap(
 );
 const people: { look: AvatarConfig; x: number; y: number }[] = [
     { look: randomAvatar(), x: 3, y: 5 },
-    { look: randomAvatar(), x: 8, y: 5 }
+    { look: randomAvatar(), x: 8, y: 4 }
 ];
 
 function draw(ctx: CanvasRenderingContext2D, light: Light, shadeToo: boolean, onThings: boolean, scale: number) {
@@ -73,7 +73,7 @@ function draw(ctx: CanvasRenderingContext2D, light: Light, shadeToo: boolean, on
     ].sort((a, b) => a.sortY - b.sortY);
     // Shadows on things: a person walking past a tent shades its front, a tent shades the box beside it. The ground already has its own.
     const onto = onThings
-        ? buildSceneShadows({ width: width * TILE_SIZE, height: height * TILE_SIZE, sun: light, ground: false, casters: things.map((t) => ({ raster: t.raster, x: t.x, y: t.y })) }).onCaster
+        ? buildSceneShadows({ width: width * TILE_SIZE, height: height * TILE_SIZE, sun: light, ground: false, casters: things.map((t) => ({ raster: t.raster, x: t.x, y: t.y, depth: t.raster.width >= 48 ? 24 : 8 })) }).onCaster
         : [];
     things.forEach((t, i) => {
         drawRaster(ctx, t.raster, t.x * scale, t.y * scale, scale);
@@ -212,7 +212,7 @@ const clock = (hour: number) => `${String(Math.floor(hour)).padStart(2, "0")}:${
 
 export function LightPage() {
     const [mode, setMode] = useState<"sun" | "manual">("sun");
-    const [hour, setHour] = useState(15);
+    const [hour, setHour] = useState(7.5);
     const [azimuth, setAzimuth] = useState(DEFAULT_LIGHT.azimuth);
     const [elevation, setElevation] = useState(DEFAULT_LIGHT.elevation);
     const [shadeToo, setShadeToo] = useState(true);

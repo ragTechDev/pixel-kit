@@ -12,6 +12,13 @@ export interface SceneCaster {
     readonly x: number;
     readonly y: number;
     readonly groundY?: number;
+    /**
+     * How far back it goes behind its foot line, in pixels (default 0: a flat cut-out). With depth it is a slab: light can pass beside it but not
+     * through it, so a person standing next to a tent shades its side when the sun is low and along its width. A thing with depth also takes its
+     * shadows in depth: the middle of its picture is its front, and the pixels towards its left and right edges are its sides, reaching back to its
+     * back, so a sideways ray finds them.
+     */
+    readonly depth?: number;
     /** Throws shadows. Default true: set it false for the lamp itself, or something that is only ever lit. */
     readonly casts?: boolean;
     /** Takes shadows on its own pixels. Default true. */
@@ -54,9 +61,15 @@ export interface SceneShadows {
 interface Standing {
     readonly raster: Raster;
     readonly left: number;
+    /** The front of it: the row of the floor it stands on. */
     readonly depth: number;
+    /** The back of it: the row of the floor it reaches back to. */
+    readonly back: number;
     readonly ground: number;
 }
+
+/** How far, in pixels, the sun's rays are followed from a point: a shadow is never longer than this. */
+const SUN_REACH = 256;
 
 /**
  * The shadows in a room lit by one lamp, on the floor, on the back wall and on the things in it. Every picture is a cut-out standing upright
@@ -76,7 +89,7 @@ export function buildSceneShadows(options: SceneShadowOptions): SceneShadows {
     const standing: (Standing | undefined)[] = options.casters.map((c) => {
         if (c.casts === false) return undefined;
         const ground = Math.max(0, Math.min(c.raster.height, Math.round(c.groundY ?? c.raster.height)));
-        return ground > 0 ? { raster: c.raster, left: c.x, depth: c.y + ground, ground } : undefined;
+        return ground > 0 ? { raster: c.raster, left: c.x, depth: c.y + ground, back: c.y + ground - Math.max(0, c.depth ?? 0), ground } : undefined;
     });
     // For the sun: how far a ray goes sideways and up for each row of floor it goes towards the light.
     const az = sun ? (sun.azimuth * Math.PI) / 180 : 0;
@@ -86,31 +99,52 @@ export function buildSceneShadows(options: SceneShadowOptions): SceneShadows {
 
     /** Whether a point at `x`, `depth` (a row of the floor) and `z` (pixels above the floor) can see the light, skipping the caster at `skip`. */
     const lit = (x: number, depth: number, z: number, skip: number): boolean => {
-        if (!sun && light && Math.abs(light.y - depth) < 1e-9) return true; // level with the lamp: the cut-outs, edge on, hide nothing
+        // The ray from the point to the light, as `at(t) = point + t * direction`, for `t` from 0 to `tmax`.
+        let dx: number;
+        let dd: number;
+        let dz: number;
+        let tmax: number;
+        if (sun) {
+            dx = toX;
+            dd = toDepth;
+            dz = rise;
+            tmax = SUN_REACH;
+        } else {
+            const l = light as PointLight;
+            dx = l.x - x;
+            dd = l.y - depth;
+            dz = l.height - z;
+            tmax = 1;
+        }
+        const along = Math.hypot(dx, dz) + Math.abs(dd);
         for (let i = 0; i < standing.length; i += 1) {
             const s = standing[i];
             if (!s || i === skip) continue;
-            let sx: number;
-            let hz: number;
-            if (sun) {
-                if (Math.abs(toDepth) < 1e-9) continue; // the sun is along the cut-outs' planes: they hide nothing
-                const t = (s.depth - depth) / toDepth; // ground travelled towards the sun to reach this plane
-                if (t <= 0) continue;
-                sx = x + toX * t;
-                hz = z + rise * t; // the direction is a unit length, so t is also the distance along the ground
+            // The part of the ray inside the slab, between its back and its front.
+            let from: number;
+            let to: number;
+            if (Math.abs(dd) > 1e-9) {
+                const a = (s.back - depth) / dd;
+                const b = (s.depth - depth) / dd;
+                from = Math.max(Math.min(a, b), 1e-6);
+                to = Math.min(Math.max(a, b), tmax);
             } else {
-                const l = light as PointLight;
-                const t = (s.depth - depth) / (l.y - depth);
-                if (t <= 0 || t >= 1) continue; // its plane is not between the point and the lamp
-                sx = x + (l.x - x) * t;
-                hz = z + (l.height - z) * t;
+                if (depth < s.back || depth > s.depth) continue; // along the cut-out's plane, outside it: nothing in the way
+                from = 1e-6;
+                to = tmax;
             }
-            const px = Math.floor(sx - s.left);
-            if (px < 0 || px >= s.raster.width) continue;
-            if (hz < 0) continue;
-            const py = s.ground - 1 - Math.floor(hz);
-            if (py < 0 || py >= s.ground) continue;
-            if (s.raster.px[py * s.raster.width + px] !== 0) return false;
+            if (from < 0 || from > to || from >= tmax) continue;
+            const steps = from === to ? 1 : Math.max(1, Math.min(96, Math.ceil((to - from) * along)));
+            for (let n = 0; n < steps; n += 1) {
+                const t = steps === 1 ? from : from + ((n + 0.5) / steps) * (to - from);
+                const px = Math.floor(x + dx * t - s.left);
+                if (px < 0 || px >= s.raster.width) continue;
+                const hz = z + dz * t;
+                if (hz < 0) continue;
+                const py = s.ground - 1 - Math.floor(hz);
+                if (py < 0 || py >= s.ground) continue;
+                if (s.raster.px[py * s.raster.width + px] !== 0) return false;
+            }
         }
         return true;
     };
@@ -129,12 +163,16 @@ export function buildSceneShadows(options: SceneShadowOptions): SceneShadows {
         if (c.receives === false) return undefined;
         const ground = Math.max(0, Math.min(c.raster.height, Math.round(c.groundY ?? c.raster.height)));
         if (ground <= 0) return undefined;
-        const depth = c.y + ground;
+        // A thing with depth takes its shadows in depth: its front in the middle of the picture, its sides back towards the left and right edges.
+        const front = c.y + ground;
+        const reach = Math.max(0, c.depth ?? 0);
+        const half = c.raster.width / 2;
         const px = new Uint8Array(c.raster.width * c.raster.height);
         let any = false;
         for (let y = 0; y < ground; y += 1) {
             for (let x = 0; x < c.raster.width; x += 1) {
                 if (c.raster.px[y * c.raster.width + x] === 0) continue;
+                const depth = front - reach * Math.min(1, Math.abs(x + 0.5 - half) / half);
                 if (!lit(c.x + x + 0.5, depth, ground - y - 0.5, s ? index : -1)) {
                     px[y * c.raster.width + x] = 1;
                     any = true;
