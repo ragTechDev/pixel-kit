@@ -10,6 +10,8 @@ To draft the next entry from the commit history, run `pnpm changelog pixel-sprit
 
 <!-- next-release -->
 
+## [0.27.0] - 2026-12-06
+
 ### Changed
 - **Low-sun shadows are shorter and ease in.** `castShadow` and `shadowVector` now default `maxLength` to 2 (was 4), and a shadow is exact down to a light at 45 degrees, then eases towards the cap as the light sinks instead of running to a hard limit. Sunrise and sunset shadows are no longer long flat stripes.
 
