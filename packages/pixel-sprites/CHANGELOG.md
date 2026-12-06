@@ -10,6 +10,11 @@ To draft the next entry from the commit history, run `pnpm changelog pixel-sprit
 
 <!-- next-release -->
 
+## [Unreleased]
+
+### Added
+- **`smartphone` icon** (in `devices`): a phone seen from the front, a dark case with a lit screen and a few app tiles, for a game's phone, messages or a clock that needs charging.
+
 ## [0.30.0] - 2026-12-06
 
 ### Added
