@@ -13,6 +13,7 @@ To draft the next entry from the commit history, run `pnpm changelog pixel-sprit
 ## [Unreleased]
 
 ### Added
+- **`outlineRaster(raster, color, reach?)`**: a picture with a halo of one hex colour round what is painted, grown by `reach` pixels (1 by default) so it is not cut off. For a mark that has to be read on any ground, such as a question mark over someone's head.
 - **`smartphone` icon** (in `devices`): a phone seen from the front, a dark case with a lit screen and a few app tiles, for a game's phone, messages or a clock that needs charging.
 
 ## [0.30.0] - 2026-12-06

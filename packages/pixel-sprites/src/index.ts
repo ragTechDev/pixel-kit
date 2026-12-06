@@ -39,6 +39,7 @@ export { growthStages, type GrowthStage } from "./avatar/growth";
 export { buildTile, tileIds } from "./world/tiles";
 export { TILE_SIZE } from "./world/size";
 export { trimRaster } from "./core/trim";
+export { outlineRaster } from "./core/outline";
 export { stampRasters, type Stamp } from "./core/stamp";
 export { buildHeldObject } from "./world/objects/held";
 export { buildHandshake } from "./avatar/handshake";
