@@ -8,7 +8,7 @@ test("the icon set has the like, comment and message icons", () => {
     assert.deepEqual(
         [...iconIds].sort(),
         [
-            "almanac", "anger", "basket", "battery", "bird_letter", "bird_perch", "bookmark", "brick", "cardboard", "cog", "comment", "copy", "cottage", "cottage_row", "dice", "dizzy", "envelope", "exclamation", "eye_flame", "gloom", "heart", "heart_empty", "idea", "jar", "love", "mailbox", "money", "newspaper", "note_ribbon", "notice_board", "olive", "olive_leaf", "part_slot", "pencil", "pinned_note", "quest_marker", "question", "quill", "rain", "reset", "rubble", "sapling", "save", "smartphone", "sparkle", "sun", "sweatdrop", "tear", "water_drop", "willage_map", "winged_letter", "zzz"
+            "almanac", "anger", "basket", "battery", "bird_letter", "bird_perch", "bookmark", "brick", "cardboard", "cog", "comment", "copper_wire", "copy", "cottage", "cottage_row", "dice", "dizzy", "envelope", "exclamation", "eye_flame", "flat_tin", "gloom", "heart", "heart_empty", "idea", "jar", "laptop", "love", "mailbox", "money", "newspaper", "note_ribbon", "notice_board", "olive", "olive_leaf", "part_slot", "pencil", "pinned_note", "quest_marker", "question", "quill", "rain", "reset", "rubble", "sapling", "save", "smartphone", "sparkle", "sun", "sweatdrop", "tear", "water_drop", "willage_map", "winged_letter", "zzz"
         ]
     );
 });

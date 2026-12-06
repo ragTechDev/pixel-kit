@@ -15,7 +15,8 @@ To draft the next entry from the commit history, run `pnpm changelog pixel-sprit
 ### Added
 - **`scaleRaster(raster, factor)`**: a picture drawn a whole number of times as large, each pixel a crisp square block. For a small mark that has to be seen, such as an emote icon over a head.
 - **`outlineRaster(raster, color, reach?)`**: a picture with a halo of one hex colour round what is painted, grown by `reach` pixels (1 by default) so it is not cut off. For a mark that has to be read on any ground, such as a question mark over someone's head.
-- **`cardboard` and `pencil` icons** (in `files`): a flattened, torn piece of cardboard with its corrugation, and a pencil on the diagonal with an eraser and a sharpened point, for things found lying about and things to write or draw with. A `cardboard` ramp joins the icon colours.
+- **`cardboard` and `pencil` icons** (in `files`): a flattened, torn piece of cardboard with its corrugation, and a pencil on the diagonal with an eraser and a worn, bent nub, for things found lying about and things to write or draw with. A `cardboard` ramp joins the icon colours.
+- **`copper_wire`, `flat_tin` and `laptop` icons** (in `devices`): a loose coil of copper wire with a bare tip, a tin can stamped flat and creased, and an open laptop with a lit screen above rows of keys, for scrap to find, sell and trade and a computer to mend. A `copper` ramp joins the icon colours.
 - **`smartphone` icon** (in `devices`): a phone seen from the front, with rounded corners, a speaker slot, a status bar, a lit home screen of coloured app tiles and a home bar, for a game's phone, messages or a clock that needs charging.
 
 ## [0.30.0] - 2026-12-06
