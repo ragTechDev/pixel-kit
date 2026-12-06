@@ -54,6 +54,7 @@ export { paintBank, type BankOptions } from "./world/bank";
 export { softenGround, type SoftenOptions } from "./world/softenGround";
 export { waterway, meander, ramp, inPool, type Pool, type Wave, type WaterwayOptions } from "./world/waterways";
 export { paintShore, shoreColors, type ShoreColors, type ShoreOptions } from "./world/shoreline";
+export { tideCoast, glisten, type TideOptions, type GlistenOptions } from "./world/tide";
 export { solidBoxes, doorBoxes, type Box } from "./world/solids";
 export { treeStages, treeBearings, treeCrops, fruitIds, type TreeStage, type TreeBearing, type FruitTreeOptions } from "./world/objects/farm/fruitTree";
 export { dishes } from "./world/objects/kitchen/food";

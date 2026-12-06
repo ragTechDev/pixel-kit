@@ -10,6 +10,11 @@ To draft the next entry from the commit history, run `pnpm changelog pixel-sprit
 
 <!-- next-release -->
 
+## [0.30.0] - 2026-12-06
+
+### Added
+- **`tideCoast(coast, frame, { frames, swing, wavelength })`** and **`glisten(raster, isWater, colors, { frame, frames, sparkle })`**: a moving sea. `tideCoast` moves a coast curve in and out in swells that roll along the beach, and `glisten` makes the open sea flash with points of light and drift faint ripples across it. Make one picture per frame of a loop (`tideCoast` as the sea's edge, then `paintShore`, then `glisten`) and play them in turn; the last frame leads back to the first without a jump.
+
 ## [0.29.0] - 2026-12-06
 
 ### Added
