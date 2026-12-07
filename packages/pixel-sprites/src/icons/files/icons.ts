@@ -11,6 +11,12 @@ import { newspaperPaper } from "./newspaper/paper.mask";
 import { noteMask } from "./note-ribbon/note.mask";
 import { ribbonBand } from "./note-ribbon/ribbonBand.mask";
 import { ribbonKnot } from "./note-ribbon/ribbonKnot.mask";
+import { cardboardRidges } from "./cardboard/ridges.mask";
+import { cardboardSheet } from "./cardboard/sheet.mask";
+import { pencilBody } from "./pencil/body.mask";
+import { pencilEraser } from "./pencil/eraser.mask";
+import { pencilLead } from "./pencil/lead.mask";
+import { pencilTip } from "./pencil/tip.mask";
 import { noteLines } from "./pinned-note/noteLines.mask";
 import { pinMask } from "./pinned-note/pin.mask";
 import { pinnedNote } from "./pinned-note/pinnedNote.mask";
@@ -33,6 +39,18 @@ export const filesIcons = {
         { shaded: noteMask, ramp: iconRamps.cream, x: 0, y: 0 },
         { flat: ribbonBand, color: iconInk.seal, x: 0, y: 4 },
         { shaded: ribbonKnot, ramp: iconRamps.heart, x: 4, y: 3 }
+    ],
+    // A torn piece of flattened cardboard with its corrugation showing: something found lying about, for making or mending.
+    cardboard: [
+        { shaded: cardboardSheet, ramp: iconRamps.cardboard, x: 3, y: 5 },
+        { flat: cardboardRidges, color: iconRamps.cardboard.shadow, x: 3, y: 5 }
+    ],
+    // A pencil on the diagonal: yellow shaft, a pink eraser, a sharpened point.
+    pencil: [
+        { shaded: pencilBody, ramp: iconRamps.gold, x: 3, y: 3 },
+        { shaded: pencilEraser, ramp: iconRamps.coral, x: 3, y: 3 },
+        { shaded: pencilTip, ramp: iconRamps.skin, x: 3, y: 3 },
+        { flat: pencilLead, color: iconInk.eye, x: 3, y: 3 }
     ],
     bookmark: [{ shaded: bookmarkMask, ramp: iconRamps.coral, x: 0, y: 0 }],
     bookmark_idle: [{ shaded: bookmarkMask, ramp: iconRamps.cream_soft, x: 0, y: 0 }],

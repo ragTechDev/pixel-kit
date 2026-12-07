@@ -31,6 +31,8 @@ export const iconRamps = {
     olive: { outline: "#2E3A1C", base: "#6B7A2E", shadow: "#4F5C22", highlight: "#97A64F" },
     olive_leaf: { outline: "#3B4A32", base: "#8FA582", shadow: "#6F8765", highlight: "#B9CBAE" },
     storm: { outline: "#2E3138", base: "#6A707C", shadow: "#4C515B", highlight: "#8B919D" },
+    copper: { outline: "#5A2A16", base: "#C8743A", shadow: "#9E5428", highlight: "#EDA46C" },
+    cardboard: { outline: "#5A4228", base: "#BE9A68", shadow: "#9A7A4C", highlight: "#D9BC90" },
     cream_idle: { outline: "#8A8478", base: "#EFEBDD", shadow: "#DCD6C4", highlight: "#FAF8F1" }
 } as const satisfies Record<string, Ramp>;
 

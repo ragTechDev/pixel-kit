@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { avatarFrame, avatarHandPoint, avatarPortrait, buildAvatar, buildHeldObject, buildObject, placeAvatar, trimRaster, TILE_SIZE } from "../dist/index.js";
+import { avatarFrame, avatarHandPoint, avatarPortrait, buildAvatar, buildHeldObject, buildObject, outlineRaster, placeAvatar, scaleRaster, trimRaster, TILE_SIZE } from "../dist/index.js";
 
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
@@ -77,4 +77,26 @@ test("a portrait is the head and the top of the body, facing us, and a child's i
     assert.equal(avatarPortrait({ skinTone: "tan" }, 999).height, avatarFrame({ skinTone: "tan" }, "down").height, "never more than the picture");
     // The rows are the top rows of the picture.
     assert.deepEqual([...adult.px], [...avatarFrame({ skinTone: "tan" }, "down").px.slice(0, adult.width * 18)]);
+});
+
+test("outlineRaster puts a halo round what is painted, grows the picture, and leaves a bad colour out", () => {
+    const dot = { width: 1, height: 1, colors: ["", "#112233"], px: Uint8Array.of(1) };
+    const out = outlineRaster(dot, "#FFF", 1);
+    assert.deepEqual([out.width, out.height], [3, 3]);
+    assert.equal(out.px[4], 1, "the dot is in the middle");
+    assert.ok([0, 1, 2, 3, 5, 6, 7, 8].every((i) => out.px[i] === 2), "the eight round it are the halo");
+    assert.equal(out.colors[2], "#ffffff");
+    assert.equal(dot.px.length, 1, "the original is untouched");
+    const plain = outlineRaster(dot, "red", 1);
+    assert.equal(plain.colors.length, 2, "not a hex colour: no halo colour");
+    assert.ok([0, 1, 2, 3, 5, 6, 7, 8].every((i) => plain.px[i] === 0));
+});
+
+test("scaleRaster makes each pixel a block, and leaves a bad factor alone", () => {
+    const two = { width: 2, height: 1, colors: ["", "#112233"], px: Uint8Array.of(1, 0) };
+    const big = scaleRaster(two, 2);
+    assert.deepEqual([big.width, big.height], [4, 2]);
+    assert.deepEqual([...big.px], [1, 1, 0, 0, 1, 1, 0, 0]);
+    assert.equal(scaleRaster(two, 1), two);
+    assert.equal(scaleRaster(two, Number.NaN), two);
 });

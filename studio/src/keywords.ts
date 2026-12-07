@@ -50,7 +50,13 @@ export const iconKeywords: Record<IconId, string> = {
     almanac: "notebook journal field guide facts notes encyclopedia diary book",
     quest_marker: "task objective mission exclamation alert goal important new",
     battery: "power charge energy electricity level cell bolt",
-    part_slot: "socket empty slot inventory piece assemble fit hole add"
+    part_slot: "socket empty slot inventory piece assemble fit hole add",
+    smartphone: "phone mobile cell device call screen touch app message battery clock",
+    pencil: "pencil write draw sketch note school eraser tool",
+    cardboard: "cardboard box paper packing flat corrugated card scrap",
+    laptop: "laptop computer notebook pc screen keyboard work code device",
+    copper_wire: "copper wire cable coil metal scrap electric",
+    flat_tin: "tin can flat scrap metal steel crushed"
 };
 
 const campWords: Record<string, string> = {
