@@ -10,7 +10,7 @@ To draft the next entry from the commit history, run `pnpm changelog pixel-sprit
 
 <!-- next-release -->
 
-## [Unreleased]
+## [0.31.0] - 2026-12-07
 
 ### Added
 - **`scaleRaster(raster, factor)`**: a picture drawn a whole number of times as large, each pixel a crisp square block. For a small mark that has to be seen, such as an emote icon over a head.
