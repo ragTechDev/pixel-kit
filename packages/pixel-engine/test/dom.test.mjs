@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { createGame, createInput } from "../dist/index.js";
-import { attachCross, attachHoldButton, attachKeyboard, crossDirection, defaultKeymap, start } from "../dist/dom.js";
+import { attachCross, attachHoldButton, attachKeyboard, attachStick, crossDirection, defaultKeymap, start, stickDirection } from "../dist/dom.js";
 
 const key = (type, code, extra = {}) => Object.assign(new Event(type, { cancelable: true }), { code }, extra);
 
@@ -177,4 +177,83 @@ test("a hold button presses its action while it is down", () => {
     element.dispatchEvent(pointer("pointercancel", 0, 0));
     assert.ok(!input.isDown("b"));
     assert.deepEqual(seen, [true, false]);
+});
+
+const touch = (type) => Object.assign(new Event(type, { cancelable: true }), { touches: [] });
+const quietened = (element) => ["touchstart", "touchmove", "touchend"].every((type) => {
+    const event = touch(type);
+    element.dispatchEvent(event);
+    return event.defaultPrevented;
+});
+
+test("a pad, a hold button and a stick cancel the browser's own touch handling, and give it back when detached", () => {
+    for (const attach of [(e, i) => attachCross(e, i), (e, i) => attachHoldButton(e, i, "a"), (e, i) => attachStick(e, i)]) {
+        const element = pad();
+        const detach = attach(element, createInput());
+        assert.ok(quietened(element), "no double-tap zoom, pinch or scroll from a touch on it");
+        detach();
+        assert.ok(!touch("touchstart").defaultPrevented);
+        const after = touch("touchstart");
+        element.dispatchEvent(after);
+        assert.ok(!after.defaultPrevented, "detached: touches are the browser's again");
+    }
+});
+
+test("stickDirection reads the way a stick points, with a dead zone, and keeps a direction near the diagonal", () => {
+    assert.equal(stickDirection(0, 0, 40), undefined);
+    assert.equal(stickDirection(5, 5, 40), undefined, "inside the dead zone");
+    assert.equal(stickDirection(30, 5, 40), "right");
+    assert.equal(stickDirection(-30, 5, 40), "left");
+    assert.equal(stickDirection(5, -30, 40), "up");
+    assert.equal(stickDirection(5, 30, 40), "down");
+    // Near the diagonal a thumb does not flicker: the held direction stays until the other is clearly stronger.
+    assert.equal(stickDirection(20, 22, 40, 0.3, "right"), "right");
+    assert.equal(stickDirection(20, 22, 40, 0.3, "down"), "down");
+    assert.equal(stickDirection(20, 22, 40), "down", "with nothing held, the stronger one wins");
+    assert.equal(stickDirection(10, 30, 40, 0.3, "right"), "down", "clearly stronger: it switches");
+});
+
+test("a stick appears where the thumb lands, holds a direction while dragged, follows past its radius and lets go", () => {
+    const element = pad();
+    const input = createInput();
+    const seen = [];
+    const detach = attachStick(element, input, { radius: 40, onChange: (s) => seen.push(s) });
+    element.dispatchEvent(pointer("pointerdown", 30, 70));
+    assert.deepEqual(seen.at(-1), { active: true, base: { x: 30, y: 70 }, thumb: { x: 30, y: 70 }, direction: undefined });
+    assert.ok(!input.isDown("right") && !input.isDown("up"), "inside the dead zone it points nowhere");
+    element.dispatchEvent(pointer("pointermove", 60, 70));
+    assert.ok(input.isDown("right"));
+    input.endFrame();
+    element.dispatchEvent(pointer("pointermove", 30, 30));
+    assert.ok(!input.isDown("right") && input.isDown("up"), "dragging round changes the direction without lifting");
+    input.endFrame();
+    element.dispatchEvent(pointer("pointermove", 30, -10)); // 80 above where it landed: past the 40 radius
+    assert.deepEqual(seen.at(-1).base, { x: 30, y: 30 }, "the base is pulled along");
+    assert.deepEqual(seen.at(-1).thumb, { x: 30, y: -10 });
+    element.dispatchEvent(pointer("pointermove", 30, 30));
+    assert.ok(!input.isDown("up"), "back on the base it points nowhere");
+    element.dispatchEvent(pointer("pointermove", 70, 30));
+    input.endFrame();
+    element.dispatchEvent(pointer("pointerup", 70, 30));
+    assert.ok(!input.isDown("right"));
+    assert.equal(seen.at(-1).active, false);
+    detach();
+});
+
+test("a stick follows only its first touch, and a lost touch lets go", () => {
+    const element = pad();
+    const input = createInput();
+    attachStick(element, input);
+    element.dispatchEvent(pointer("pointerdown", 50, 50));
+    const second = Object.assign(pointer("pointerdown", 90, 50), { pointerId: 2 });
+    element.dispatchEvent(second);
+    element.dispatchEvent(Object.assign(pointer("pointermove", 95, 50), { pointerId: 2 }));
+    assert.ok(!input.isDown("right"), "a second finger is ignored");
+    element.dispatchEvent(pointer("pointermove", 95, 50));
+    assert.ok(input.isDown("right"));
+    input.endFrame();
+    element.dispatchEvent(Object.assign(pointer("pointerup", 95, 50), { pointerId: 2 }));
+    assert.ok(input.isDown("right"), "the second finger lifting does not let go");
+    element.dispatchEvent(pointer("pointercancel", 95, 50));
+    assert.ok(!input.isDown("right"));
 });

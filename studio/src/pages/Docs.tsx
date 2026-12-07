@@ -442,11 +442,12 @@ input.heldDirection();      // "up", "down", "left", "right" or undefined; the l
 attachKeyboard(canvas, game.input, { ...defaultKeymap, KeyJ: "a", KeyK: "b" });`} />
             <p>For a touch screen, call <code>input.press("left")</code> and <code>input.release("left")</code> from your own buttons. The Play page does this for its on-screen pad.</p>
             <p>
-                For a touch screen, <code>attachCross</code> turns an element into a four-way pad (a thumb can slide from arm to arm without lifting) and <code>attachHoldButton</code> into a button that holds an action while it is pressed. The look is yours: they take an element and an input, and tell you what changed so you can light it.
+                For a touch screen, <code>attachCross</code> turns an element into a four-way pad (a thumb can slide from arm to arm without lifting), <code>attachStick</code> into a floating stick that appears where the thumb lands, and <code>attachHoldButton</code> into a button that holds an action while it is pressed. All three stop the browser handling touches on them, so Safari does not zoom on quick taps. The look is yours: they take an element and an input, and tell you what changed so you can light it.
             </p>
-            <CodeBlock code={`import { attachCross, attachHoldButton } from "@ragtechdev/pixel-engine/dom";
+            <CodeBlock code={`import { attachCross, attachHoldButton, attachStick } from "@ragtechdev/pixel-engine/dom";
 
 attachCross(padElement, game.input, { onChange: (direction) => light(direction) });   // direction is undefined when let go
+attachStick(leftHalf, game.input, { onChange: (stick) => drawStick(stick) });   // stick.base and stick.thumb are in the element's own pixels
 attachHoldButton(runButton, game.input, "b", (down) => runButton.classList.toggle("down", down));`} />
             <h2>Filling the window</h2>
             <p>

@@ -102,7 +102,7 @@ function Town() {
 | core | `createClock` | A day number and an hour that advance with the game's time. `update` returns how many days ended, so daily work (growth, weather, a new quest step) happens when it is not 0. |
 | core | `createScenes` | A stack of scenes. Only the top one updates and renders. |
 | core | `createGame` | The loop, the input and a scene stack together. |
-| `/dom` | `attachKeyboard`, `defaultKeymap`, `attachCross`, `attachHoldButton`, `crossDirection`, `start` | Keys to actions (by position, so any keyboard layout works), touch controls (`attachCross` makes an element a four-way pad a thumb can slide across, `attachHoldButton` a button that holds an action; their look is yours), and a `requestAnimationFrame` runner. |
+| `/dom` | `attachKeyboard`, `defaultKeymap`, `attachCross`, `attachHoldButton`, `attachStick`, `crossDirection`, `stickDirection`, `start` | Keys to actions (by position, so any keyboard layout works), touch controls (`attachCross` makes an element a four-way pad a thumb can slide across, `attachStick` a floating stick that appears where the thumb lands, `attachHoldButton` a button that holds an action; their look is yours, and all three stop Safari zooming on quick taps), and a `requestAnimationFrame` runner. |
 | `/react` | `GameView`, `useGame` | The component and a hook. |
 
 A few details that are easy to miss:

@@ -10,6 +10,14 @@ To draft the next entry from the commit history, run `pnpm changelog pixel-engin
 
 <!-- next-release -->
 
+## [Unreleased]
+
+### Added
+- **`attachStick` and `stickDirection`** (in `/dom`) make an element a floating touch stick, as in most phone games: a thumb that lands anywhere on it puts the stick there, and dragging holds up, down, left or right until it lifts. It follows a thumb that drags past its radius, ignores a second finger, has a dead zone, and keeps a direction near the diagonal so it does not flicker. It tells the page where the base and the thumb are (`onChange`), so the look is yours.
+
+### Fixed
+- **`attachCross`, `attachHoldButton` and `attachStick` now cancel the browser's own touch handling** on their element (`touchstart`, `touchmove` and `touchend`, non-passive). On an iPhone, quick taps on a pad were read as a double tap and zoomed the page, and cancelling the pointer events did not stop it. Pointer events still arrive.
+
 ## [0.5.0] - 2026-12-03
 
 ### Added
