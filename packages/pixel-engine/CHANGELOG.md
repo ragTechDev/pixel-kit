@@ -10,7 +10,7 @@ To draft the next entry from the commit history, run `pnpm changelog pixel-engin
 
 <!-- next-release -->
 
-## [Unreleased]
+## [0.6.0] - 2026-12-07
 
 ### Added
 - **`attachStick` and `stickDirection`** (in `/dom`) make an element a floating touch stick, as in most phone games: a thumb that lands anywhere on it puts the stick there, and dragging holds up, down, left or right until it lifts. It follows a thumb that drags past its radius, ignores a second finger, has a dead zone, and keeps a direction near the diagonal so it does not flicker. It tells the page where the base and the thumb are (`onChange`), so the look is yours.
