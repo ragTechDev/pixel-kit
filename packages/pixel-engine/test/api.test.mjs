@@ -14,6 +14,6 @@ test("the core entry exports exactly the documented API", () => {
 });
 
 test("the dom and react entries export exactly the documented API", () => {
-    assert.deepEqual(Object.keys(dom).sort(), ["attachCross", "attachHoldButton", "attachKeyboard", "crossDirection", "defaultKeymap", "start"]);
+    assert.deepEqual(Object.keys(dom).sort(), ["attachCross", "attachHoldButton", "attachKeyboard", "attachStick", "crossDirection", "defaultKeymap", "start", "stickDirection"]);
     assert.deepEqual(Object.keys(react).sort(), ["GameView", "useGame"]);
 });
