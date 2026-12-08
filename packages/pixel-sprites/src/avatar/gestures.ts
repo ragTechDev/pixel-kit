@@ -6,7 +6,7 @@ import type { AvatarFrame } from "./cycles";
  * (`{ ...avatar, ...frame }`) to draw it. Each is a short loop of poses: how long to hold each frame is up to the game, but about a third of a second a
  * frame suits all of them. Anything held in the hand (a cup, a loaf) is the game's own: `avatarHands` says where the hand is in each frame.
  */
-export type GestureFrame = Pick<AvatarConfig, "armPose" | "armSide" | "expression" | "blush" | "eyePose" | "mouthPose" | "emote">;
+export type GestureFrame = Pick<AvatarConfig, "armPose" | "armSide" | "expression" | "blush" | "eyePose" | "mouthPose" | "emote" | "headPose" | "headOrientation" | "complexion" | "bodyPose" | "legs" | "lieSide">;
 
 const frames = (list: readonly (AvatarFrame | GestureFrame)[]): readonly GestureFrame[] => list as readonly GestureFrame[];
 
@@ -49,5 +49,39 @@ export const dizzyGesture = frames([{ emote: "dizzy", eyePose: "closed", express
 /** Panic: surprise, with a bead of sweat, then the same with a wince. */
 export const panicGesture = frames([{ armPose: "raised", expression: "surprised", emote: "sweatdrop" }, { armPose: "out", expression: "surprised", emote: "sweatdrop", eyePose: "closed" }]);
 
-export const gestures = { wave: waveGesture, cheer: cheerGesture, drink: drinkGesture, receive: receiveGesture, laugh: laughGesture, cry: cryGesture, angry: angryGesture, dizzy: dizzyGesture, panic: panicGesture } as const;
+/**
+ * Tiredness, in the order Harvest Moon shows it. The first four are for spent strength: wiping the brow (the hand holds a cloth, which is the game's own: see
+ * `avatarHands`), stooping with the hands on the knees, sitting down on the ground, and fainting, lying with a green face. The last two are for being worn
+ * out over days: holding the head and shaking it, and sitting on the ground holding it with a blue face. Play `wipeBrow` and `headache` as loops; the rest are
+ * held as they are, the second frame of each being only a breath.
+ */
+export const wipeBrowGesture = frames([
+    { armPose: "brow", armSide: "right", eyePose: "closed", expression: "frown" },
+    { armPose: "brow", armSide: "right", eyePose: "closed", expression: "frown", emote: "sweatdrop" },
+    { armPose: "down", expression: "neutral" }
+]);
+export const stoopGesture = frames([
+    { armPose: "knees", headPose: "lowered", expression: "frown" },
+    { armPose: "knees", headPose: "lowered", expression: "frown", eyePose: "closed", emote: "sweatdrop" }
+]);
+export const slumpGesture = frames([
+    { bodyPose: "sitFloor", legs: "tucked", armPose: "knees", headPose: "lowered", expression: "frown", eyePose: "closed" },
+    { bodyPose: "sitFloor", legs: "tucked", armPose: "knees", headPose: "lowered", expression: "frown", eyePose: "closed", emote: "sweatdrop" }
+]);
+export const faintGesture = frames([
+    { bodyPose: "lie", lieSide: "right", complexion: "green", eyePose: "closed", expression: "frown" },
+    { bodyPose: "lie", lieSide: "right", complexion: "green", eyePose: "closed", expression: "frown", emote: "dizzy" }
+]);
+export const headacheGesture = frames([
+    { armPose: "head", eyePose: "closed", expression: "frown" },
+    { armPose: "head", eyePose: "closed", expression: "frown", headOrientation: "left" },
+    { armPose: "head", eyePose: "closed", expression: "frown" },
+    { armPose: "head", eyePose: "closed", expression: "frown", headOrientation: "right" }
+]);
+export const drainedGesture = frames([
+    { bodyPose: "sitFloor", legs: "crossed", armPose: "head", complexion: "blue", headPose: "lowered", eyePose: "closed", expression: "frown" },
+    { bodyPose: "sitFloor", legs: "crossed", armPose: "head", complexion: "blue", eyePose: "closed", expression: "frown", emote: "dizzy" }
+]);
+
+export const gestures = { wipeBrow: wipeBrowGesture, stoop: stoopGesture, slump: slumpGesture, faint: faintGesture, headache: headacheGesture, drained: drainedGesture, wave: waveGesture, cheer: cheerGesture, drink: drinkGesture, receive: receiveGesture, laugh: laughGesture, cry: cryGesture, angry: angryGesture, dizzy: dizzyGesture, panic: panicGesture } as const;
 export type GestureName = keyof typeof gestures;

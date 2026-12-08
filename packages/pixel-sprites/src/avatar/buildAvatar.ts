@@ -5,7 +5,7 @@ import { armSides, gestureFigure, gestureRoom, gesturePoses, isGesturePose, oneA
 import { composeSprites, layerBounds, type Layer, type Raster } from "../core/compose";
 import { configKey } from "../core/cache";
 import { mirrorMask, type PixelMask } from "../core/maskUtils";
-import { clothesPalettes, eyePalettes, hairPalettes, skinPalettes } from "../core/palette";
+import { clothesPalettes, complexions, eyePalettes, hairPalettes, skinPalettes, tintedSkin, type Complexion } from "../core/palette";
 import { defineSprite, rampSlots, shadeMask, SLOT, type Sprite } from "../core/sprite";
 import { eyesFrontMask } from "./masks/eyesFront.mask";
 import { eyesSideMask } from "./masks/eyesSide.mask";
@@ -81,6 +81,8 @@ export interface AvatarConfig {
     growthStage?: GrowthStage;
     headOrientation?: HeadOrientation;
     skinTone?: SkinTone;
+    /** The colour the skin has taken on: `natural`, or `green` (queasy, faint) or `blue` (chilled, drained), blended into the skin tone. */
+    complexion?: Complexion;
     frontHairStyle?: FrontHairStyle;
     hairLength?: HairLength;
     /** Whether back hair falls over the shoulders or hangs behind them. Only hair that reaches the shoulders has the choice. */
@@ -162,6 +164,7 @@ export const defaultAvatarConfig: Readonly<Required<Omit<AvatarConfig, PieceColo
     growthStage: "adult",
     headOrientation: "front",
     skinTone: "light",
+    complexion: "natural",
     frontHairStyle: "centerPart",
     hairLength: "shoulder",
     hairDrape: "overShoulder",
@@ -207,6 +210,7 @@ const allowed: { [K in Exclude<keyof AvatarConfig, PieceColorField>]-?: object }
     growthStage: growthStages,
     headOrientation: headOrientations,
     skinTone: skinPalettes,
+    complexion: complexions,
     frontHairStyle: frontHairStyles,
     hairLength: hairLengths,
     hairDrape: hairDrapes,
@@ -403,7 +407,7 @@ export function avatarSeat(config: AvatarConfig = {}): Point {
 function composeAvatar(config: AvatarConfig): { raster: Raster; hands: AvatarHands; seat: Point } {
     const c = resolveAvatarConfig(config);
     const o = c.headOrientation;
-    const skin = rampSlots(skinPalettes[c.skinTone]);
+    const skin = rampSlots(tintedSkin(skinPalettes[c.skinTone], c.complexion));
     const hair = rampSlots(hairPalettes[c.hairColor]);
     const eyes = rampSlots(eyePalettes[c.eyeColor]);
     const clothesSlots = (color: ClothesColor | undefined) => rampSlots(clothesPalettes[color ?? c.clothesColor]);

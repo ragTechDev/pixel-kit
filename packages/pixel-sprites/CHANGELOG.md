@@ -10,6 +10,13 @@ To draft the next entry from the commit history, run `pnpm changelog pixel-sprit
 
 <!-- next-release -->
 
+## [Unreleased]
+
+### Added
+- Three arm gestures: `brow` (one hand to the forehead, as when wiping off sweat), `head` (both hands holding the head) and `knees` (hands on the knees, bent over).
+- `complexion` on the avatar (`complexions`: `natural`, `green`, `blue`, and `tintedSkin`): the skin takes on a colour, with its outline kept.
+- Six gestures for tiredness: `wipeBrow`, `stoop`, `slump`, `faint`, `headache` and `drained`. `GestureFrame` now also carries `headPose`, `headOrientation`, `complexion`, `bodyPose`, `legs` and `lieSide`.
+
 ## [0.31.0] - 2026-12-07
 
 ### Added
