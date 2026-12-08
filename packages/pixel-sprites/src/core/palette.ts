@@ -202,3 +202,22 @@ export type SkinTone = keyof typeof skinPalettes;
 export type HairColor = keyof typeof hairPalettes;
 export type EyeColor = keyof typeof eyePalettes;
 export type ClothesColor = keyof typeof clothesPalettes;
+
+/** The colour skin takes on when someone is unwell: `green` when faint or queasy, `blue` when chilled or drained. `natural` leaves the skin tone as it is. */
+export const complexions = { natural: 1, green: 1, blue: 1 } as const;
+export type Complexion = keyof typeof complexions;
+
+const TINTS = { green: [120, 168, 96], blue: [70, 130, 225] } as const;
+const MIX = 0.6;
+const mixHex = (hex: string, to: readonly [number, number, number]): string => {
+    const n = parseInt(hex.slice(1), 16);
+    const ch = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v, i) => Math.round(v + (to[i] - v) * MIX));
+    return `#${ch.map((v) => v.toString(16).padStart(2, "0")).join("")}`;
+};
+
+/** A skin palette blended toward a complexion: the base, shadow and highlight take the colour and the outline stays, so the face keeps its line. */
+export function tintedSkin(palette: AutoShadePalette, complexion: Complexion): AutoShadePalette {
+    if (complexion === "natural") return palette;
+    const to = TINTS[complexion];
+    return { ...palette, base: mixHex(palette.base, to), shadow: mixHex(palette.shadow, to), highlight: mixHex(palette.highlight, to) };
+}
