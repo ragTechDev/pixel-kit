@@ -3,15 +3,15 @@
 Starts a pixel-art game on [ragTech Pixel Kit](https://github.com/ragTechDev/pixel-kit): a small town and a house you can walk into, ready to run and change.
 
 ```sh
-npm create @ragtechdev/pixel-game my-game
-# or: pnpm create @ragtechdev/pixel-game my-game
+npm create @ragtechdev/pixel-game@latest my-game
+# or: pnpm create @ragtechdev/pixel-game@latest my-game
 
 cd my-game
 pnpm install
 pnpm dev
 ```
 
-Leave the name off and it asks. Use `.` to fill the current folder if it is empty.
+Keep the `@latest`. `npm create` can reuse a copy of the generator it cached earlier, so without it you may get an older starter (for example one whose hero does not walk with swinging legs). If you already have one, run `npm cache clean --force` or add `@latest` and scaffold again. Leave the name off and it asks. Use `.` to fill the current folder if it is empty.
 
 ## What you get
 
