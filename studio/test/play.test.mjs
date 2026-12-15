@@ -3,7 +3,7 @@
 // agree: collision comes from the library's map data, movement and scenes from the engine.
 import assert from "node:assert/strict";
 import { fileURLToPath } from "node:url";
-import test, { before } from "node:test";
+import test, { afterEach, before, beforeEach } from "node:test";
 import { build } from "esbuild";
 
 const src = (pkg, file) => fileURLToPath(new URL(`../../packages/${pkg}/src/${file}`, import.meta.url));
@@ -151,22 +151,35 @@ test("a hero behind a building is covered by it, and one in front covers it", ()
     assert.ok(hero > built, "the hero is drawn after the building");
 });
 
-// The animals choose what to do at random, so a test that waits for them to do something runs the same way every time with a seeded source in place of Math.random while it runs.
-const seeded = (seed, run) => {
-    const original = Math.random;
+// The animals, the looks and the fruit are chosen at random, so a test that waits for them to do something would run differently every time (and
+// fail now and then on a slow or lucky run). Every test therefore runs with a seeded source in place of Math.random; `seeded` picks another seed
+// for one test that wants it.
+const source = (seed) => {
     let a = seed >>> 0;
-    Math.random = () => {
+    return () => {
         a = (a + 0x6d2b79f5) >>> 0;
         let t = Math.imul(a ^ (a >>> 15), 1 | a);
         t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
         return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
     };
+};
+const seeded = (seed, run) => {
+    const original = Math.random;
+    Math.random = source(seed);
     try {
         return run();
     } finally {
         Math.random = original;
     }
 };
+let unseeded;
+beforeEach(() => {
+    unseeded = Math.random;
+    Math.random = source(Number(process.env.PLAY_SEED ?? 1));
+});
+afterEach(() => {
+    Math.random = unseeded;
+});
 
 // The ducks wander along the shore and could be in the hero's way: a test of the shore and the water takes them out of it, as a hen in the hen house is.
 const withoutDucks = (p) => {
@@ -905,18 +918,21 @@ test("a hen goes up the ramp and in to the hen house now and then, is out of sig
 test("the hero can go in at the gate: animals block them and turn to be petted", () => {
     const p = play();
     const animals = p.critters();
+    const dog = animals.find((a) => a.config.species === "chicken");
+    // Still, and not on the way anywhere (a hen in the hen house blocks nobody), and everyone but the hen well out of the way of the gate:
+    // wherever the random walk had taken them, so the walk in and the hen in front are the same on every run.
+    for (const a of animals) {
+        a.heading = undefined;
+        a.timer = 1000;
+        a.goal = undefined;
+        a.inside = false;
+        if (a !== dog) [a.x, a.y] = [13 * 16, 3 * 16];
+    }
     // Through the gap in the fence at (15,5), between the front fences.
     put(p, 15, 7, "up");
     hold(p, "up", 1);
     assert.ok(p.hero.y < 5 * 16, "in through the gate");
-    // Put a hen right in the hero's way: it stops them.
-    const dog = animals.find((a) => a.config.species === "chicken");
-    for (const a of animals) {
-        a.heading = undefined;
-        a.timer = 1000;
-        // Everyone else out of the way, so it is the hen that is in front.
-        if (a !== dog) [a.x, a.y] = [13 * 16, 3 * 16];
-    }
+    // Put the hen right in the hero's way: it stops them.
     dog.x = p.hero.x;
     dog.y = p.hero.y - dog.height + 8;
     const before = p.hero.y;
