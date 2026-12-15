@@ -317,6 +317,35 @@ drawRaster(ctx, buildIcon("heart"), 0, 0, 4);          // nearest-neighbour canv
 cd my-game
 pnpm install
 pnpm dev`} />
+            <h2>What scaffolding costs</h2>
+            <p>
+                Most of a starter game is the same work every time: a build, a map, a hero, a camera, keys and doors. The generator and the engine do that part, so an agent only has to run one command and then
+                spend its effort on your game. As one data point, a fresh Claude Code session on Claude Sonnet 5.5 scaffolded a game this way for about <strong>$0.10</strong>, with <strong>51 seconds</strong> of
+                model time and about <strong>3 minutes</strong> on the clock. Your numbers will differ with the model, the prompt and how much you ask for, so treat this as a rough guide.
+            </p>
+            <table>
+                <tbody>
+                    <tr><td>Estimated cost</td><td>$0.0978</td></tr>
+                    <tr><td>API time / wall time</td><td>51 s / 3 min 3 s</td></tr>
+                    <tr><td>Claude Sonnet 5.5</td><td>20 input and 1.7k output tokens, 266.8k read from cache and 20.9k written to it ($0.0962)</td></tr>
+                    <tr><td>Claude Haiku 5.5</td><td>8.2k input and 1.6k output tokens ($0.0016)</td></tr>
+                </tbody>
+            </table>
+            <p>To get the same start from your own agent, paste this into a new session in an empty folder:</p>
+            <CodeBlock code={`Scaffold a pixel-art game with ragTech Pixel Kit.
+
+1. Run: npm create @ragtechdev/pixel-game my-game
+   It only writes files. Use a different name if I gave you one.
+2. cd my-game, then run: pnpm install, then pnpm dev
+   Use pnpm, not npm. If pnpm is missing, tell me instead of switching.
+3. Read the new CLAUDE.md and follow it. It lists the layout, the supply-chain
+   settings to keep and the rules (fixed masks and palettes only, safe gestures only).
+4. For the engine, read https://ragtechdev.github.io/pixel-kit/#/docs/engine
+5. Confirm the town loads and the hero can walk and enter the house.
+6. Fill in the TODO in CLAUDE.md with a sentence about my game, then tell me
+   what you made and what to change first.
+
+Do not add dependencies or user-supplied art.`} />
             <p>There are three entries, and the sprites package is a peer dependency:</p>
             <table>
                 <tbody>
