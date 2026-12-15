@@ -17,13 +17,13 @@ The **site** is live at <https://ragtechdev.github.io/pixel-kit/>, or run it loc
 ## Start a game
 
 ```sh
-npm create @ragtechdev/pixel-game my-game
+npm create @ragtechdev/pixel-game@latest my-game
 cd my-game
 pnpm install
 pnpm dev
 ```
 
-That writes a small Vite and TypeScript project with a playable town and a house, on the released packages, with the kit's supply-chain settings and a `CLAUDE.md` for a coding agent. It only writes files: it never installs anything or runs a command for you. See its [README](packages/create-pixel-game/README.md).
+That writes a small Vite and TypeScript project with a playable town and a house, on the released packages, with the kit's supply-chain settings and a `CLAUDE.md` for a coding agent. It only writes files: it never installs anything or runs a command for you. Keep the `@latest`: without it npm can reuse an older generator from its cache, and you get an older starter. See its [README](packages/create-pixel-game/README.md).
 
 ## Using the packages
 

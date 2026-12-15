@@ -69,6 +69,20 @@ export interface PadElement extends KeyTarget {
     setPointerCapture?(pointerId: number): void;
 }
 
+/**
+ * Tells the browser not to handle touches on `element` itself (no double-tap zoom, no pinch, no scroll, no long-press menu). Safari reads quick
+ * taps on a pad as a double tap and zooms the page, and cancelling the pointer events does not stop it: the touch events have to be cancelled too.
+ * Pointer events still arrive. Returns a function that detaches it.
+ */
+function quietTouches(element: PadElement): () => void {
+    const quiet = (event: Event) => event.preventDefault();
+    const types = ["touchstart", "touchmove", "touchend"];
+    for (const type of types) element.addEventListener(type, quiet, { passive: false });
+    return () => {
+        for (const type of types) element.removeEventListener(type, quiet);
+    };
+}
+
 /** Which arm of a four-way pad a touch at (`x`, `y`) from its middle is on, or undefined inside the dead zone (a fraction of `size`, default 0.12). */
 export function crossDirection(x: number, y: number, size: number, deadZone = 0.12): Direction | undefined {
     if (Math.hypot(x, y) < size * deadZone) return undefined;
@@ -119,8 +133,108 @@ export function attachCross(element: PadElement, input: Input, { deadZone, onCha
     const quiet = (event: Event) => event.preventDefault();
     const events: [string, (event: Event) => void][] = [["pointerdown", down], ["pointermove", move], ["pointerup", end], ["pointercancel", end], ["lostpointercapture", end], ["contextmenu", quiet]];
     for (const [type, handler] of events) element.addEventListener(type, handler);
+    const unquiet = quietTouches(element);
     return () => {
         for (const [type, handler] of events) element.removeEventListener(type, handler);
+        unquiet();
+        end();
+    };
+}
+
+/**
+ * Which way a floating stick points, from where the thumb landed: undefined inside the dead zone (a fraction of `radius`, default 0.3). A stick
+ * already pointing one way keeps it until the other way is clearly stronger (`stick`, default 1.3 times), so a thumb near the diagonal does not
+ * flicker between two directions.
+ */
+export function stickDirection(x: number, y: number, radius: number, deadZone = 0.3, held?: Direction, stick = 1.3): Direction | undefined {
+    if (Math.hypot(x, y) < radius * deadZone) return undefined;
+    const horizontal: Direction = x < 0 ? "left" : "right";
+    const vertical: Direction = y < 0 ? "up" : "down";
+    if (held === horizontal) return Math.abs(y) > Math.abs(x) * stick ? vertical : horizontal;
+    if (held === vertical) return Math.abs(x) > Math.abs(y) * stick ? horizontal : vertical;
+    return Math.abs(x) > Math.abs(y) ? horizontal : vertical;
+}
+
+/** What the page needs to draw a floating stick: where it is, and where the thumb is on it (both in the zone's own pixels). */
+export interface StickState {
+    /** A thumb is down. */
+    readonly active: boolean;
+    /** Where the stick's base is: where the thumb landed, moved along if the thumb dragged further than `radius`. */
+    readonly base: { readonly x: number; readonly y: number };
+    /** Where the thumb is, held within `radius` of the base. */
+    readonly thumb: { readonly x: number; readonly y: number };
+    /** The way it points (undefined: none). */
+    readonly direction: Direction | undefined;
+}
+
+export interface StickOptions {
+    /** How far the thumb can move from the base, in pixels. Default 40. */
+    readonly radius?: number;
+    /** Fraction of `radius` where the stick points nowhere. Default 0.3. */
+    readonly deadZone?: number;
+    /** Called when the stick appears, moves or goes, so the page can draw it. */
+    readonly onChange?: (state: StickState) => void;
+}
+
+/**
+ * Makes an element a floating stick, as in most phone games: a thumb that lands anywhere on it puts the stick there, and dragging holds the
+ * direction (up, down, left or right) until it lifts. The stick follows a thumb that drags past `radius`, so it never has to be found again. Only
+ * the first touch counts. The look is yours: it tells you where the base and the thumb are. Returns a function that detaches it and lets go.
+ */
+export function attachStick(element: PadElement, input: Input, { radius = 40, deadZone = 0.3, onChange }: StickOptions = {}): () => void {
+    let touch: number | undefined;
+    let held: Direction | undefined;
+    let base = { x: 0, y: 0 };
+    const point = (event: PointerLike) => {
+        const rect = element.getBoundingClientRect();
+        return { x: event.clientX - rect.left, y: event.clientY - rect.top };
+    };
+    const show = (thumb: { x: number; y: number }, active: boolean) => onChange?.({ active, base, thumb, direction: held });
+    const set = (next: Direction | undefined) => {
+        if (held === next) return;
+        if (held) input.release(held);
+        if (next) input.press(next);
+        held = next;
+    };
+    const down = (event: Event) => {
+        const pointer = event as unknown as PointerLike;
+        pointer.preventDefault();
+        if (touch !== undefined) return;
+        touch = pointer.pointerId;
+        element.setPointerCapture?.(pointer.pointerId);
+        base = point(pointer);
+        show(base, true);
+    };
+    const move = (event: Event) => {
+        const pointer = event as unknown as PointerLike;
+        if (touch !== pointer.pointerId) return;
+        const at = point(pointer);
+        let dx = at.x - base.x;
+        let dy = at.y - base.y;
+        const far = Math.hypot(dx, dy);
+        if (far > radius) {
+            // Dragged past the edge: the base is pulled along, so the thumb stays on the stick.
+            base = { x: at.x - (dx / far) * radius, y: at.y - (dy / far) * radius };
+            dx = at.x - base.x;
+            dy = at.y - base.y;
+        }
+        set(stickDirection(dx, dy, radius, deadZone, held));
+        show(at, true);
+    };
+    const end = (event?: Event) => {
+        const pointer = event as unknown as PointerLike | undefined;
+        if (pointer && touch !== undefined && pointer.pointerId !== touch) return;
+        touch = undefined;
+        set(undefined);
+        show(base, false);
+    };
+    const quiet = (event: Event) => event.preventDefault();
+    const events: [string, (event: Event) => void][] = [["pointerdown", down], ["pointermove", move], ["pointerup", end], ["pointercancel", end], ["lostpointercapture", end], ["contextmenu", quiet]];
+    for (const [type, handler] of events) element.addEventListener(type, handler);
+    const unquiet = quietTouches(element);
+    return () => {
+        for (const [type, handler] of events) element.removeEventListener(type, handler);
+        unquiet();
         end();
     };
 }
@@ -148,8 +262,10 @@ export function attachHoldButton(element: PadElement, input: Input, action: Acti
     const quiet = (event: Event) => event.preventDefault();
     const events: [string, (event: Event) => void][] = [["pointerdown", press], ["pointerup", release], ["pointercancel", release], ["lostpointercapture", release], ["contextmenu", quiet]];
     for (const [type, handler] of events) element.addEventListener(type, handler);
+    const unquiet = quietTouches(element);
     return () => {
         for (const [type, handler] of events) element.removeEventListener(type, handler);
+        unquiet();
         release();
     };
 }
