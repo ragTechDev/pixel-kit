@@ -10,6 +10,8 @@
   --muted: #6b665b;
   --ink: #3a3732;
   --font: "Pixelify Sans", monospace;
+  /* Long reading text on the docs pages. The pixel font stays for headings and controls. */
+  --font-body: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   /* Height of the sticky header, for things that stick or scroll beneath it. */
   --head: 97px;
 }
@@ -109,7 +111,9 @@ body:has(dialog[open]) { overflow: hidden; }
 .card .strip { background: var(--section); border: 2px solid var(--border); min-height: 116px; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 8px; overflow: hidden; }
 .card:hover { background: var(--section); }
 
-.prose { display: flex; flex-direction: column; gap: 12px; max-width: 760px; font-size: 15px; }
+.prose { display: flex; flex-direction: column; gap: 12px; max-width: 760px; font-size: 16px; }
+.prose { font-family: var(--font-body); }
+.prose h1, .prose h2, .prose h3, .prose .next-link { font-family: var(--font); }
 .prose h2 { margin-top: 20px; font-size: 18px; letter-spacing: 0.15em; text-transform: uppercase; scroll-margin-top: calc(var(--head) + 8px); }
 .prose p, .prose li { line-height: 1.7; }
 .prose ul { padding-left: 20px; }
