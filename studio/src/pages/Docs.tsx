@@ -311,9 +311,9 @@ drawRaster(ctx, buildIcon("heart"), 0, 0, 4);          // nearest-neighbour canv
             <CodeBlock code="npm install @ragtechdev/pixel-engine @ragtechdev/pixel-sprites" />
             <p>
                 Or start a whole game with one command. It writes a Vite and TypeScript project, with a town and a house to walk around, that already uses both packages and keeps the kit's supply-chain
-                settings. It only writes files; it never installs anything or runs a command for you.
+                settings. It only writes files; it never installs anything or runs a command for you. Keep the <code>@latest</code>: without it npm can reuse an older generator from its cache and write an older starter.
             </p>
-            <CodeBlock code={`npm create @ragtechdev/pixel-game my-game
+            <CodeBlock code={`npm create @ragtechdev/pixel-game@latest my-game
 cd my-game
 pnpm install
 pnpm dev`} />
@@ -334,8 +334,8 @@ pnpm dev`} />
             <p>To get the same start from your own agent, paste this into a new session in an empty folder:</p>
             <CodeBlock code={`Scaffold a pixel-art game with ragTech Pixel Kit.
 
-1. Run: npm create @ragtechdev/pixel-game my-game
-   It only writes files. Use a different name if I gave you one.
+1. Run: npm create @ragtechdev/pixel-game@latest my-game
+   Keep @latest, or npm may reuse an older cached generator. It only writes files. Use a different name if I gave you one.
 2. cd my-game, then run: pnpm install, then pnpm dev
    Use pnpm, not npm. If pnpm is missing, tell me instead of switching.
 3. Read the new CLAUDE.md and follow it. It lists the layout, the supply-chain

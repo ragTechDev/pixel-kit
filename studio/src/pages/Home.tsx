@@ -173,7 +173,7 @@ img.src = toSvgDataUrl(buildMap(map, "autumn"), 2); // map: from defineMap`}
                     It has no framework dependency and a couple of kilobytes of code, with a React component if you want one.
                 </p>
                 <p>Start your own with one command. It writes a small project with a town and a door to walk through, ready to run and change:</p>
-                <CodeBlock code="npm create @ragtechdev/pixel-game my-game" />
+                <CodeBlock code="npm create @ragtechdev/pixel-game@latest my-game" />
                 <p>Or add the engine to a project you already have:</p>
                 <CodeBlock code={engineSketch} />
                 <div className="row">
