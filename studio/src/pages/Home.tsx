@@ -73,9 +73,9 @@ export function HomePage({ route }: { route: Route }) {
         [view.width]
     );
     play.options.theme = theme;
-    const toAssets = () => {
+    const scrollTo = (id: string) => {
         const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-        document.getElementById("assets")?.scrollIntoView({ behavior: reduced ? "auto" : "smooth" });
+        document.getElementById(id)?.scrollIntoView({ behavior: reduced ? "auto" : "smooth" });
     };
     return (
         <div className="stack" style={{ gap: 24 }}>
@@ -86,8 +86,8 @@ export function HomePage({ route }: { route: Route }) {
                         Avatars, tiles, objects and icons you can drop into any web page as React components, SVG, CSS or canvas. Add the engine, and the same art walks around a world.
                     </p>
                     <div className="row">
-                        <button className="btn primary" onClick={toAssets}>Use it as assets</button>
-                        <a className="btn" href={href(["play"], route)}>Make a game</a>
+                        <button className="btn primary" onClick={() => scrollTo("assets")}>Use it as assets</button>
+                        <button className="btn" onClick={() => scrollTo("make")}>Make a game</button>
                     </div>
                     <p className="muted">Built from fixed masks and fixed palettes, so it stays small and consistent. Code MIT, art CC BY 4.0.</p>
                 </div>
@@ -166,7 +166,7 @@ img.src = toSvgDataUrl(buildMap(map, "autumn"), 2); // map: from defineMap`}
                 </div>
             </section>
 
-            <section className="panel stack">
+            <section id="make" className="panel stack">
                 <h2>Or make a lightweight game</h2>
                 <p>
                     The engine adds what a tile-based game needs and nothing else: a fixed-step loop, keys, a camera, movement a tile at a time, doors and scenes. Collision comes from the same map data that drew the world.
