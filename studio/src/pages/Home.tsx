@@ -7,6 +7,7 @@ import { PlayCanvas } from "../play/PlayCanvas";
 import { useMediaQuery, useWidth } from "../hooks";
 import { href, setQuery, themeOf, type Route } from "../router";
 import { CodeBlock } from "../ui";
+import { stats } from "../stats";
 import { miniTown } from "../worlds";
 
 const cards = [
@@ -73,9 +74,9 @@ export function HomePage({ route }: { route: Route }) {
         [view.width]
     );
     play.options.theme = theme;
-    const toAssets = () => {
+    const scrollTo = (id: string) => {
         const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-        document.getElementById("assets")?.scrollIntoView({ behavior: reduced ? "auto" : "smooth" });
+        document.getElementById(id)?.scrollIntoView({ behavior: reduced ? "auto" : "smooth" });
     };
     return (
         <div className="stack" style={{ gap: 24 }}>
@@ -84,10 +85,11 @@ export function HomePage({ route }: { route: Route }) {
                     <h1>Pixel characters for your pages, and a tiny engine to play with</h1>
                     <p>
                         Avatars, tiles, objects and icons you can drop into any web page as React components, SVG, CSS or canvas. Add the engine, and the same art walks around a world.
+                        All of it is small enough to ship without thinking about it, and cheap enough to scaffold with an agent.
                     </p>
                     <div className="row">
-                        <button className="btn primary" onClick={toAssets}>Use it as assets</button>
-                        <a className="btn" href={href(["play"], route)}>Make a game</a>
+                        <button className="btn primary" onClick={() => scrollTo("assets")}>Use it as assets</button>
+                        <button className="btn" onClick={() => scrollTo("make")}>Make a game</button>
                     </div>
                     <p className="muted">Built from fixed masks and fixed palettes, so it stays small and consistent. Code MIT, art CC BY 4.0.</p>
                 </div>
@@ -103,6 +105,42 @@ export function HomePage({ route }: { route: Route }) {
                         {!mobile && <a className="btn primary" href={href(["play"], route)}>Open the Play page</a>}
                     </div>
                 </div>
+            </section>
+
+            <section className="stack" aria-labelledby="light">
+                <h2 id="light">Light on purpose</h2>
+                <div className="stats">
+                    <div className="panel stat stat-amber">
+                        <span className="stat-icon" aria-hidden><Icon id="cog" pixelSize={3} /></span>
+                        <div className="stat-n">{stats.engineGzipKB}<small>KB</small></div>
+                        <div className="h">The whole engine</div>
+                        <p className="muted">Gzipped, with a fixed-step loop, keys, camera, movement, doors and scenes. No dependencies of its own.</p>
+                    </div>
+                    <div className="panel stat stat-denim">
+                        <span className="stat-icon" aria-hidden><Icon id="cottage" pixelSize={3} /></span>
+                        <div className="stat-n">{stats.starterGzipKB}<small>KB</small></div>
+                        <div className="h">A whole game</div>
+                        <p className="muted">The starter&apos;s JavaScript, gzipped, art included. The art is drawn from masks in code, so there are no image files to download.</p>
+                    </div>
+                    <div className="panel stat stat-jade">
+                        <span className="stat-icon" aria-hidden><Icon id="smartphone" pixelSize={3} /></span>
+                        <div className="stat-n">{stats.perf.fps}<small>fps</small></div>
+                        <div className="h">On a CPU {stats.perf.throttle}× slower</div>
+                        <p className="muted">
+                            About {stats.perf.workPerFrameMs} ms of work in each {stats.perf.frameBudgetMs} ms frame, and still {stats.perf.fps} fps at {stats.perf.heavyThrottle}× ({stats.perf.heavyWorkPerFrameMs} ms).
+                        </p>
+                    </div>
+                    <div className="panel stat stat-raspberry">
+                        <span className="stat-icon" aria-hidden><Icon id="money" pixelSize={3} /></span>
+                        <div className="stat-n"><small>~$</small>{stats.agentCostUSD.toFixed(2)}</div>
+                        <div className="h">For an agent to scaffold it</div>
+                        <p className="muted">One command writes the project, so the model spends its effort on your game: {stats.agentModelSeconds} seconds of model time in one run.</p>
+                    </div>
+                </div>
+                <p className="muted stats-note">
+                    Sizes are minified and gzipped (<code>pnpm size</code>, <code>studio/scripts/starter-size.mjs</code>). Frame times are Chrome&apos;s CPU throttling on an {stats.perf.machine}, {stats.perf.browser}, {stats.perf.date}{" "}
+                    (<code>studio/scripts/perf.mjs</code>): an emulation, not a phone, so a real device will differ. The cost is a single Claude Sonnet 5.5 run, <a href={href(["docs", "engine"], route)}>described in the docs</a>; yours will vary with the model and the prompt.
+                </p>
             </section>
 
             <section id="assets" className="stack">
@@ -166,14 +204,14 @@ img.src = toSvgDataUrl(buildMap(map, "autumn"), 2); // map: from defineMap`}
                 </div>
             </section>
 
-            <section className="panel stack">
+            <section id="make" className="panel stack">
                 <h2>Or make a lightweight game</h2>
                 <p>
                     The engine adds what a tile-based game needs and nothing else: a fixed-step loop, keys, a camera, movement a tile at a time, doors and scenes. Collision comes from the same map data that drew the world.
                     It has no framework dependency and a couple of kilobytes of code, with a React component if you want one.
                 </p>
                 <p>Start your own with one command. It writes a small project with a town and a door to walk through, ready to run and change:</p>
-                <CodeBlock code="npm create @ragtechdev/pixel-game my-game" />
+                <CodeBlock code="npm create @ragtechdev/pixel-game@latest my-game" />
                 <p>Or add the engine to a project you already have:</p>
                 <CodeBlock code={engineSketch} />
                 <div className="row">
