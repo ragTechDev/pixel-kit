@@ -62,8 +62,8 @@ export const panicGesture = frames([{ armPose: "raised", expression: "surprised"
  */
 const stooped = { armPose: "knees", headPose: "bowed" } as const;
 const sat = { bodyPose: "sitFloor", legs: "crossed", armPose: "knees", headPose: "lowered" } as const;
-/** Slumped on the ground, sat as crossed but with the soles of the feet showing. */
-const slumped = { ...sat, legs: "splayed" } as const;
+/** Slumped on the ground, sat as crossed but with the soles of the feet showing, and the head held level so the upper body is as high as in the neutral pose. */
+const slumped = { ...sat, legs: "splayed", headPose: "level" } as const;
 export const wipeBrowGesture = withRoom(frames([
     { armPose: "down" },
     { armPose: "brow", armSide: "right", emote: "sweatdrop" },
@@ -85,10 +85,9 @@ export const stoopGesture = withRoom(frames([
 ]));
 export const slumpGesture = withRoom(frames([
     { ...stooped },
-    { ...stooped, eyePose: "closed" },
     { ...stooped, eyePose: "closed", emote: "sweatdrop" },
     { ...slumped },
-    { ...slumped, eyePose: "closed" },
+    { ...slumped, eyePose: "closed", headPose: "bowed" },
     { ...slumped, eyePose: "closed", emote: "sweatdrop" },
     { ...slumped }
 ]));
