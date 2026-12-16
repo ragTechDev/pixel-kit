@@ -29,6 +29,8 @@ export {
     resolveAvatarConfig,
     defaultAvatarConfig,
     pieceColorFields,
+    cycleRooms,
+    type CycleRoom,
     type PieceColorField,
     type ResolvedAvatarConfig,
     type AvatarConfig,
