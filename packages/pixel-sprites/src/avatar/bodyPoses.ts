@@ -72,6 +72,8 @@ export interface PoseOptions {
     readonly legRows: number;
     /** The first row of anything worn from the hips down (a pair of pants, a skirt) or of the legs, whichever is higher. */
     readonly hipTop: number;
+    /** The last row of what is worn from the hips down (a pair of pants, a skirt), with no legs or shoes. */
+    readonly lapEnd?: number;
     /** The colours of the shoes, or none when the clothes cover the feet. Cross-legged, the feet stick out flat at the ends of the legs. */
     /** Where the hands are in the standing picture, which has a filled pixel for each pixel of hand. */
     readonly hands?: { readonly width: number; readonly px: Uint8Array };
@@ -85,6 +87,14 @@ export interface PoseOptions {
 }
 
 const identity = (p: Point) => p;
+
+/** How many columns the legs are spread by, each side, sitting on the floor. */
+const LAP_SPREAD = 2;
+/** Columns the lap is narrower than the legs and what is worn on them, each side, so the hands and the feet are clear of it. */
+const LAP_INSET = 2;
+
+/** Rows of a lap, from the hips down: the shortest the picture of a floor-sitter seen from the front is below the hips, and a calf-length lap. */
+const LAP_ROWS = 3;
 
 /** How far forward, in pixels, the feet of a floor-sitter reach in profile. */
 const FLOOR_REACH = 4;
@@ -127,7 +137,7 @@ function broadened(p: Posed, from: number, by: number): Posed {
  * Makes the lowest row a flat edge as wide as the legs above it, so the legs, not the feet, are what touches the floor: a cross-legged avatar has its feet
  * tucked in. The row is in the outline colour, which is the colour of the old lowest row.
  */
-function flatBottom(grid: Grid, colors: readonly string[], outlineColor?: string, inset = 1): Grid {
+function flatBottom(grid: Grid, colors: readonly string[], outlineColor?: string, inset = 1, span?: readonly [number, number]): Grid {
     let last = grid.length - 1;
     while (last > 0 && grid[last].every((v) => !v)) last -= 1;
     if (last < 1) return grid;
@@ -137,9 +147,10 @@ function flatBottom(grid: Grid, colors: readonly string[], outlineColor?: string
     const outline = given > 0 ? given : [...counts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0];
     if (!outline) return grid;
     // The legs are a pixel narrower than the widest thing near them (the hands), at each side.
+    // Or, given the columns the legs fill, that is the width of the lap, whatever is beside them (hair hangs down there too).
     const [wide0, wide1] = columnsOf(grid.slice(Math.max(0, last - 2), last));
-    const lo = wide0 + inset;
-    const hi = wide1 - inset;
+    const lo = span ? span[0] : wide0 + inset;
+    const hi = span ? span[1] : wide1 - inset;
     const out = grid.slice(0, last + 1).map((row) => [...row]);
     out[last] = out[last].map((_, x) => (x >= lo && x <= hi ? outline : 0));
     // Anything of the legs beyond that is cut, and no gap is left inside them: a pixel with nothing takes what is above it, or beside it.
@@ -215,6 +226,13 @@ function unshod(r: Raster, shoes: NonNullable<PoseOptions["shoeMarks"]>): Raster
     return toRaster(out, r.colors, r.width);
 }
 
+/** Columns a foot with its sole shown is moved in from beside the lap, so it overlaps the lap's edge by this much. */
+const SOLE_CLOSER = 2;
+/** Columns of room each side of the lap for a foot with its sole shown: its width less how far it is moved in. */
+const SOLE_PAD = 4 - SOLE_CLOSER;
+/** How far each row of such a foot, from the top, is moved in toward the middle (a negative number is out), so the foot is angled outward. */
+const SOLE_LEAN = [-2, -1, -1, 0, 0] as const;
+
 function crossedFeet(r: Raster, shoes: NonNullable<PoseOptions["shoes"]>, sides: "both" | "right", soles = false): Raster {
     const colors = [...r.colors];
     const index = (c: string) => {
@@ -231,7 +249,7 @@ function crossedFeet(r: Raster, shoes: NonNullable<PoseOptions["shoes"]>, sides:
     // at each end; in profile it is the end of the leg itself, one pixel in from there, so it is nearer the body.
     // With the soles shown, from the front each foot is a rounded block four wide and five high beside the lap, standing a row lower than it: an outline, a
     // light patch at the top and shading under it. In profile it is a bar at the end of the leg.
-    const extra = soles && sides === "both" ? 4 : sides === "both" ? 1 : 0;
+    const extra = soles && sides === "both" ? SOLE_PAD : sides === "both" ? 1 : 0;
     const right = soles && sides === "right" ? 2 : extra;
     const width = grid[0].length + extra + right;
     const shifted = grid.map((row) => [...Array(extra).fill(0), ...row, ...Array(right).fill(0)]);
@@ -245,6 +263,10 @@ function crossedFeet(r: Raster, shoes: NonNullable<PoseOptions["shoes"]>, sides:
     const put = (y: number, x: number, v: number) => {
         if (shifted[y] && x >= 0 && x < width && !shifted[y][x]) shifted[y][x] = v;
     };
+    // The soles are in front of the hands: a foot is drawn over whatever is under it.
+    const over = (y: number, x: number, v: number) => {
+        if (shifted[y] && x >= 0 && x < width) shifted[y][x] = v;
+    };
     if (soles && sides === "both") {
         const foot = [
             [0, edge, edge, 0],
@@ -256,8 +278,10 @@ function crossedFeet(r: Raster, shoes: NonNullable<PoseOptions["shoes"]>, sides:
         foot.forEach((row, i) => {
             row.forEach((v, j) => {
                 if (!v) return;
-                put(last - 3 + i, lo + extra - 4 + j, v);
-                put(last - 3 + i, hi + extra + 4 - j, v);
+                // The feet sit close to the lap, and the top of each leans out, away from the middle.
+                const lean = SOLE_LEAN[i];
+                over(last - 3 + i, lo + extra - 4 + SOLE_CLOSER + lean + j, v);
+                over(last - 3 + i, hi + extra + 4 - SOLE_CLOSER - lean - j, v);
             });
         });
     } else if (soles) {
@@ -366,10 +390,19 @@ function poseAvatarMarked(standing: Raster, o: PoseOptions): Posed {
     }
     // On the floor.
     if (inProfile) return sittingInProfile(standing, o, true);
-    const folded = foreshortened(standing, o, o.legRows > 3 ? 1 : 0);
-    const wide = broadened(folded, o.hipTop, 2);
-    const bare = o.shoes ? unshod(wide.raster, o.shoeMarks ?? o.shoes) : wide.raster;
-    const squared = o.hands ? handsBack(flatBottom(toGrid(bare), bare.colors, o.legOutline, 3), 2, o.hands, o.hipTop) : flatBottom(toGrid(bare), bare.colors, o.legOutline, 3);
+    const cut = o.legRows > 3 ? 1 : 0;
+    const folded = foreshortened(standing, o, cut);
+    const wide = broadened(folded, o.hipTop, LAP_SPREAD);
+    const unshoed = o.shoes ? unshod(wide.raster, o.shoeMarks ?? o.shoes) : wide.raster;
+    // The legs are folded under the lap, so nothing of them shows below it, whatever is on the feet (a sandal leaves the leg bare, and it would show as skin between the feet).
+    // The lap is at least a calf's length, which is as low as the picture goes with the feet covered.
+    // A lap that ends in the row that was cut ends in the row above it.
+    const lapRow = (o.lapEnd ?? 0) > o.legsTop ? (o.lapEnd ?? 0) - cut : (o.lapEnd ?? 0);
+    const keep = Math.max(lapRow, o.hipTop + LAP_ROWS);
+    const bare = o.lapEnd === undefined ? unshoed : toRaster(toGrid(unshoed).map((row, y) => (y > keep ? row.map(() => 0) : row)), unshoed.colors, unshoed.width);
+    // The legs are as wide in every avatar, so the lap is too: the legs, less two columns at each side, the right side being two columns on from the legs it was spread from. The feet are put by it.
+    const lap = [o.legColumns[0] + LAP_INSET, o.legColumns[1] + 2 * LAP_SPREAD - LAP_INSET] as const;
+    const squared = o.hands ? handsBack(flatBottom(toGrid(bare), bare.colors, o.legOutline, 3, lap), 2, o.hands, o.hipTop) : flatBottom(toGrid(bare), bare.colors, o.legOutline, 3, lap);
     // The hips are not outlined: the row where the legs begin takes the colour of the row under it, so no dark line runs across level with the hands.
     const outline = o.legOutline ? bare.colors.indexOf(o.legOutline) : -1;
     const hip = o.hipTop;

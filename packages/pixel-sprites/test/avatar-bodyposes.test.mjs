@@ -87,6 +87,66 @@ test("splayed legs are the crossed pose with the soles of the feet shown, in eve
     assert.deepEqual([...buildAvatar({ headOrientation: "back", bodyPose: "sitFloor", legs: "splayed" }).px], [...buildAvatar({ headOrientation: "back", bodyPose: "sitFloor", legs: "crossed" }).px]);
 });
 
+test("splayed feet sit close to the lap", () => {
+    const splayed = buildAvatar({ headOrientation: "front", bodyPose: "sitFloor", legs: "splayed" });
+    const crossed = buildAvatar({ headOrientation: "front", bodyPose: "sitFloor", legs: "crossed" });
+    // Each foot is four wide and overlaps the lap by two, so the picture is two columns wider than the crossed one (a foot's width less how far it is moved in, each side, less the crossed pose's own column).
+    assert.equal(splayed.width, crossed.width - 2 + 4);
+});
+
+test("a one-piece sits on the floor at the height of the same avatar tucked in", () => {
+    for (const bottomStyle of ["pants", "skirt"]) {
+        for (const bottomLength of ["short", "knee", "calf", "ankle", "floor"]) {
+            for (const legs of ["crossed", "splayed"]) {
+                for (const headOrientation of ["front", "back", "left", "right"]) {
+                    // A tunic hangs past a short bottom, which is where a one-piece used to leave a row more.
+                    const look = { topStyle: "top", topLength: "tunic", bottomStyle, bottomLength, headOrientation, bodyPose: "sitFloor", legs };
+                    const one = buildAvatar({ ...look, tuck: "onePiece" });
+                    const tucked = buildAvatar({ ...look, tuck: "tucked" });
+                    assert.equal(one.height, tucked.height, `${bottomStyle} ${bottomLength} ${legs} ${headOrientation}`);
+                    assert.equal(one.width, tucked.width, `${bottomStyle} ${bottomLength} ${legs} ${headOrientation}: width`);
+                }
+            }
+        }
+    }
+});
+
+test("sitting on the floor from the front, the shoes do not change the height", () => {
+    // A sandal leaves the leg bare, which used to leave rows of skin between the feet below the lap.
+    for (const growthStage of ["adult", "child"]) {
+        for (const legs of ["crossed", "splayed"]) {
+            for (const bottomLength of ["short", "knee", "calf", "ankle", "floor"]) {
+                const heights = ["boots", "sandals", "shoes"].map((shoeStyle) => buildAvatar({ growthStage, legs, bottomLength, shoeStyle, headOrientation: "front", bodyPose: "sitFloor" }).height);
+                assert.deepEqual(new Set(heights).size, 1, `${growthStage} ${legs} ${bottomLength}: ${heights}`);
+            }
+        }
+    }
+    // A knee-length lap is as tall as a calf-length one, on the same legs.
+    for (const legs of ["crossed", "splayed"]) {
+        const at = (bottomLength) => buildAvatar({ legs, bottomLength, shoeStyle: "sandals", headOrientation: "front", bodyPose: "sitFloor" }).height;
+        assert.equal(at("knee"), at("calf"), legs);
+    }
+});
+
+test("splayed feet are the same distance apart whatever hangs beside the legs", () => {
+    // The lowest row of the picture is the two soles, which used to be set by the widest thing near the lap, such as pigtails.
+    const apart = (look) => {
+        const r = buildAvatar({ ...look, bodyPose: "sitFloor", legs: "splayed", headOrientation: "front" });
+        const y = r.height - 1;
+        const xs = [...r.px.slice(y * r.width, (y + 1) * r.width)].flatMap((v, x) => (v ? [x] : []));
+        return xs[xs.length - 1] - xs[0];
+    };
+    const spreads = new Set();
+    for (const backHairStyle of ["lowPigtails", "highPigtails", "looseBlunt", "lowPonytailMiddle"]) {
+        for (const hairLength of ["ear", "midBack"]) {
+            for (const bottomStyle of ["pants", "skirt"]) {
+                for (const bottomLength of ["short", "knee", "calf", "ankle"]) spreads.add(apart({ backHairStyle, hairLength, bottomStyle, bottomLength }));
+            }
+        }
+    }
+    assert.equal(spreads.size, 1, `spreads: ${[...spreads]}`);
+});
+
 test("sitting on the floor, shoes the colour of the clothes do not change the shape", () => {
     const shape = (r) => [...r.px].map((p) => (p ? 1 : 0)).join("");
     for (const legs of ["crossed", "splayed"]) {

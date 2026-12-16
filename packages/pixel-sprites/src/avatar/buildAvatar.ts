@@ -599,10 +599,22 @@ function composeAvatar(config: AvatarConfig): { raster: Raster; hands: AvatarHan
     // The later a layer, the nearer the front. A top that reaches the bottom is over it unless it is tucked in. A shorter top is
     // drawn before the bottom, as it always was: the two only meet in the row of outline between them, which the bottom's wins.
     const topOverBottom = c.topStyle === "top" && topMeetsBottom(c.topLength) && c.tuck === "untucked";
+    // A tunic hangs past a short bottom. Worn over one, it ends under the shoes, which the floor pose takes off along with what is under them; as a one-piece it is
+    // over the shoes, so on the floor it would leave a row more than the same avatar tucked or untucked. Sitting on the floor, seen from the front or the back, it ends where the bottom does (in profile the legs are drawn another way and already match).
+    const trimmedToBottom = (layers: readonly GarmentLayer[]): readonly GarmentLayer[] => {
+        if (c.bodyPose !== "sitFloor" || (o !== "front" && o !== "back")) return layers;
+        const end = Math.max(...garmentLayersFor(bottomDefinition, o).map((l) => l.offsetY + l.mask.length));
+        const cut = (mask: PixelMask, offsetY: number): PixelMask => mask.slice(0, Math.max(0, end - offsetY));
+        return layers.map((l) =>
+            l.placement !== "overBody"
+                ? l
+                : { ...l, mask: cut(l.mask, l.offsetY), ...(l.poses && { poses: Object.fromEntries(Object.entries(l.poses).map(([pose, m]) => [pose, cut(m, l.offsetY)])) as Record<LegPose, PixelMask> }) }
+        );
+    };
     const garmentsFor = (pose: LegPose) => {
         // A one-piece is a single garment, shaded as one, so it has no outline where the top meets the bottom, in the top colour.
         if (c.tuck === "onePiece") {
-            const whole = piece(garmentLayersFor(onePieceOf(topDefinition, bottomDefinition), o).map((l) => swingLayer(l, pose, o)), c.topColor);
+            const whole = piece(trimmedToBottom(garmentLayersFor(onePieceOf(topDefinition, bottomDefinition), o)).map((l) => swingLayer(l, pose, o)), c.topColor);
             return [...(underSkirt ? shoes : []), ...whole, ...(underSkirt ? [] : shoes)];
         }
         const top = piece(garmentLayersFor(topDefinition, o), c.topColor);
@@ -882,12 +894,16 @@ function composeAvatar(config: AvatarConfig): { raster: Raster; hands: AvatarHan
     const filledAt = (x: number, y: number) => lowerOnly.px[y * lowerOnly.width + x] !== 0;
     const columnsFilled = [...Array(lowerOnly.width).keys()].filter((x) => [...Array(lowerOnly.height).keys()].some((y) => filledAt(x, y)));
     const firstRowFilled = [...Array(lowerOnly.height).keys()].find((y) => [...Array(lowerOnly.width).keys()].some((x) => filledAt(x, y))) ?? 0;
+    // The last row of what is worn from the hips down, with no legs or shoes: where the lap ends sitting on the floor.
+    const clothesOnly = composeSprites(piece(garmentLayersFor(bottomDefinition, o), c.bottomColor).map((g) => layer(g.poses?.[c.legPose] ?? g.mask, g.slots, g.offsetX, g.offsetY)), bounds);
+    const lastClothesRow = [...Array(clothesOnly.height).keys()].reverse().find((y) => [...Array(clothesOnly.width).keys()].some((x) => clothesOnly.px[y * clothesOnly.width + x] !== 0)) ?? firstRowFilled;
     const posed = poseAvatar(standing, {
         shoes: coversFeet ? undefined : { outline: shoeInk[SLOT.outline], base: shoeInk[SLOT.base], shadow: shoeInk[SLOT.shadow], highlight: shoeInk[SLOT.highlight] },
         shoeMarks: coversFeet || !markShoes ? undefined : { outline: SHOE_MARKS[SLOT.outline], base: SHOE_MARKS[SLOT.base], shadow: SHOE_MARKS[SLOT.shadow], highlight: SHOE_MARKS[SLOT.highlight] },
         hands: gesture ? undefined : (() => { const h = composeSprites([...handsUnder, hands], bounds); return { width: h.width, px: h.px }; })(),
         legOutline: clothesSlots(c.tuck === "onePiece" ? c.topColor : c.bottomColor)[SLOT.outline],
         hipTop: firstRowFilled,
+        lapEnd: lastClothesRow,
         legColumns: [columnsFilled[0] ?? 0, columnsFilled[columnsFilled.length - 1] ?? 0],
         pose: c.bodyPose,
         legs: c.legs,
