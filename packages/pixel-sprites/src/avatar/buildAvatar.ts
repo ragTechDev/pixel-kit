@@ -2,7 +2,7 @@ import { shadeWeakMap } from "../core/light";
 import { bodyPoses, floorLegs, lieSides, poseAvatar, withMark, type BodyPose, type FloorLegs, type LieSide, type Point } from "./bodyPoses";
 import { allEmoteLayers, emoteLayers, emotes, type Emote } from "./emotes";
 import { armSides, gestureFigure, gestureRoom, gesturePoses, isGesturePose, oneArmGestures, type ArmSide, type PlacedMask } from "./armGestures";
-import { composeSprites, layerBounds, type Layer, type Raster } from "../core/compose";
+import { composeSprites, layerBounds, type Bounds, type Layer, type Raster } from "../core/compose";
 import { configKey } from "../core/cache";
 import { mirrorMask, type PixelMask } from "../core/maskUtils";
 import { clothesPalettes, complexions, eyePalettes, hairPalettes, skinPalettes, tintedSkin, type Complexion } from "../core/palette";
@@ -23,7 +23,7 @@ import { accessoryParts, hairAccessories, headscarfMasks, headscarfOffset, heads
 import { hairTextures, textureMask, texturePad, type HairTexture } from "./styles/hairTextures";
 import { droppedRows, eyesLowerBy, growthStages, headColumns, shiftedColumn, shiftedRow, squashCached, type GrowthStage } from "./growth";
 import { headOrientations, maskForView, type HeadOrientation } from "./orientation";
-import { blushColour, blushes, closedEyes, winkLid, expressions, happyEyes, EYE_SIDE_LEFT_X, EYE_SIDE_X, EYES_FRONT_X, EYES_Y, eyePoses, faceLayers, headPoses, loweredBy, mouthPoses, nostrils, snotBubbles, tonguePoses, type Blush, type EyePose, type Expression, type HeadPose, type MouthPose, type Nostril, type SnotBubble, type TonguePose } from "./face";
+import { blushColour, blushes, closedEyes, winkLid, expressions, happyEyes, EYE_SIDE_LEFT_X, EYE_SIDE_X, EYES_FRONT_X, EYES_Y, eyePoses, faceLayers, headPoses, loweredBy, bowedBy, mouthPoses, nostrils, snotBubbles, tonguePoses, type Blush, type EyePose, type Expression, type HeadPose, type MouthPose, type Nostril, type SnotBubble, type TonguePose } from "./face";
 import {
     bottomStyles,
     shoeStyles,
@@ -74,6 +74,9 @@ import {
 import type { ClothesColor, EyeColor, HairColor, SkinTone } from "../core/palette";
 
 export type { HeadOrientation };
+
+export const cycleRooms = { off: 1, on: 1 } as const;
+export type CycleRoom = keyof typeof cycleRooms;
 
 /** An avatar is fully described by fixed style ids and palette keys. */
 export interface AvatarConfig {
@@ -128,9 +131,11 @@ export interface AvatarConfig {
     armSide?: ArmSide;
     /** A small mark on the head that shows a feeling: a sweatdrop, tears, an anger mark, flames in the eyes, dizzy stars and more. */
     emote?: Emote;
+    /** `on` keeps room for everything a cycle of frames may add (an emote, a bent head turned forward), so every frame is the same size and the avatar does not shift as the cycle plays. */
+        cycleRoom?: CycleRoom;
     /** How the body is held: `stand` (the default), `sit` on a seat, `sitFloor` on the ground or `lie` down on the back. */
     bodyPose?: BodyPose;
-    /** How the legs are when sitting on the floor: `crossed` or `tucked`. Only `sitFloor` has one. */
+    /** How the legs are when sitting on the floor: `crossed` or `splayed`. Only `sitFloor` has one. */
     legs?: FloorLegs;
     /** Which end the head is at when lying down. Only `lie` has one. */
     lieSide?: LieSide;
@@ -187,6 +192,7 @@ export const defaultAvatarConfig: Readonly<Required<Omit<AvatarConfig, PieceColo
     armPose: "down",
     armSide: "both",
     emote: "none",
+    cycleRoom: "off",
     bodyPose: "stand",
     legs: "crossed",
     lieSide: "right",
@@ -233,6 +239,7 @@ const allowed: { [K in Exclude<keyof AvatarConfig, PieceColorField>]-?: object }
     armPose: ARM_POSES,
     armSide: armSides,
     emote: emotes,
+    cycleRoom: cycleRooms,
     bodyPose: bodyPoses,
     legs: floorLegs,
     lieSide: lieSides,
@@ -404,9 +411,132 @@ export function avatarSeat(config: AvatarConfig = {}): Point {
     return composeAvatar(config).seat;
 }
 
-function composeAvatar(config: AvatarConfig): { raster: Raster; hands: AvatarHands; seat: Point } {
-    const c = resolveAvatarConfig(config);
+/** A layer cut across at a row (in the avatar's own pixels): the rows above it and the rows from it down, either of which may be empty. */
+function cutLayer(l: Layer, row: number): { above?: Layer; below?: Layer } {
+    const { sprite } = l;
+    const at = Math.max(0, Math.min(sprite.height, row - (l.y + sprite.originY)));
+    const part = (from: number, to: number): Layer | undefined =>
+        to > from ? { ...l, sprite: { ...sprite, height: to - from, originY: sprite.originY + from, px: sprite.px.slice(from * sprite.width, to * sprite.width) } } : undefined;
+    return { above: part(0, at), below: part(at, sprite.height) };
+}
+
+/** How far a bowed head turns forward in profile: about as far as a person bent over looking at the ground, in radians. */
+const BOW = (55 * Math.PI) / 180;
+
+/** How far the turned head sits lower than where the turn puts it, in pixels. */
+const BOW_DROP = 2;
+
+/** How many rows the hair hanging behind a bowed head is drawn up, to meet the turned head. */
+const HAIR_REACH = 3;
+
+/** A point turned about a pivot, forward (the way the figure faces: 1 for right, -1 for left) and down. */
+const turned = (x: number, y: number, pivot: Point, forward: 1 | -1, angle = BOW): Point => {
+    const dx = (x - pivot.x) * forward;
+    const dy = y - pivot.y;
+    return { x: pivot.x + forward * (dx * Math.cos(angle) - dy * Math.sin(angle)), y: pivot.y + dx * Math.sin(angle) + dy * Math.cos(angle) };
+};
+
+/**
+ * Bows a head (a picture of the head and hair alone) in profile: it is turned about the neck, forward and down, so the face points at the ground instead of
+ * ahead. Each pixel of the turned head is taken from the pixel it came from, so the pixels stay square.
+ */
+function bowHead(head: Raster, pivot: Point, forward: 1 | -1): Raster {
+    // Each pixel is looked at as a grid of smaller ones, and takes the colour most of them were: that keeps a line a line, where taking one pixel in the
+    // middle turns it into dots. Something that covers half the pixel or more stays.
+    const grid = 8;
+    const px = new Uint8Array(head.px.length);
+    const count = new Uint16Array(head.colors.length);
+    for (let y = 0; y < head.height; y += 1)
+        for (let x = 0; x < head.width; x += 1) {
+            count.fill(0);
+            let filled = 0;
+            for (let j = 0; j < grid; j += 1)
+                for (let i = 0; i < grid; i += 1) {
+                    const from = turned(x + (i + 0.5) / grid, y + (j + 0.5) / grid - BOW_DROP, pivot, forward, -BOW);
+                    const sx = Math.floor(from.x);
+                    const sy = Math.floor(from.y);
+                    if (sx < 0 || sx >= head.width || sy < 0 || sy >= head.height) continue;
+                    const v = head.px[sy * head.width + sx];
+                    if (v) {
+                        count[v] += 1;
+                        filled += 1;
+                    }
+                }
+            if (filled < grid * grid * 0.5) continue;
+            let best = 0;
+            count.forEach((n, v) => {
+                if (n > count[best]) best = v;
+            });
+            px[y * head.width + x] = best;
+        }
+    return { ...head, px };
+}
+
+/**
+ * Draws again the outline of a scarf on a turned head. Turning the outline pixel by pixel leaves it uneven, so it is taken off and the edge of the cloth is
+ * smoothed (a bump goes, a dent fills, twice over) and given one new pixel of outline all round it, over the empty cells and the outline of the face but not over the face.
+ * The colours of the cloth and the face inside are left as they were turned.
+ */
+function tidyScarf(head: Raster, ink: { outline: string; fill: readonly string[] }, faceOutline: string): Raster {
+    const { width, height } = head;
+    const colors = [...head.colors];
+    const indexOf = (c: string) => {
+        const found = colors.indexOf(c);
+        return found >= 0 ? found : colors.push(c) - 1;
+    };
+    const outline = indexOf(ink.outline);
+    const base = indexOf(ink.fill[0]);
+    const isFill = (v: number) => v !== 0 && ink.fill.includes(colors[v]);
+    const px = new Uint8Array(head.px);
+    const at = (a: ArrayLike<number>, x: number, y: number) => (x >= 0 && x < width && y >= 0 && y < height ? a[y * width + x] : 0);
+    for (let i = 0; i < px.length; i += 1) if (px[i] === outline) px[i] = 0;
+    const cloth = Uint8Array.from(px, (v) => (isFill(v) ? 1 : 0));
+    const majority = (from: Uint8Array): Uint8Array => {
+        const out = new Uint8Array(width * height);
+        for (let y = 0; y < height; y += 1)
+            for (let x = 0; x < width; x += 1) {
+                let sum = 0;
+                for (let dy = -1; dy <= 1; dy += 1) for (let dx = -1; dx <= 1; dx += 1) sum += at(from, x + dx, y + dy);
+                out[y * width + x] = sum >= 5 ? 1 : 0;
+            }
+        return out;
+    };
+    const smooth = majority(majority(cloth));
+    for (let i = 0; i < px.length; i += 1) {
+        if (cloth[i] && !smooth[i]) px[i] = 0;
+        else if (!cloth[i] && smooth[i] && px[i] === 0) px[i] = base;
+    }
+    const faceEdge = colors.indexOf(faceOutline);
+    for (let y = 0; y < height; y += 1)
+        for (let x = 0; x < width; x += 1) {
+            if (smooth[y * width + x]) continue;
+            const v = px[y * width + x];
+            if ((v === 0 || v === faceEdge) && at(smooth, x - 1, y) + at(smooth, x + 1, y) + at(smooth, x, y - 1) + at(smooth, x, y + 1) > 0) px[y * width + x] = outline;
+        }
+    return { ...head, colors, px };
+}
+
+/** Lays one picture over another of the same size, joining their colours. */
+function overlay(base: Raster, top: Raster): Raster {
+    const colors = [...base.colors];
+    const px = new Uint8Array(base.px);
+    for (let i = 0; i < px.length; i += 1) {
+        const v = top.px[i];
+        if (!v) continue;
+        const at = colors.indexOf(top.colors[v]);
+        px[i] = at >= 0 ? at : colors.push(top.colors[v]) - 1;
+    }
+    return { ...base, colors, px };
+}
+
+function composeAvatar(config: AvatarConfig): { raster: Raster; hands: AvatarHands; seat: Point; bounds: Bounds } {
+    const resolved = resolveAvatarConfig(config);
+    // Cross-legged on the floor (splayed is the same, with the soles shown), pants are a lap like a skirt's: one flat fall of cloth over the crossed legs, not two legs with a seam between them.
+    const c = resolved.bodyPose === "sitFloor" && (resolved.legs === "crossed" || resolved.legs === "splayed") && resolved.bottomStyle === "pants" ? { ...resolved, bottomStyle: "skirt" as const, skirtShape: "flowing" as const } : resolved;
     const o = c.headOrientation;
+    // A bowed head is bent right forward. From the front or the back what shows is the back of the head (the face is to the ground), and the hair on top of the head is not seen; in profile it is the profile head, turned forward and down (see `bowHead`).
+    const bowed = c.headPose === "bowed";
+    const hv: HeadOrientation = bowed && (o === "front" || o === "back") ? "back" : o;
     const skin = rampSlots(tintedSkin(skinPalettes[c.skinTone], c.complexion));
     const hair = rampSlots(hairPalettes[c.hairColor]);
     const eyes = rampSlots(eyePalettes[c.eyeColor]);
@@ -419,16 +549,28 @@ function composeAvatar(config: AvatarConfig): { raster: Raster; hands: AvatarHan
     const columns = headColumns(stage, o);
     const settled = (ls: readonly Layer[]): Layer[] =>
         droppedRows[stage].length === 0 ? [...ls] : ls.map((l) => ({ ...l, x: shiftedColumn(l.x, columns), y: shiftedRow(l.y, droppedRows[stage]) }));
-    const layer = (mask: PixelMask, slots: readonly string[], x: number, y: number, onHead = false, view: HeadOrientation = o): Layer => {
+    const layer = (mask: PixelMask, slots: readonly string[], x: number, y: number, onHead = false, view: HeadOrientation = onHead ? hv : o): Layer => {
         const squashed = squashCached(mask, x, y, stage, view, onHead);
         return { sprite: shadedSprite(squashed.mask), slots, x: squashed.x, y: squashed.y };
     };
 
     // A headscarf covers the hair, whatever its style, so no hair is drawn under it.
     const scarf = c.hairAccessory === "headscarf";
-    const hairLayers: readonly HairLayer[] = scarf ? [] : resolveHairLayers(c.frontHairStyle, c.backHairStyle, c.hairLength, c.hairDrape, o);
+    // Hair drawn from behind for a head bowed from the front is turned about, so it hangs the way it does from the front: a tail on the left stays on the left.
+    const hairFor = (view: HeadOrientation, mirrored = false): readonly HairLayer[] => {
+        if (scarf) return [];
+        const layers = resolveHairLayers(c.frontHairStyle, c.backHairStyle, c.hairLength, c.hairDrape, view);
+        if (!mirrored) return layers;
+        return layers.map((h) => ({
+            ...h,
+            mask: mirrorMask(h.mask),
+            offsetX: 13 - h.offsetX - h.mask[0].length,
+            ...(h.tie ? { tie: { ...h.tie, x: 12 - h.tie.x, ...(h.tie.tilt ? { tilt: h.tie.tilt === "slash" ? ("backslash" as const) : ("slash" as const) } : {}) } } : {})
+        }));
+    };
+    const hairLayers = hairFor(hv, bowed && o === "front");
     // In a walking pose the lower hair swishes. The size covers both swings, so the avatar keeps it in every pose.
-    const hairIn = (pose: LegPose) => hairLayers.map((h) => swingLayer(h, pose, o));
+    const hairIn = (pose: LegPose) => hairLayers.map((h) => swingLayer(h, pose, hv));
     const hairNow = hairIn(c.legPose);
     const topDefinition = (c.topStyle === "top" ? topOf(c.topLength, c.sleeveLength, c.collar) : topStyles[c.topStyle]) as GarmentDefinition;
     const piece = (layers: readonly GarmentLayer[], color: ClothesColor | undefined) => {
@@ -444,8 +586,13 @@ function composeAvatar(config: AvatarConfig): { raster: Raster; hands: AvatarHan
     const feetOnly = bottomDefinition.showsOnlyFeet === true;
     const underSkirt = bottomDefinition.hangsOverShoes === true || feetOnly;
     const lastRow = (mask: PixelMask): PixelMask => mask.map((row, y) => (y === mask.length - 1 ? row : "0".repeat(row.length)));
+    // Sitting on the floor the shoes are taken off and put back at the ends of the legs, which needs them told from the clothes: drawn in colours of their own (and
+    // put back as they were), so a shoe the colour of a dress is not taken for the dress.
+    const markShoes = c.bodyPose === "sitFloor" && c.shoeStyle !== "none";
+    const SHOE_MARKS = ["", "#fe0001", "#fe0002", "#fe0003", "#fe0004"] as const;
     const shoes = (coversFeet ? [] : piece(garmentLayersFor(shoeStyles[c.shoeStyle], o), c.shoeColor)).map((g) => ({
         ...g,
+        ...(markShoes ? { slots: SHOE_MARKS } : {}),
         ...(underSkirt ? { placement: "overBody" as const } : {}),
         ...(feetOnly ? { mask: lastRow(g.poses?.[c.legPose] ?? g.mask), poses: undefined } : {})
     }));
@@ -485,7 +632,7 @@ function composeAvatar(config: AvatarConfig): { raster: Raster; hands: AvatarHan
     const accessorySlots = rampSlots(clothesPalettes[c.hairAccessoryColor ?? c.clothesColor]);
     // An accessory is small, so it moves with the head but is never cut. A headscarf covers the whole head, so it is cut as the hair is.
     const flatLayer = (mask: PixelMask, outlined: boolean, x: number, y: number, cut = false): Layer => {
-        const placed = cut ? squashCached(mask, x, y, stage, o, true) : { mask, x: shiftedColumn(x, columns), y: shiftedRow(y, droppedRows[stage]) };
+        const placed = cut ? squashCached(mask, x, y, stage, hv, true) : { mask, x: shiftedColumn(x, columns), y: shiftedRow(y, droppedRows[stage]) };
         return { sprite: flatSprite(placed.mask, outlined), slots: accessorySlots, x: placed.x, y: placed.y };
     };
     const accessoryLayers = (h: HairLayer): Layer[] => {
@@ -504,10 +651,10 @@ function composeAvatar(config: AvatarConfig): { raster: Raster; hands: AvatarHan
     // An accessory goes just after its tail, or just before it where the tail falls over the tie.
     // The scarf is worn over the head and shoulders, over the clothes and everything else.
     // A loose end of it sways in a walking pose, as a tail of hair does.
-    const scarfRow = headscarfSwingRows[c.headscarfStyle]?.[o];
-    const scarfAt = (pose: LegPose): Layer => {
+    const scarfAt = (pose: LegPose, view: HeadOrientation = hv): Layer => {
+        const scarfRow = headscarfSwingRows[c.headscarfStyle]?.[view];
         const top = ANCHOR.head.y + headscarfOffset.y;
-        const base = { mask: maskForView(headscarfMasks[c.headscarfStyle], o), offsetX: ANCHOR.head.x + headscarfOffset.x, offsetY: top, ...(scarfRow === undefined ? {} : { swing: { pivot: top + scarfRow } }) };
+        const base = { mask: maskForView(headscarfMasks[c.headscarfStyle], view), offsetX: ANCHOR.head.x + headscarfOffset.x, offsetY: top, ...(scarfRow === undefined ? {} : { swing: { pivot: top + scarfRow } }) };
         const placed = swingLayer(base, pose, o);
         return flatLayer(placed.mask, true, placed.offsetX, placed.offsetY, true);
     };
@@ -541,28 +688,28 @@ function composeAvatar(config: AvatarConfig): { raster: Raster; hands: AvatarHan
             : layer(maskForView(headMasks, view), skin, ANCHOR.head.x, ANCHOR.head.y, true, view);
     // Loose hair frames the face, so the head has no outline where it sits against that hair.
     const head: Layer = {
-        ...headAt(o),
+        ...headAt(hv),
         ...(isLooseHair(c.backHairStyle) && c.hairLength !== "bald" ? { noOutlineOver: hairBody } : {})
     };
     // The back of the head has no face. In profile one eye sits near the face side of the head.
     const eyeLayers: Layer[] = settled(
-        c.eyePose === "closed" || (c.eyePose === "wink" && o !== "front")
-            ? closedEyes(o, skin[SLOT.outline])
+        c.eyePose === "closed" || (c.eyePose === "wink" && hv !== "front")
+            ? closedEyes(hv, skin[SLOT.outline])
             : c.eyePose === "happy"
-              ? happyEyes(o, skin[SLOT.outline])
+              ? happyEyes(hv, skin[SLOT.outline])
               : c.eyePose === "wink"
                 ? [{ sprite: eyesSprites.frontRight, slots: eyes, x: EYES_FRONT_X, y: EYES_Y }, ...winkLid(skin[SLOT.outline])]
-                : o === "front"
+                : hv === "front"
               ? [{ sprite: eyesSprites.front, slots: eyes, x: EYES_FRONT_X, y: EYES_Y }]
-              : o === "back"
+              : hv === "back"
                 ? []
-                : [{ sprite: eyesSprites.side, slots: eyes, x: o === "right" ? EYE_SIDE_X : EYE_SIDE_LEFT_X, y: EYES_Y }]
+                : [{ sprite: eyesSprites.side, slots: eyes, x: hv === "right" ? EYE_SIDE_X : EYE_SIDE_LEFT_X, y: EYES_Y }]
     ).map((l) => ({ ...l, y: l.y + eyesLowerBy[stage] }));
     // An open mouth, a tongue and a snot bubble go over the face, and a lowered head (all the parts of it, hair included) is moved down and, in profile,
     // forward, while the body stays where it is.
     const blushInk = blushColour(skin[SLOT.base]);
-    const faced = settled(faceLayers(c, o, blushInk));
-    const down = c.headPose === "lowered" ? loweredBy(o) : { x: 0, y: 0 };
+    const faced = settled(faceLayers(c, hv, blushInk));
+    const down = c.headPose === "lowered" ? loweredBy(o) : c.headPose === "bowed" && !inProfile ? bowedBy(o) : { x: 0, y: 0 };
     const moved = (ls: readonly Layer[], by = down): Layer[] => (by.x === 0 && by.y === 0 ? [...ls] : ls.map((l) => ({ ...l, x: l.x + by.x, y: l.y + by.y })));
 
     // A gesture replaces the walking arms and hands with its own: the bare arm, the sleeve (the top's own, cut to its length) and the hand.
@@ -575,8 +722,50 @@ function composeAvatar(config: AvatarConfig): { raster: Raster; hands: AvatarHan
 
     // Lying down, an emote is not turned with the body: it is set upright above the head afterwards.
     const lyingDown = c.bodyPose === "lie";
+    // A bowed head takes the hair about it down (or round, in profile), but the hair that hangs from it, below the head, stays behind the shoulders where it was.
+    const hairCut = head.y + head.sprite.originY + head.sprite.height - 1;
+    // Hair that starts below the middle of the head is the length hanging off it (it stays on the shoulders); the rest is cut at the chin.
+    const hangsFrom = head.y + head.sprite.originY + Math.floor(head.sprite.height / 2);
+    const hairPieces = (placement: HairLayer["placement"]) =>
+        hairAt(placement).map((l) => (l.y + l.sprite.originY >= hangsFrom ? { below: l } : cutLayer(l, hairCut)));
+    const hairHead = (placement: HairLayer["placement"]): Layer[] => (bowed ? hairPieces(placement).flatMap((p) => (p.above ? [p.above] : [])) : hairAt(placement));
+    // In profile the head turns forward and leaves a gap above the hanging hair, so the hair is drawn up from its first row to meet the head: it falls from the head's back.
+    const reach = (l: Layer): Layer => {
+        if (!(bowed && inProfile)) return l;
+        const { sprite } = l;
+        const px = new Uint8Array([...Array.from({ length: HAIR_REACH }, () => [...sprite.px.slice(0, sprite.width)]).flat(), ...sprite.px]);
+        return { ...l, sprite: { ...sprite, height: sprite.height + HAIR_REACH, originY: sprite.originY - HAIR_REACH, px } };
+    };
+    const hairHung: Layer[] = bowed ? (["behindBody", "behindHead", "front", "top"] as const).flatMap((placement) => hairPieces(placement).flatMap((p) => (p.below ? [reach(p.below)] : []))) : [];
+    const headParts: Layer[] = moved([...(bowed ? hairHead("behindBody") : []), ...hairHead("behindHead"), head, ...eyeLayers, ...faced, ...hairHead("front")]);
+    // The hair on top, drawn over everything from behind: with the head when it is bowed.
+    const hairTop: Layer[] = moved(hairHead("top"));
+    const emoteOver: Layer[] = lyingDown ? [] : moved(settled(emoteLayers(c.emote, o)));
+    // Seen from behind, a head bent forward is on the far side of the body, so the body is in front of it.
+    const headBehind = bowed && o === "back";
+    // The scarf goes with the head: it is lowered with it and, bowed in profile, turned with it.
+    // The hanging part of the scarf (its loose end, which begins two rows under the head, below the wrap under the chin) stays where it is when the head
+    // moves; the part about the head goes with it. A head bowed from the front is drawn from behind, but the end of the scarf hangs where it did, on the
+    // side it hangs from the front.
+    const scarfOver: Layer[] = (() => {
+        if (!scarf) return [];
+        const whole = scarfAt(c.legPose);
+        if (down.x === 0 && down.y === 0) return [whole];
+        const cutAt = head.y + head.sprite.originY + head.sprite.height + 1;
+        const { above } = cutLayer(whole, cutAt);
+        const { below } = cutLayer(hv === o ? whole : scarfAt(c.legPose, o), cutAt);
+        return [...(below ? [below] : []), ...(above ? moved([above]) : [])];
+    })();
+    // A head bowed from the front is all scarf, so the last row of the face shows below it: the chin, a pixel high.
+    const chin: Layer[] = (() => {
+        if (!(scarf && bowed && o === "front")) return [];
+        const squashed = squashCached(lastRow(maskForView(headMasks, "front")), ANCHOR.head.x, ANCHOR.head.y, stage, "front", true);
+        return moved([{ sprite: flatSprite(squashed.mask, false), slots: skin, x: squashed.x, y: squashed.y }]);
+    })();
     const layers: Layer[] = [
-        ...hairAt("behindBody"),
+        ...(headBehind ? [...headParts, ...scarfOver, ...hairTop] : []),
+        ...hairHung,
+        ...(bowed ? [] : moved(hairAt("behindBody"))),
         ...garmentsAt("behindBody"),
         ...(coversFeet ? [] : [legs]),
         torso,
@@ -588,13 +777,15 @@ function composeAvatar(config: AvatarConfig): { raster: Raster; hands: AvatarHan
         ...garmentsAt("overArms"),
         ...(oneArm ? [hands] : []),
         ...(gesture ? (gesture.overHead ? [] : gestureArm) : [hands]),
-        ...moved([...hairAt("behindHead"), head, ...eyeLayers, ...faced, ...hairAt("front")]),
-        ...(gesture?.overHead ? gestureArm : []),
+        // Seen from behind, a hand raised to the face is on the far side of the head, so the head (and its scarf) is over it.
+        ...(gesture?.overHead && o === "back" ? gestureArm : []),
+        ...(headBehind ? [] : [...headParts, ...scarfOver, ...chin]),
+        // A hand raised to the head (wiping the brow, drinking) is over the scarf too.
+        ...(gesture?.overHead && o !== "back" ? gestureArm : []),
         ...garmentsAt("overlay"),
-        ...moved(hairAt("top")),
-        ...(scarf ? [scarfAt(c.legPose)] : []),
+        ...(headBehind ? [] : hairTop),
         // An emote is over everything, set about the head as it is (a lowered head takes it down too).
-        ...(lyingDown ? [] : moved(settled(emoteLayers(c.emote, o))))
+        ...emoteOver
     ];
 
     // Bounds include every candidate layer (even pose-hidden ones) and the front-view body, so the
@@ -602,21 +793,38 @@ function composeAvatar(config: AvatarConfig): { raster: Raster; hands: AvatarHan
     // A pose that moves or adds to the face makes room for the most of what it adds in every frame, so the picture does not shift as a cycle plays; an
     // avatar with none of them is the size it always was. A lowered head makes room for the head both ways, a bubble for a large one at either nostril,
     // and a tongue out for the tongue.
-    const headAndHair = [head, ...[...hairLayers, ...hairIn("contactLeft"), ...hairIn("contactRight")].flatMap(withAccessory)];
+    const headAndHair = [head, ...(scarf ? [scarfAt(c.legPose)] : []), ...[...hairLayers, ...hairIn("contactLeft"), ...hairIn("contactRight")].flatMap(withAccessory)];
     const still = { x: 0, y: 0 };
+    // A cycle that bows the head turns it from the front to the back and leans it in profile, so every frame makes room for all of it.
+    const headRoom = c.cycleRoom === "on" ? [...headAndHair, ...(["front", "back"] as const).flatMap((view) => [headAt(view), ...(scarf ? [scarfAt(c.legPose, view)] : []), ...hairFor(view).flatMap(withAccessory), ...(view === "back" ? hairFor(view, true).flatMap(withAccessory) : [])])] : headAndHair;
+    // The head bowed in profile turns about the neck, which takes it forward and down: the picture makes room for where all of it goes.
+    const forward = o === "right" ? 1 : -1;
+    const neck: Point = { x: head.x + head.sprite.originX + head.sprite.width / 2, y: head.y + head.sprite.originY + head.sprite.height - 1 };
+    const bowRoom: Layer = (() => {
+        // Only what is above the neck turns (the drape of a scarf below it stays on the shoulders), so the room is for that.
+        const whole = layerBounds(headRoom);
+        const b = { ...whole, height: Math.max(1, Math.min(whole.y + whole.height, neck.y + 1) - whole.y) };
+        const corners = [[b.x, b.y], [b.x + b.width, b.y], [b.x, b.y + b.height], [b.x + b.width, b.y + b.height]].map(([x, y]) => turned(x, y, neck, forward));
+        const x0 = Math.floor(Math.min(...corners.map((p) => p.x)));
+        const y0 = Math.floor(Math.min(...corners.map((p) => p.y)));
+        const x1 = Math.ceil(Math.max(...corners.map((p) => p.x)));
+        const y1 = Math.ceil(Math.max(...corners.map((p) => p.y))) + BOW_DROP;
+        return { sprite: flatSprite(Array.from({ length: y1 - y0 }, () => "1".repeat(x1 - x0)), false), slots: accessorySlots, x: x0, y: y0 };
+    })();
     const roomFor = (poses: Parameters<typeof faceLayers>[0], by: { x: number; y: number }) => [...moved(settled(faceLayers(poses, o, blushInk)), by), ...moved(settled(faceLayers({ ...poses, snotNostril: "right" }, o, blushInk)), by)];
     const faceRoom = [
-        ...(c.headPose === "lowered" ? [...moved(headAndHair, loweredBy(o)), ...moved(headAndHair, still), ...roomFor({ mouthPose: "open", tonguePose: "out", snot: "large", snotNostril: "left" }, loweredBy(o))] : []),
+        ...(bowed || c.cycleRoom === "on" ? (inProfile ? [...moved(headRoom, still), bowRoom] : [...moved(headRoom, bowedBy(o)), ...moved(headRoom, still)]) : []),
+        ...(c.headPose === "lowered" || c.cycleRoom === "on" ? [...moved(headRoom, loweredBy(o)), ...moved(headRoom, still), ...roomFor({ mouthPose: "open", tonguePose: "out", snot: "large", snotNostril: "left" }, loweredBy(o))] : []),
         ...(c.snot !== "none" ? roomFor({ mouthPose: "closed", tonguePose: "in", snot: "large", snotNostril: "left" }, still) : []),
         ...(c.tonguePose === "out" ? roomFor({ mouthPose: "open", tonguePose: "out", snot: "none", snotNostril: "left" }, still) : [])
     ];
     // The room every gesture needs, so the picture is one size whichever the arms do.
     const room = gestureRoom(o);
     const gestureRoomLayers = isGesturePose(c.armPose) ? gestureAt({ mask: Array.from({ length: room.y1 - room.y0 }, () => "1".repeat(room.x1 - room.x0)), x: room.x0, y: room.y0 }, skin) : [];
-    const bounds = layerBounds([
+    const grown = layerBounds([
         ...faceRoom,
         ...gestureRoomLayers,
-        ...(c.emote !== "none" && !lyingDown ? moved(settled(allEmoteLayers(o)), still) : []),
+        ...((c.emote !== "none" || c.cycleRoom === "on") && !lyingDown ? moved(settled(allEmoteLayers(o)), still) : []),
         layer(maskForView(legsFrames.neutral, "front"), skin, ANCHOR.legs.x, ANCHOR.legs.y, false, "front"),
         layer(maskForView(torsoMasks, "front"), skin, ANCHOR.torso.x, ANCHOR.torso.y, false, "front"),
         layer(maskForView(armsFrames.neutral, "front"), skin, ANCHOR.arms.x, ANCHOR.arms.y, false, "front"),
@@ -629,6 +837,16 @@ function composeAvatar(config: AvatarConfig): { raster: Raster; hands: AvatarHan
         ...[...hairLayers, ...hairIn("contactLeft"), ...hairIn("contactRight")].flatMap(withAccessory),
         ...[...garments, ...garmentsFor("contactLeft"), ...garmentsFor("contactRight")].map((g) => layer(g.mask, g.slots, g.offsetX, g.offsetY))
     ]);
+    // A cycle's picture is wider than the plain avatar's, and a game that sets pictures down by their middle would move the avatar when the cycle begins. So the room
+    // is made the same on both sides of the plain avatar: its middle is the picture's middle, and the avatar stays where it stands.
+    const bounds: Bounds = (() => {
+        if (c.cycleRoom !== "on") return grown;
+        const plain = composeAvatar({ ...c, headPose: "level", armPose: "down", emote: "none", bodyPose: "stand", cycleRoom: "off" }).bounds;
+        const pad = Math.max(0, plain.x - Math.min(plain.x, grown.x), Math.max(plain.x + plain.width, grown.x + grown.width) - (plain.x + plain.width));
+        // Standing, nothing goes under the feet: the room a turned head takes is only a box about it, and its corner can reach lower than the ground, which would lift the avatar.
+        const bottom = c.bodyPose === "stand" ? plain.y + plain.height : Math.max(grown.y + grown.height, plain.y + plain.height);
+        return { x: plain.x - pad, width: plain.width + 2 * pad, y: Math.min(grown.y, plain.y), height: bottom - Math.min(grown.y, plain.y) };
+    })();
 
     const handsAt: AvatarHands = {};
     if (gesture) {
@@ -637,17 +855,36 @@ function composeAvatar(config: AvatarConfig): { raster: Raster; hands: AvatarHan
             if (at) handsAt[side] = { x: ANCHOR.arms.x + at[0] - bounds.x, y: shiftedRow(GESTURE_Y + at[1], droppedRows[stage]) - bounds.y };
         }
     }
-    const standing = composeSprites(layers, bounds);
+    // The turned head, with the part of the scarf above the neck; the drape of the scarf below it stays on the shoulders, over the body.
+    function bowedFigure(): Raster {
+        const pivot = { x: neck.x - bounds.x, y: neck.y - bounds.y };
+        const rows = (r: Raster, from: number, to: number): Raster => {
+            const px = new Uint8Array(r.px);
+            for (let y = 0; y < r.height; y += 1) if (y < from || y >= to) px.fill(0, y * r.width, (y + 1) * r.width);
+            return { ...r, px };
+        };
+        const body = composeSprites(layers.filter((l) => !emoteOver.includes(l) && !headParts.includes(l) && !hairTop.includes(l) && !scarfOver.includes(l)), bounds);
+        const cloth = composeSprites(scarfOver, bounds);
+        const neckRow = Math.round(pivot.y);
+        const turnedBare = bowHead(overlay(composeSprites([...headParts, ...hairTop], bounds), rows(cloth, 0, neckRow)), pivot, forward);
+        const turnedHead = scarf ? tidyScarf(turnedBare, { outline: accessorySlots[SLOT.outline], fill: [accessorySlots[SLOT.base], accessorySlots[SLOT.shadow], accessorySlots[SLOT.highlight]] }, skin[SLOT.outline]) : turnedBare;
+        return overlay(overlay(overlay(body, rows(cloth, neckRow, cloth.height)), turnedHead), composeSprites(emoteOver, bounds));
+    }
+    // A head bowed in profile is turned in the picture, and the mark (a sweatdrop) is set over it afterwards, upright.
+    const bowing = bowed && inProfile;
+    const standing = bowing ? bowedFigure() : composeSprites(layers, bounds);
     const cutLegs = droppedRows[stage].filter((row) => row >= ANCHOR.legs.y && row <= ANCHOR.legs.y + 3).length;
     // The columns the legs fill: the legs themselves and the pieces worn from the hips down (shoes, pants, skirt).
     const lowerLayers = [legs, ...[...piece(garmentLayersFor(bottomDefinition, o), c.bottomColor), ...shoes].map((g) => layer(g.poses?.[c.legPose] ?? g.mask, g.slots, g.offsetX, g.offsetY))];
-    const shoeInk = clothesSlots(c.shoeColor);
+    // Bare feet are the colour of the skin.
+    const shoeInk = c.shoeStyle === "none" ? skin : clothesSlots(c.shoeColor);
     const lowerOnly = composeSprites(lowerLayers, bounds);
     const filledAt = (x: number, y: number) => lowerOnly.px[y * lowerOnly.width + x] !== 0;
     const columnsFilled = [...Array(lowerOnly.width).keys()].filter((x) => [...Array(lowerOnly.height).keys()].some((y) => filledAt(x, y)));
     const firstRowFilled = [...Array(lowerOnly.height).keys()].find((y) => [...Array(lowerOnly.width).keys()].some((x) => filledAt(x, y))) ?? 0;
     const posed = poseAvatar(standing, {
         shoes: coversFeet ? undefined : { outline: shoeInk[SLOT.outline], base: shoeInk[SLOT.base], shadow: shoeInk[SLOT.shadow], highlight: shoeInk[SLOT.highlight] },
+        shoeMarks: coversFeet || !markShoes ? undefined : { outline: SHOE_MARKS[SLOT.outline], base: SHOE_MARKS[SLOT.base], shadow: SHOE_MARKS[SLOT.shadow], highlight: SHOE_MARKS[SLOT.highlight] },
         hands: gesture ? undefined : (() => { const h = composeSprites([...handsUnder, hands], bounds); return { width: h.width, px: h.px }; })(),
         legOutline: clothesSlots(c.tuck === "onePiece" ? c.topColor : c.bottomColor)[SLOT.outline],
         hipTop: firstRowFilled,
@@ -674,7 +911,7 @@ function composeAvatar(config: AvatarConfig): { raster: Raster; hands: AvatarHan
             const at = handsAt[side];
             if (at) handsAt[side] = marked.at(at);
         }
-        return { raster: marked.raster, hands: handsAt, seat: marked.at(posed.seat) };
+        return { raster: marked.raster, hands: handsAt, seat: marked.at(posed.seat), bounds };
     }
-    return { raster: posed.raster, hands: handsAt, seat: posed.seat };
+    return { raster: posed.raster, hands: handsAt, seat: posed.seat, bounds };
 }

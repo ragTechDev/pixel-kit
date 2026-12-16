@@ -42,8 +42,8 @@ export type SnotBubble = keyof typeof snotBubbles;
 /** Which nostril a bubble is at, seen from the front: the left or the right one. In profile there is one nose, at the tip of the face, so it makes no difference. */
 export const nostrils = { left: 1, right: 1 } as const;
 export type Nostril = keyof typeof nostrils;
-/** Where the head is held: level, or lowered a little and forward, as in a doze or bending down to drink. */
-export const headPoses = { level: 1, lowered: 1 } as const;
+/** Where the head is held: level, lowered a little and forward (as in a doze or bending down to drink), or bowed right down so the face is to the ground and the back of the head shows. */
+export const headPoses = { level: 1, lowered: 1, bowed: 1 } as const;
 export type HeadPose = keyof typeof headPoses;
 
 /**
@@ -61,6 +61,9 @@ export const faceInk = { mouth: "#5A2B30", tongue: "#E2607A", bubble: "#CFE9F7" 
 
 /** How far a lowered head moves, in the avatar's pixels: down, and forward in profile. */
 export const loweredBy = (orientation: HeadOrientation) => ({ x: orientation === "right" ? 1 : orientation === "left" ? -1 : 0, y: 2 });
+
+/** How far a bowed head moves: further down than a lowered one, and forward in profile. */
+export const bowedBy = (orientation: HeadOrientation) => ({ x: orientation === "right" ? 1 : orientation === "left" ? -1 : 0, y: 4 });
 
 export interface FacePoses {
     readonly expression: Expression;

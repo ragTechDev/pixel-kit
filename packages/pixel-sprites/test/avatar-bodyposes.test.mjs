@@ -9,11 +9,12 @@ const stages = ["child", "teen", "adult"];
 test("standing is the avatar as it was, and a body pose only keeps the choices that mean something", () => {
     assert.equal(resolveAvatarConfig({}).bodyPose, "stand");
     assert.deepEqual(Object.keys(bodyPoses), ["stand", "sit", "sitFloor", "lie"]);
-    assert.deepEqual(Object.keys(floorLegs), ["crossed", "tucked"]);
+    assert.deepEqual(Object.keys(floorLegs), ["crossed", "splayed"]);
     assert.deepEqual(Object.keys(lieSides), ["left", "right"]);
     assert.equal(resolveAvatarConfig({ bodyPose: "bogus" }).bodyPose, "stand");
-    assert.equal(resolveAvatarConfig({ bodyPose: "sit", legs: "tucked" }).legs, "crossed", "only sitting on the floor has a way to sit the legs");
-    assert.equal(resolveAvatarConfig({ bodyPose: "sitFloor", legs: "tucked" }).legs, "tucked");
+    assert.equal(resolveAvatarConfig({ bodyPose: "sit", legs: "splayed" }).legs, "crossed", "only sitting on the floor has a way to sit the legs");
+    assert.equal(resolveAvatarConfig({ bodyPose: "sitFloor", legs: "splayed" }).legs, "splayed");
+    assert.equal(resolveAvatarConfig({ bodyPose: "sitFloor", legs: "tucked" }).legs, "crossed", "the tucked pose is gone: it falls back to crossed");
     assert.equal(resolveAvatarConfig({ bodyPose: "sit", lieSide: "left" }).lieSide, "right", "only lying down has a side");
     assert.equal(resolveAvatarConfig({ bodyPose: "lie", lieSide: "left" }).lieSide, "left");
     assert.equal(look(buildAvatar({ bodyPose: "stand" })), look(buildAvatar({})));
@@ -36,7 +37,7 @@ test("every pose builds in every view and at every growth stage, and differs fro
 test("sitting is lower than standing, and lying is wider than it is tall, head to the chosen side", () => {
     const standing = buildAvatar({});
     assert.ok(buildAvatar({ bodyPose: "sit" }).height < standing.height);
-    assert.ok(buildAvatar({ bodyPose: "sitFloor", legs: "tucked" }).height < buildAvatar({ bodyPose: "sit" }).height + 1);
+    assert.ok(buildAvatar({ bodyPose: "sitFloor", legs: "crossed" }).height < buildAvatar({ bodyPose: "sit" }).height + 1);
     const lying = buildAvatar({ bodyPose: "lie" });
     assert.ok(lying.width > lying.height);
     assert.notEqual(look(buildAvatar({ bodyPose: "lie", lieSide: "left" })), look(buildAvatar({ bodyPose: "lie", lieSide: "right" })));
@@ -69,4 +70,33 @@ test("the hands of a gesture follow the body pose", () => {
     const r = buildAvatar({ armPose: "reach", bodyPose: "lie" });
     for (const h of Object.values(hands)) assert.ok(h.x >= 0 && h.x < r.width && h.y >= 0 && h.y < r.height);
     assert.ok(Object.keys(hands).length > 0);
+});
+
+test("splayed legs are the crossed pose with the soles of the feet shown, in every look", () => {
+    for (const headOrientation of ["front", "left", "right"]) {
+        for (const look of [{}, { bottomStyle: "skirt" }, { growthStage: "child" }, { hairAccessory: "headscarf" }]) {
+            const splayed = buildAvatar({ ...look, headOrientation, bodyPose: "sitFloor", legs: "splayed" });
+            const crossed = buildAvatar({ ...look, headOrientation, bodyPose: "sitFloor", legs: "crossed" });
+            assert.notDeepEqual([...splayed.px], [...crossed.px], `${headOrientation} shows the soles`);
+            assert.ok(splayed.width > crossed.width, `${headOrientation}: the soles stick out past the legs`);
+            // From the front the feet stand a row below the lap.
+            assert.equal(splayed.height, crossed.height + (headOrientation === "front" ? 1 : 0), `${headOrientation}: the height of crossed, and a row more from the front`);
+        }
+    }
+    // Seen from behind the soles face away, so it is the crossed pose.
+    assert.deepEqual([...buildAvatar({ headOrientation: "back", bodyPose: "sitFloor", legs: "splayed" }).px], [...buildAvatar({ headOrientation: "back", bodyPose: "sitFloor", legs: "crossed" }).px]);
+});
+
+test("sitting on the floor, shoes the colour of the clothes do not change the shape", () => {
+    const shape = (r) => [...r.px].map((p) => (p ? 1 : 0)).join("");
+    for (const legs of ["crossed", "splayed"]) {
+        for (const headOrientation of ["front", "back", "left", "right"]) {
+            for (const look of [{ tuck: "onePiece", bottomLength: "ankle", shoeStyle: "sandals" }, { bottomLength: "floor" }, { bottomStyle: "skirt", bottomLength: "ankle" }]) {
+                const same = buildAvatar({ ...look, clothesColor: "purple", bodyPose: "sitFloor", legs, headOrientation });
+                const other = buildAvatar({ ...look, clothesColor: "purple", shoeColor: "green", bodyPose: "sitFloor", legs, headOrientation });
+                assert.equal(same.width, other.width, `${legs} ${headOrientation} ${JSON.stringify(look)}: same width`);
+                assert.equal(shape(same), shape(other), `${legs} ${headOrientation} ${JSON.stringify(look)}: the shoes' colour moved pixels`);
+            }
+        }
+    }
 });

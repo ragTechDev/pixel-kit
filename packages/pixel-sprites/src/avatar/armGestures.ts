@@ -11,7 +11,7 @@ import type { HeadOrientation } from "./orientation";
  */
 
 /** The poses an arm can take besides the walking ones (`down`, `forward` and `back`). */
-export const gesturePoses = { raised: 1, cheer: 1, out: 1, reach: 1, carry: 1, drink: 1, wave: 1, point: 1, work: 1, brow: 1, head: 1, knees: 1 } as const;
+export const gesturePoses = { raised: 1, cheer: 1, out: 1, reach: 1, carry: 1, drink: 1, wave: 1, point: 1, work: 1, brow: 1, browAcross: 1, head: 1, knees: 1 } as const;
 export type GesturePose = keyof typeof gesturePoses;
 export const isGesturePose = (pose: string): pose is GesturePose => pose in gesturePoses;
 
@@ -20,7 +20,7 @@ export const armSides = { both: 1, right: 1, left: 1 } as const;
 export type ArmSide = keyof typeof armSides;
 
 /** The gestures made with one arm. The others use both, and a side is ignored for them. */
-export const oneArmGestures: ReadonlySet<GesturePose> = new Set<GesturePose>(["wave", "drink", "point", "brow"]);
+export const oneArmGestures: ReadonlySet<GesturePose> = new Set<GesturePose>(["wave", "drink", "point", "brow", "browAcross"]);
 
 type Point = readonly [number, number];
 /** The path of an arm from the front and in profile (facing right), as the top-left corner of each two-pixel square along it. The last one is the hand. */
@@ -45,6 +45,8 @@ const PATHS: Record<GesturePose, Paths> = {
     work: { front: [[1, 0], [1, 2], [2, 4]], side: [[5, 0], [7, 3], [10, 4]], inFront: true },
     // The back of a hand to the forehead, as when wiping off sweat: one arm, over the head.
     brow: { front: [[1, 0], [0, -2], [2, -5], [4, -7]], side: [[5, 0], [7, -2], [9, -5], [10, -7]], overHead: true },
+    // The same, with the hand drawn across the forehead towards the other temple: with `brow`, the two ends of a wipe.
+    browAcross: { front: [[1, 0], [0, -2], [3, -5], [7, -7]], side: [[5, 0], [7, -2], [9, -5], [11, -7]], overHead: true },
     // Both hands holding the head at the temples, as in a headache.
     head: { front: [[1, 0], [-1, -2], [-1, -5], [1, -7]], side: [[5, 0], [8, -2], [9, -5], [8, -7]], overHead: true },
     // Hands on the knees, bent over: both arms reach down and in.
