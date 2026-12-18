@@ -377,7 +377,6 @@ function soles(grid: Grid, colors: string[], shoes: NonNullable<PoseOptions["sho
     const old = new Set([marks.outline, marks.base, marks.shadow, marks.highlight].map((c) => colors.indexOf(c)).filter((i) => i > 0));
     const last = grid.map((row) => row.some(Boolean)).lastIndexOf(true);
     const out = grid.map((row) => [...row]);
-    const middle = grid[0].length / 2;
     const sole = [
         [0, 1, 1, 0],
         [1, 2, 3, 1],
@@ -401,13 +400,17 @@ function soles(grid: Grid, colors: string[], shoes: NonNullable<PoseOptions["sho
     // The legs end where the old shoes began, so the soles are set from there.
     const end = out.map((row) => row.some(Boolean)).lastIndexOf(true);
     for (let i = 0; i < SOLE_ROWS; i += 1) out.push(Array(grid[0].length).fill(0));
-    for (const [from, to, outward] of [[0, middle, -1], [middle, grid[0].length, 1]] as const) {
-        const cols: number[] = [];
-        out[end].forEach((v, x) => (v && x >= from && x < to ? cols.push(x) : 0));
-        const lo = Math.min(...cols);
-        const hi = Math.max(...cols);
+    // Each foot is under its leg, found as the two runs of the lowest row of the legs before the shoes were painted over (the two legs have a gap between them).
+    const bottom = grid[last];
+    const first = bottom.findIndex(Boolean);
+    const gap = bottom.findIndex((v, x) => x > first && !v);
+    const second = bottom.findIndex((v, x) => x > gap && Boolean(v));
+    const lastFilled = bottom.length - 1 - [...bottom].reverse().findIndex(Boolean);
+    const runs: [number, number, number][] = [[first, gap - 1, -1], [second, lastFilled, 1]];
+    for (const [lo, hi, outward] of runs) {
         const centre = (lo + hi) / 2;
-        sole.forEach((row, i) => row.forEach((v, j) => {
+        // The right foot is the left one the other way round, so the light is on the outer side of each.
+        sole.forEach((row, i) => (outward < 0 ? row : [...row].reverse()).forEach((v, j) => {
             if (!v) return;
             const x = Math.round(centre - 1.5) + j + outward * SOLE_TILT[i];
             const y = end - 1 + i;
