@@ -10,6 +10,8 @@ To draft the next entry from the commit history, run `pnpm changelog pixel-sprit
 
 <!-- next-release -->
 
+- **`headTurn`** (`none`, `left`, `right`) turns only the head and leaves the body facing front, and `cycleRoom: "turn"` keeps the picture one size across such frames. `headache` now shakes its head this way, with a frown, instead of turning the whole avatar. A body in profile turns its head to show its front or back, the arms follow the head, and a fallen avatar facing right is the facing-left picture mirrored, so its face is away from its legs.
+
 - **`bodyPose: "prone"`**, face down on the ground and seen from the front: the head in front of half the torso, the near leg along the ground and the arms held out. `headHeight` (`headHeights`: `raised`, `ground`) sets how high the head is held. `faint` ends with it.
 
 - **`armPose: "fall"`**, an arm gesture for going over to the left: the right arm out and down to the left of the picture, the left arm hanging. `faint` uses it as the avatar tips over.

@@ -241,3 +241,34 @@ test("sitting on the floor, shoes the colour of the clothes do not change the sh
         }
     }
 });
+
+test("headTurn turns only the head, and the headache frames are one size", () => {
+    const rows = (r, n) => [...r.px].slice(0, r.width * n).length;
+    const still = buildAvatar({ armPose: "down", cycleRoom: "turn" });
+    for (const headTurn of ["left", "right"]) {
+        const turned = buildAvatar({ armPose: "down", headTurn, cycleRoom: "turn" });
+        assert.equal(turned.width, still.width);
+        assert.equal(turned.height, still.height);
+        const tail = (r) => [...r.px].slice(r.width * (r.height - 10)).map((p) => r.colors[p]).join(",");
+        assert.equal(tail(turned), tail(still));
+        assert.notEqual(look(turned), look(still));
+    }
+    assert.equal(rows(still, 1), still.width);
+    // A body in profile turns its head too: looking back differs from facing on, and the cycle's frames are still one size.
+    const side = { headOrientation: "right", armPose: "head", cycleRoom: "turn" };
+    const ahead = buildAvatar(side);
+    const back = buildAvatar({ ...side, headTurn: "left" });
+    assert.notEqual(look(ahead), look(back));
+    assert.equal(ahead.width, back.width);
+    assert.equal(resolveAvatarConfig({ headOrientation: "left", headTurn: "left" }).headTurn, "left");
+});
+
+test("a fallen avatar facing right is the one facing left, mirrored", () => {
+    for (const headHeight of ["raised", "ground"]) {
+        const right = buildAvatar({ bodyPose: "prone", armPose: "fall", headOrientation: "left", headHeight });
+        const left = buildAvatar({ bodyPose: "prone", armPose: "fall", headOrientation: "right", headHeight });
+        assert.equal(left.width, right.width);
+        const mirrored = [...right.px].map((_, i) => right.px[Math.floor(i / right.width) * right.width + right.width - 1 - (i % right.width)]);
+        assert.deepEqual([...left.px].map((p) => left.colors[p]), mirrored.map((p) => right.colors[p]));
+    }
+});

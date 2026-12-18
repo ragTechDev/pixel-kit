@@ -46,6 +46,7 @@ import {
     blushes,
     emotes,
     bodyPoses,
+    headTurns,
     floorLegs,
     lieSides,
     eyePoses,
@@ -140,6 +141,7 @@ const TABS: Tab[] = [
         { field: "legs", title: "Legs on the floor", hint: "Sitting on the floor: legs crossed, or splayed (crossed, with the soles of the feet showing).", options: keys(floorLegs), crop: "body" },
         { field: "lieSide", title: "Head at", hint: "Lying down: the head to the left or the right.", options: keys(lieSides), crop: "body" },
         { field: "armPose", title: "Arms", hint: "Raise, cheer, hold out, reach to receive, carry, drink, wave, point or work. Turn the character to see each from the side and the back.", options: ["down", ...keys(gesturePoses)], crop: "body" },
+        { field: "headTurn", title: "Head turn", hint: "Turn only the head to the left or the right, with the body still facing the front. The hands holding the head go with it: the one on the side it turns toward is behind the head.", options: keys(headTurns), crop: "body" },
         { field: "armSide", title: "Which arm", hint: "Waving, drinking and pointing use one arm: the character's own right or left.", options: ["right", "left"], crop: "body" }
     ] },
 ];
@@ -695,7 +697,7 @@ export function AvatarsPage({ route }: { route: Route }) {
                             </button>
                         ))}
                     </div>
-                    {tab.sections.filter((section) => !(look.hairLength === "bald" && (section.field === "frontHairStyle" || section.field === "backHairStyle" || section.field === "hairTexture")) && !(section.field === "hairDrape" && (!hairDrapeApplies(look.hairLength) || isMiddlePonytail(look.backHairStyle))) && !(section.field === "hairAccessoryColor" && look.hairAccessory === "none") && !(section.field === "headscarfStyle" && look.hairAccessory !== "headscarf") && !((section.field === "topLength" || section.field === "sleeveLength" || section.field === "collar") && look.topStyle !== "top") && !(section.field === "sleeveLength" && !collarHasSleeves(look.collar)) && !(section.field === "armSide" && !(look.armPose === "wave" || look.armPose === "drink" || look.armPose === "point")) && !(section.field === "legs" && look.bodyPose !== "sitFloor") && !(section.field === "lieSide" && look.bodyPose !== "lie") && !(section.field === "tuck" && (look.topStyle !== "top" || look.bottomStyle === "none")) && !(section.field === "bottomColor" && look.tuck === "onePiece") && !(section.field === "skirtShape" && look.bottomStyle !== "skirt") && !(section.field === "bottomLength" && (look.bottomStyle !== "skirt" && look.bottomStyle !== "pants"))).map((section) => {
+                    {tab.sections.filter((section) => !(look.hairLength === "bald" && (section.field === "frontHairStyle" || section.field === "backHairStyle" || section.field === "hairTexture")) && !(section.field === "hairDrape" && (!hairDrapeApplies(look.hairLength) || isMiddlePonytail(look.backHairStyle))) && !(section.field === "hairAccessoryColor" && look.hairAccessory === "none") && !(section.field === "headscarfStyle" && look.hairAccessory !== "headscarf") && !((section.field === "topLength" || section.field === "sleeveLength" || section.field === "collar") && look.topStyle !== "top") && !(section.field === "sleeveLength" && !collarHasSleeves(look.collar)) && !(section.field === "armSide" && !(look.armPose === "wave" || look.armPose === "drink" || look.armPose === "point")) && !(section.field === "headTurn" && look.headOrientation !== "front") && !(section.field === "legs" && look.bodyPose !== "sitFloor") && !(section.field === "lieSide" && look.bodyPose !== "lie") && !(section.field === "tuck" && (look.topStyle !== "top" || look.bottomStyle === "none")) && !(section.field === "bottomColor" && look.tuck === "onePiece") && !(section.field === "skirtShape" && look.bottomStyle !== "skirt") && !(section.field === "bottomLength" && (look.bottomStyle !== "skirt" && look.bottomStyle !== "pants"))).map((section) => {
                         // Tying accessories need tied hair; a headscarf goes with any.
                         const options = section.field === "hairAccessory" && !hairAccessoryApplies(look.hairLength, look.backHairStyle) ? section.options.filter((id) => id === "none" || id === "headscarf") : section.options;
                         // A piece without a colour of its own shows the clothes colour.

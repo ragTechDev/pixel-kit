@@ -6,12 +6,16 @@ import type { AvatarFrame } from "./cycles";
  * (`{ ...avatar, ...frame }`) to draw it. Each is a short loop of poses: how long to hold each frame is up to the game, but about a third of a second a
  * frame suits all of them. Anything held in the hand (a cup, a loaf) is the game's own: `avatarHands` says where the hand is in each frame.
  */
-export type GestureFrame = Pick<AvatarConfig, "armPose" | "armSide" | "expression" | "blush" | "eyePose" | "mouthPose" | "emote" | "cycleRoom" | "headPose" | "headOrientation" | "complexion" | "bodyPose" | "legs" | "lieSide" | "lean" | "headHeight">;
+export type GestureFrame = Pick<AvatarConfig, "armPose" | "armSide" | "expression" | "blush" | "eyePose" | "mouthPose" | "emote" | "cycleRoom" | "headPose" | "headOrientation" | "complexion" | "bodyPose" | "legs" | "lieSide" | "lean" | "headHeight" | "headTurn">;
 
 const frames = (list: readonly (AvatarFrame | GestureFrame)[]): readonly GestureFrame[] => list as readonly GestureFrame[];
 
 /** A cycle where a mark comes and goes: every frame keeps room for it, so the picture stays the same size and the avatar does not shift when it appears. */
-const withRoom = (list: readonly GestureFrame[]): readonly GestureFrame[] => list.map((frame) => ({ ...frame, cycleRoom: "on" as const }));
+const withRoom: {
+    (list: readonly GestureFrame[]): readonly GestureFrame[];
+    (room: "on" | "turn", list: readonly GestureFrame[]): readonly GestureFrame[];
+} = (first: "on" | "turn" | readonly GestureFrame[], second?: readonly GestureFrame[]): readonly GestureFrame[] =>
+    (typeof first === "string" ? (second ?? []) : first).map((frame) => ({ ...frame, cycleRoom: typeof first === "string" ? first : ("on" as const) }));
 
 /** Waving: one hand up, the other arm resting, and back. Use `armSide` in the frame's config for the other hand. */
 export const waveGesture = frames([{ armPose: "wave", armSide: "right", expression: "smile" }, { armPose: "down", expression: "smile" }]);
@@ -58,7 +62,7 @@ export const panicGesture = frames([{ armPose: "raised", expression: "surprised"
  * pose she was in before. `wipeBrow` and `headache` are small and end where they began. The first four are for spent strength: wiping the brow (the hand
  * holds a cloth, which is the game's own: see `avatarHands`), stooping with the hands on the knees, sitting down on the ground, and fainting: swaying on the feet, then falling and lying with a
  * green face. The last two are for being worn out over days: holding the head and shaking it, and sitting on the ground holding it with a blue face.
- * A frame may set `headOrientation` (a shaken head turns): the game decides what to do with it.
+ * A frame may set `headTurn` (a shaken head turns, the body does not).
  */
 const stooped = { armPose: "knees", headPose: "bowed" } as const;
 const sat = { bodyPose: "sitFloor", legs: "crossed", armPose: "knees", headPose: "lowered" } as const;
@@ -104,17 +108,17 @@ export const faintGesture = withRoom(frames([
     // Down on the ground, the head resting nearer it.
     { ...swaying, bodyPose: "prone", headHeight: "ground" }
 ]));
-export const headacheGesture = withRoom(frames([
+export const headacheGesture = withRoom("turn", frames([
     { armPose: "down", expression: "neutral" },
-    { armPose: "head" },
-    { armPose: "head", eyePose: "closed" },
-    { armPose: "head", eyePose: "closed", headOrientation: "left" },
-    { armPose: "head", eyePose: "closed" },
-    { armPose: "head", eyePose: "closed", headOrientation: "right" },
-    { armPose: "head", eyePose: "closed" },
-    { armPose: "head", eyePose: "closed", headOrientation: "left" },
-    { armPose: "head", eyePose: "closed" },
-    { armPose: "down" }
+    { armPose: "head", expression: "frown" },
+    { armPose: "head", expression: "frown", eyePose: "closed" },
+    { armPose: "head", expression: "frown", eyePose: "closed", headTurn: "left" },
+    { armPose: "head", expression: "frown", eyePose: "closed" },
+    { armPose: "head", expression: "frown", eyePose: "closed", headTurn: "right" },
+    { armPose: "head", expression: "frown", eyePose: "closed" },
+    { armPose: "head", expression: "frown", eyePose: "closed", headTurn: "left" },
+    { armPose: "head", expression: "frown", eyePose: "closed" },
+    { armPose: "down", expression: "neutral" }
 ]));
 export const drainedGesture = withRoom(frames([
     { armPose: "head", eyePose: "closed" },

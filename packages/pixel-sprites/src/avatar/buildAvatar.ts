@@ -22,7 +22,7 @@ import { torsoSideMask } from "./masks/torsoSide.mask";
 import { accessoryParts, hairAccessories, headscarfMasks, headscarfOffset, headscarfStyles, headscarfSwingRows, type HairAccessory, type HeadscarfStyle } from "./styles/hairAccessories";
 import { hairTextures, textureMask, texturePad, type HairTexture } from "./styles/hairTextures";
 import { droppedRows, eyesLowerBy, growthStages, headColumns, shiftedColumn, shiftedRow, squashCached, type GrowthStage } from "./growth";
-import { headOrientations, maskForView, type HeadOrientation } from "./orientation";
+import { headOrientations, headTurns, maskForView, type HeadOrientation, type HeadTurn } from "./orientation";
 import { blushColour, blushes, closedEyes, winkLid, expressions, happyEyes, EYE_SIDE_LEFT_X, EYE_SIDE_X, EYES_FRONT_X, EYES_Y, eyePoses, faceLayers, headPoses, loweredBy, bowedBy, mouthPoses, nostrils, snotBubbles, tonguePoses, type Blush, type EyePose, type Expression, type HeadPose, type MouthPose, type Nostril, type SnotBubble, type TonguePose } from "./face";
 import {
     bottomStyles,
@@ -73,9 +73,9 @@ import {
 } from "./styles/hairStyles";
 import type { ClothesColor, EyeColor, HairColor, SkinTone } from "../core/palette";
 
-export type { HeadOrientation };
+export type { HeadOrientation, HeadTurn };
 
-export const cycleRooms = { off: 1, on: 1 } as const;
+export const cycleRooms = { off: 1, on: 1, turn: 1 } as const;
 export type CycleRoom = keyof typeof cycleRooms;
 
 /** An avatar is fully described by fixed style ids and palette keys. */
@@ -83,6 +83,8 @@ export interface AvatarConfig {
     /** How grown the avatar is, from `child` to `adult`. It sets the proportions (a `child` has a smaller head and a shorter body), and a `child` is dressed modestly: see `resolveAvatarConfig`. */
     growthStage?: GrowthStage;
     headOrientation?: HeadOrientation;
+    /** Turns the head alone, to the `left` or `right`, with the body as `headOrientation` has it, as when shaking the head. Only a body seen from the `front` has one. */
+    headTurn?: HeadTurn;
     skinTone?: SkinTone;
     /** The colour the skin has taken on: `natural`, or `green` (queasy, faint) or `blue` (chilled, drained), blended into the skin tone. */
     complexion?: Complexion;
@@ -172,6 +174,7 @@ export type ResolvedAvatarConfig = Required<Omit<AvatarConfig, PieceColorField>>
 export const defaultAvatarConfig: Readonly<Required<Omit<AvatarConfig, PieceColorField>>> = {
     growthStage: "adult",
     headOrientation: "front",
+    headTurn: "none",
     skinTone: "light",
     complexion: "natural",
     frontHairStyle: "centerPart",
@@ -221,6 +224,7 @@ const ARM_POSES = { down: 1, forward: 1, back: 1, ...gesturePoses };
 const allowed: { [K in Exclude<keyof AvatarConfig, PieceColorField>]-?: object } = {
     growthStage: growthStages,
     headOrientation: headOrientations,
+    headTurn: headTurns,
     skinTone: skinPalettes,
     complexion: complexions,
     frontHairStyle: frontHairStyles,
@@ -541,12 +545,29 @@ function overlay(base: Raster, top: Raster): Raster {
 
 function composeAvatar(config: AvatarConfig): { raster: Raster; hands: AvatarHands; seat: Point; bounds: Bounds } {
     const resolved = resolveAvatarConfig(config);
+    // A fallen avatar is drawn with its legs to the right and its face to the left, away from them; one facing right is that, mirrored.
+    if (resolved.bodyPose === "prone" && resolved.headOrientation === "right") {
+        const flip = { left: "right", right: "left", none: "none" } as const;
+        const right = composeAvatar({ ...resolved, headOrientation: "left", headTurn: flip[resolved.headTurn], armSide: flip[resolved.armSide as "left" | "right"] ?? resolved.armSide });
+        const { width, height, px } = right.raster;
+        const mirrored = new Uint8Array(px.length);
+        for (let y = 0; y < height; y += 1) for (let x = 0; x < width; x += 1) mirrored[y * width + x] = px[y * width + width - 1 - x];
+        const at = (h?: { x: number; y: number }) => (h ? { x: width - 1 - h.x, y: h.y } : undefined);
+        const hands: AvatarHands = {};
+        const l = at(right.hands.right), r = at(right.hands.left);
+        if (l) hands.left = l;
+        if (r) hands.right = r;
+        return { ...right, raster: { ...right.raster, px: mirrored }, hands, seat: { x: width - 1 - right.seat.x, y: right.seat.y } };
+    }
     // Cross-legged on the floor (splayed is the same, with the soles shown), pants are a lap like a skirt's: one flat fall of cloth over the crossed legs, not two legs with a seam between them.
     const c = resolved.bodyPose === "sitFloor" && (resolved.legs === "crossed" || resolved.legs === "splayed") && resolved.bottomStyle === "pants" ? { ...resolved, bottomStyle: "skirt" as const, skirtShape: "flowing" as const } : resolved;
     const o = c.headOrientation;
     // A bowed head is bent right forward. From the front or the back what shows is the back of the head (the face is to the ground), and the hair on top of the head is not seen; in profile it is the profile head, turned forward and down (see `bowHead`).
     const bowed = c.headPose === "bowed";
-    const hv: HeadOrientation = bowed && (o === "front" || o === "back") ? "back" : o;
+    // From the front or the back, a head turns to a profile. Seen in profile, it turns toward the viewer, to show its front, or away from them, to show its back.
+    const turnedView: HeadOrientation | undefined =
+        c.headTurn === "none" ? undefined : o === "left" || o === "right" ? (c.headTurn === o ? "back" : "front") : c.headTurn;
+    const hv: HeadOrientation = turnedView ?? (bowed && (o === "front" || o === "back") ? "back" : o);
     const skin = rampSlots(tintedSkin(skinPalettes[c.skinTone], c.complexion));
     const hair = rampSlots(hairPalettes[c.hairColor]);
     const eyes = rampSlots(eyePalettes[c.eyeColor]);
@@ -742,12 +763,31 @@ function composeAvatar(config: AvatarConfig): { raster: Raster; hands: AvatarHan
     const moved = (ls: readonly Layer[], by = down): Layer[] => (by.x === 0 && by.y === 0 ? [...ls] : ls.map((l) => ({ ...l, x: l.x + by.x, y: l.y + by.y })));
 
     // A gesture replaces the walking arms and hands with its own: the bare arm, the sleeve (the top's own, cut to its length) and the hand.
-    const gesture = isGesturePose(c.armPose) ? gestureFigure(c.armPose, c.armSide, o) : undefined;
+    const gesture = isGesturePose(c.armPose) ? gestureFigure(c.armPose, c.armSide, (o === "left" || o === "right") && c.headTurn !== "none" ? hv : o) : undefined;
     const GESTURE_Y = ANCHOR.arms.y;
     const gestureAt = (m: PlacedMask | undefined, slots: readonly string[]): Layer[] => (m ? [layer(m.mask, slots, ANCHOR.arms.x + m.x, GESTURE_Y + m.y)] : []);
     const sleeveOf = c.topStyle === "top" && c.sleeveLength !== "none" ? gesture?.sleeves[c.sleeveLength as "cap" | "short" | "long"] : undefined;
     const sleeveSlots = clothesSlots(c.topColor);
-    const gestureArm = gesture ? [...gestureAt(gesture.arm, skin), ...gestureAt(sleeveOf, sleeveSlots), ...gestureAt(gesture.hand, skin)] : [];
+    // A turned head carries the arms that hold it: the arms and hands shift a pixel the way the head turns. The arm on the side the face turns
+    // toward (the viewer's left when it turns left) is behind the head; the other is in front of it.
+    const turnDir = c.headTurn === "left" ? -1 : c.headTurn === "right" ? 1 : 0;
+    const armTurn = o === "front" || o === "back" ? turnDir : 0;
+    // Seen from behind, the head turned to a profile has its face on one side: the arm there is the front one, over the head, and the other is behind it.
+    const splitArms = o === "front" || o === "back" ? turnDir : 0;
+    const armCentre = gesture && gesture.hands.left && gesture.hands.right ? (gesture.hands.left[0] + gesture.hands.right[0]) / 2 : undefined;
+    const armPart = (m: PlacedMask | undefined, far: boolean): PlacedMask | undefined => {
+        if (!m || armCentre === undefined || splitArms === 0) return far ? undefined : m;
+        const behindRight = o === "back" ? splitArms < 0 : splitArms > 0;
+        const keep = (col: number) => ((m.x + col >= armCentre) === behindRight) === far;
+        return { ...m, mask: m.mask.map((row) => [...row].map((ch, col) => (keep(col) ? ch : "0")).join("")) };
+    };
+    // The arm behind the head goes the other way, inward, as it is turned towards the back.
+    const gestureArmOf = (far: boolean): Layer[] =>
+        gesture
+            ? [...gestureAt(armPart(gesture.arm, far), skin), ...gestureAt(armPart(sleeveOf, far), sleeveSlots), ...gestureAt(armPart(gesture.hand, far), skin)].map((l) => ({ ...l, x: l.x + (far ? -armTurn : armTurn) }))
+            : [];
+    const gestureArm = gestureArmOf(false);
+    const gestureArmFar = splitArms === 0 ? [] : gestureArmOf(true);
 
     // Lying down, an emote is not turned with the body: it is set upright above the head afterwards.
     const lyingDown = c.bodyPose === "lie";
@@ -806,12 +846,12 @@ function composeAvatar(config: AvatarConfig): { raster: Raster; hands: AvatarHan
         ...(gesture && !oneArm ? [] : inProfile ? [arms] : armOverClothes),
         ...garmentsAt("overArms"),
         ...(oneArm ? [hands] : []),
-        ...(gesture ? (gesture.overHead ? [] : gestureArm) : [hands]),
+        ...(gesture ? (gesture.overHead ? gestureArmFar : gestureArm) : [hands]),
         // Seen from behind, a hand raised to the face is on the far side of the head, so the head (and its scarf) is over it.
-        ...(gesture?.overHead && o === "back" ? gestureArm : []),
+        ...(gesture?.overHead && o === "back" && splitArms === 0 ? gestureArm : []),
         ...(headBehind ? [] : [...headParts, ...scarfOver, ...chin]),
         // A hand raised to the head (wiping the brow, drinking) is over the scarf too.
-        ...(gesture?.overHead && o !== "back" ? gestureArm : []),
+        ...(gesture?.overHead && (o !== "back" || splitArms !== 0) ? gestureArm : []),
         ...garmentsAt("overlay"),
         ...(headBehind ? [] : hairTop),
         // An emote is over everything, set about the head as it is (a lowered head takes it down too).
@@ -834,7 +874,7 @@ function composeAvatar(config: AvatarConfig): { raster: Raster; hands: AvatarHan
     const headAndHair = [head, ...(scarf ? [scarfAt(c.legPose)] : []), ...[...hairLayers, ...hairIn("contactLeft"), ...hairIn("contactRight")].flatMap(withAccessory)];
     const still = { x: 0, y: 0 };
     // A cycle that bows the head turns it from the front to the back and leans it in profile, so every frame makes room for all of it.
-    const headRoom = c.cycleRoom === "on" ? [...headAndHair, ...(["front", "back"] as const).flatMap((view) => [headAt(view), ...(scarf ? [scarfAt(c.legPose, view)] : []), ...hairFor(view).flatMap(withAccessory), ...(view === "back" ? hairFor(view, true).flatMap(withAccessory) : [])])] : headAndHair;
+    const headRoom = c.cycleRoom !== "off" ? [...headAndHair, ...((c.cycleRoom === "turn" ? ["front", "back", "left", "right"] : ["front", "back"]) as HeadOrientation[]).flatMap((view) => [headAt(view), ...(scarf ? [scarfAt(c.legPose, view)] : []), ...hairFor(view).flatMap(withAccessory), ...(view === "back" ? hairFor(view, true).flatMap(withAccessory) : [])])] : headAndHair;
     // The head bowed in profile turns about the neck, which takes it forward and down: the picture makes room for where all of it goes.
     const forward = o === "right" ? 1 : -1;
     const neck: Point = { x: head.x + head.sprite.originX + head.sprite.width / 2, y: head.y + head.sprite.originY + head.sprite.height - 1 };
@@ -851,8 +891,8 @@ function composeAvatar(config: AvatarConfig): { raster: Raster; hands: AvatarHan
     })();
     const roomFor = (poses: Parameters<typeof faceLayers>[0], by: { x: number; y: number }) => [...moved(settled(faceLayers(poses, o, blushInk)), by), ...moved(settled(faceLayers({ ...poses, snotNostril: "right" }, o, blushInk)), by)];
     const faceRoom = [
-        ...(bowed || c.cycleRoom === "on" ? (inProfile ? [...moved(headRoom, still), bowRoom] : [...moved(headRoom, bowedBy(o)), ...moved(headRoom, still)]) : []),
-        ...(c.headPose === "lowered" || c.cycleRoom === "on" ? [...moved(headRoom, loweredBy(o)), ...moved(headRoom, still), ...roomFor({ mouthPose: "open", tonguePose: "out", snot: "large", snotNostril: "left" }, loweredBy(o))] : []),
+        ...(bowed || c.cycleRoom !== "off" ? (inProfile ? [...moved(headRoom, still), bowRoom] : [...moved(headRoom, bowedBy(o)), ...moved(headRoom, still)]) : []),
+        ...(c.headPose === "lowered" || c.cycleRoom !== "off" ? [...moved(headRoom, loweredBy(o)), ...moved(headRoom, still), ...roomFor({ mouthPose: "open", tonguePose: "out", snot: "large", snotNostril: "left" }, loweredBy(o))] : []),
         ...(c.snot !== "none" ? roomFor({ mouthPose: "closed", tonguePose: "in", snot: "large", snotNostril: "left" }, still) : []),
         ...(c.tonguePose === "out" ? roomFor({ mouthPose: "open", tonguePose: "out", snot: "none", snotNostril: "left" }, still) : [])
     ];
@@ -862,7 +902,7 @@ function composeAvatar(config: AvatarConfig): { raster: Raster; hands: AvatarHan
     const grown = layerBounds([
         ...faceRoom,
         ...gestureRoomLayers,
-        ...((c.emote !== "none" || c.cycleRoom === "on") && !lyingDown ? moved(settled(allEmoteLayers(o)), still) : []),
+        ...((c.emote !== "none" || c.cycleRoom !== "off") && !lyingDown ? moved(settled(allEmoteLayers(o)), still) : []),
         layer(maskForView(legsFrames.neutral, "front"), skin, ANCHOR.legs.x, ANCHOR.legs.y, false, "front"),
         layer(maskForView(torsoMasks, "front"), skin, ANCHOR.torso.x, ANCHOR.torso.y, false, "front"),
         layer(maskForView(armsFrames.neutral, "front"), skin, ANCHOR.arms.x, ANCHOR.arms.y, false, "front"),
@@ -878,12 +918,15 @@ function composeAvatar(config: AvatarConfig): { raster: Raster; hands: AvatarHan
     // A cycle's picture is wider than the plain avatar's, and a game that sets pictures down by their middle would move the avatar when the cycle begins. So the room
     // is made the same on both sides of the plain avatar: its middle is the picture's middle, and the avatar stays where it stands.
     const roomed: Bounds = (() => {
-        if (c.cycleRoom !== "on") return grown;
-        const plain = composeAvatar({ ...c, headPose: "level", armPose: "down", emote: "none", bodyPose: "stand", lean: "none", cycleRoom: "off" }).bounds;
-        const pad = Math.max(0, plain.x - Math.min(plain.x, grown.x), Math.max(plain.x + plain.width, grown.x + grown.width) - (plain.x + plain.width));
+        if (c.cycleRoom === "off") return grown;
+        // A head that may turn makes room for the picture it makes turned both ways.
+        const turned = c.cycleRoom === "turn" ? (["left", "right"] as const).map((headTurn) => composeAvatar({ ...c, headTurn, cycleRoom: "on" }).bounds) : [];
+        const wide = turned.reduce<Bounds>((b, t) => ({ x: Math.min(b.x, t.x), y: Math.min(b.y, t.y), width: Math.max(b.x + b.width, t.x + t.width) - Math.min(b.x, t.x), height: Math.max(b.y + b.height, t.y + t.height) - Math.min(b.y, t.y) }), grown);
+        const plain = composeAvatar({ ...c, headPose: "level", armPose: "down", emote: "none", bodyPose: "stand", lean: "none", headTurn: "none", cycleRoom: "off" }).bounds;
+        const pad = Math.max(0, plain.x - Math.min(plain.x, wide.x), Math.max(plain.x + plain.width, wide.x + wide.width) - (plain.x + plain.width));
         // Standing, nothing goes under the feet: the room a turned head takes is only a box about it, and its corner can reach lower than the ground, which would lift the avatar.
         const bottom = c.bodyPose === "stand" ? plain.y + plain.height : Math.max(grown.y + grown.height, plain.y + plain.height);
-        return { x: plain.x - pad, width: plain.width + 2 * pad, y: Math.min(grown.y, plain.y), height: bottom - Math.min(grown.y, plain.y) };
+        return { x: plain.x - pad, width: plain.width + 2 * pad, y: Math.min(wide.y, plain.y), height: bottom - Math.min(wide.y, plain.y) };
     })();
     // A leaning body has room each side for how far the head goes, so the feet stay near the picture's middle.
     const bounds: Bounds = leaning ? { ...roomed, x: roomed.x - LEAN_SHIFT.head, width: roomed.width + 2 * LEAN_SHIFT.head } : roomed;

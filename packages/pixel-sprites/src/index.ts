@@ -34,8 +34,10 @@ export {
     type PieceColorField,
     type ResolvedAvatarConfig,
     type AvatarConfig,
-    type HeadOrientation
+    type HeadOrientation,
+    type HeadTurn
 } from "./avatar/buildAvatar";
+export { headTurns } from "./avatar/orientation";
 export { randomAvatar } from "./avatar/randomAvatar";
 export { growthStages, type GrowthStage } from "./avatar/growth";
 export { buildTile, tileIds } from "./world/tiles";
