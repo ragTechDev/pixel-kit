@@ -156,6 +156,12 @@ body:has(dialog[open]) { overflow: hidden; }
 .scene-label { position: absolute; left: 0; right: 0; bottom: 6px; text-align: center; z-index: 2; font-size: 10px; letter-spacing: 0.15em; text-transform: uppercase; color: #fff; text-shadow: 1px 1px 0 var(--ink); }
 @keyframes bob { 0% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
 @media (prefers-reduced-motion: reduce) { .scene-avatar { animation: none; } }
+.tired { padding: 12px; display: grid; gap: 10px; }
+.tired-head { display: grid; gap: 2px; font-size: 13px; }
+.tired-buttons { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.tired-buttons .btn { text-align: center; padding: 8px 10px; }
+.tired-strip { list-style: none; margin: 0; padding: 0; display: flex; gap: 6px; overflow-x: auto; }
+.tired-frame { display: grid; justify-items: center; gap: 2px; padding: 4px; font-size: 11px; min-width: 56px; }
 .stage-actions { position: relative; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .stage-actions .btn { text-align: center; padding: 8px 10px; }
 .stage-actions .btn.primary { grid-column: 1 / -1; font-size: 14px; padding: 10px; }

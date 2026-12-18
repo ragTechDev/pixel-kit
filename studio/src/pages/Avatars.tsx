@@ -46,6 +46,7 @@ import {
     blushes,
     emotes,
     bodyPoses,
+    headTurns,
     floorLegs,
     lieSides,
     eyePoses,
@@ -79,13 +80,15 @@ interface Section {
 }
 
 /** What a tab's icon zooms in on. */
-type Element = "skin" | "face" | "arms" | "pose" | "eyes" | "hair" | "top" | "bottom" | "shoes";
+type Element = "actions" | "skin" | "face" | "arms" | "pose" | "eyes" | "hair" | "top" | "bottom" | "shoes";
 
 interface Tab {
     id: Element;
     label: string;
     crop: Crop;
     sections: Section[];
+    /** The tab also has the actions: the things an avatar does, which play (they are not part of the look). */
+    actions?: true;
 }
 
 const keys = (table: object) => Object.keys(table);
@@ -129,20 +132,29 @@ const TABS: Tab[] = [
         { field: "blush", title: "Blush", options: keys(blushes), crop: "head" },
         { field: "emote", title: "Emote", hint: "A small mark that shows a feeling: a sweatdrop, tears, an anger mark, flames or stars in the eyes, dizzy stars, sleep, a question, an idea. They are icons too (see Icons), and gestures play some of them.", options: keys(emotes), crop: "body" }
     ] },
-    { id: "arms", label: "Arms", crop: "body", sections: [
-        { field: "armPose", title: "Arms", hint: "Raise, cheer, hold out, reach to receive, carry, drink, wave, point or work. Turn the character to see each from the side and the back.", options: ["down", ...keys(gesturePoses)], crop: "body" },
-        { field: "armSide", title: "Which arm", hint: "Waving, drinking and pointing use one arm: the character's own right or left.", options: ["right", "left"], crop: "body" }
-    ] },
-    { id: "pose", label: "Pose", crop: "body", sections: [
-        { field: "bodyPose", title: "Pose", hint: "Stand, sit on a seat (a stool, a chair, the edge of a bed), sit on the floor, or lie down on the back. The picture is made from the character's own hair, face and clothes, so every look has all four. Turn the character to see each from the side and the back.", options: keys(bodyPoses), crop: "body" },
-        { field: "legs", title: "Legs on the floor", hint: "Sitting on the floor: legs crossed, or tucked up.", options: keys(floorLegs), crop: "body" },
-        { field: "lieSide", title: "Head at", hint: "Lying down: the head to the left or the right.", options: keys(lieSides), crop: "body" }
-    ] },
     { id: "shoes", label: "Shoes", crop: "feet", sections: [
         { field: "shoeStyle", title: "Shoes", options: keys(shoeStyles), crop: "feet" },
         { field: "shoeColor", title: "Shoe colour", options: keys(clothesPalettes), crop: "feet", colors: clothesPalettes }
-    ] }
+    ] },
+    { id: "pose", label: "Pose", crop: "body", sections: [
+        { field: "bodyPose", title: "Pose", hint: "Stand, sit on a seat (a stool, a chair, the edge of a bed), sit on the floor, or lie down on the back. The picture is made from the character's own hair, face and clothes, so every look has all four. Turn the character to see each from the side and the back.", options: keys(bodyPoses), crop: "body" },
+        { field: "legs", title: "Legs on the floor", hint: "Sitting on the floor: legs crossed, or splayed (crossed, with the soles of the feet showing).", options: keys(floorLegs), crop: "body" },
+        { field: "lieSide", title: "Head at", hint: "Lying down: the head to the left or the right.", options: keys(lieSides), crop: "body" },
+        { field: "armPose", title: "Arms", hint: "Raise, cheer, hold out, reach to receive, carry, drink, wave, point or work. Turn the character to see each from the side and the back.", options: ["down", ...keys(gesturePoses)], crop: "body" },
+        { field: "headTurn", title: "Head turn", hint: "Turn only the head to the left or the right, with the body still facing the front. The hands holding the head go with it: the one on the side it turns toward is behind the head.", options: keys(headTurns), crop: "body" },
+        { field: "armSide", title: "Which arm", hint: "Waving, drinking and pointing use one arm: the character's own right or left.", options: ["right", "left"], crop: "body" }
+    ] },
 ];
+
+/** One tab with every expression, pose and action in one place: the sections of the Face and Pose tabs again, then the actions. */
+const EVERY_MOVE = ["expression", "eyePose", "blush", "emote", "bodyPose", "legs", "lieSide", "armPose", "armSide"] as const;
+TABS.push({
+    id: "actions",
+    label: "Actions",
+    crop: "body",
+    sections: EVERY_MOVE.map((field) => TABS.flatMap((t) => t.sections).find((section) => section.field === field)!),
+    actions: true
+});
 
 const PALETTES = { skinTone: skinPalettes, eyeColor: eyePalettes, hairColor: hairPalettes, topColor: clothesPalettes, bottomColor: clothesPalettes, shoeColor: clothesPalettes, hairAccessoryColor: clothesPalettes } as const;
 type ColourField = keyof typeof PALETTES;
@@ -175,6 +187,22 @@ const MOODS = {
     panic: { label: "Panic", stop: "Calm down", cycle: gestures.panic, ms: 300 }
 } as const;
 type Mood = keyof typeof MOODS;
+
+/**
+ * The tiredness gestures are not loops: each plays once, slowly, and the last frame is the pose that stays (or, for the small ones, where she began).
+ * They get their own row of buttons and a strip of every frame, so each can be looked at one frame at a time.
+ */
+const TIRED = {
+    wipeBrow: { label: "Wipe brow", cycle: gestures.wipeBrow },
+    stoop: { label: "Stoop", cycle: gestures.stoop },
+    slump: { label: "Slump", cycle: gestures.slump },
+    faint: { label: "Faint", cycle: gestures.faint },
+    headache: { label: "Headache", cycle: gestures.headache },
+    drained: { label: "Drained", cycle: gestures.drained }
+} as const;
+type Tired = keyof typeof TIRED;
+/** How long each frame of a tiredness gesture shows, in milliseconds (the game plays them at the same pace). */
+const TIRED_FRAME_MS = 700;
 /** An avatar blinks now and then: this many milliseconds between ticks of a counter, and a blink on one tick in `BLINK_EVERY`. */
 const BLINK_TICK_MS = 120;
 const BLINK_EVERY = 25;
@@ -249,8 +277,13 @@ function prepare(look: ResolvedAvatarConfig, custom: Custom): { render: Resolved
     return { render, map };
 }
 
-/** A random look, keeping the way the avatar faces. */
-const shuffled = (current: AvatarConfig): AvatarConfig => ({ ...randomAvatar(undefined, current.growthStage), headOrientation: current.headOrientation ?? "front" });
+/** What Random leaves as it is: the way the avatar faces and what it is doing (its pose, arms, face and head), since Random changes the look, not the action. */
+const KEPT_BY_RANDOM = ["headOrientation", "bodyPose", "legs", "lieSide", "armPose", "armSide", "expression", "eyePose", "blush", "emote", "headPose", "complexion"] as const;
+const shuffled = (current: AvatarConfig): AvatarConfig => ({
+    ...randomAvatar(undefined, current.growthStage),
+    ...Object.fromEntries(KEPT_BY_RANDOM.filter((field) => current[field] !== undefined).map((field) => [field, current[field]])),
+    headOrientation: current.headOrientation ?? "front"
+});
 
 const CROP_ROWS = { head: 14, feet: 9 } as const;
 
@@ -294,6 +327,11 @@ function elementArt(look: ResolvedAvatarConfig, element: Element): Raster | null
             case "face": {
                 const r = buildAvatar(front);
                 return isolate(r, everything(r), ROWS.head);
+            }
+            case "actions": {
+                // Someone cheering, whole.
+                const r = buildAvatar({ ...front, armPose: "cheer", backHairStyle: "looseBlunt", hairLength: "ear" });
+                return isolate(r, everything(r), [0, r.height]);
             }
             case "pose": {
                 // The whole figure, in the pose, with the hair kept short so the body is the point.
@@ -386,6 +424,42 @@ function StepSlider({ options, current, label, onChange }: { options: readonly s
     );
 }
 
+/** One frame of an action, the whole figure from the front with short hair, so the move is the point. */
+function actionArt(look: ResolvedAvatarConfig, frame: AvatarFrame): Raster {
+    const config = resolveAvatarConfig({ ...look, headOrientation: "front", growthStage: "adult", backHairStyle: "looseBlunt", hairLength: "ear", legPose: "neutral", emote: "none", bodyPose: "stand", armPose: "down", expression: "neutral", eyePose: "open", headPose: "level", ...frame });
+    return iconCache.get(`${avatarKey(config)}|action`, () => {
+        const r = buildAvatar(config);
+        return isolate(r, everything(r), [0, r.height]);
+    })!;
+}
+
+interface ActionCard {
+    id: string;
+    label: string;
+    frame: AvatarFrame;
+    active: boolean;
+    pick: () => void;
+}
+
+/** The actions as cards, in the grid the other options use: each shows the move at its clearest frame, and a click plays it. */
+function ActionGrid({ look, cards }: { look: ResolvedAvatarConfig; cards: ActionCard[] }) {
+    const arts = cards.map((card) => actionArt(look, card.frame));
+    const biggest = arts.reduce((m, a) => ({ w: Math.max(m.w, a.width), h: Math.max(m.h, a.height) }), { w: 1, h: 1 });
+    const px = Math.max(1, Math.floor(Math.min(132 / biggest.w, 120 / biggest.h)));
+    return (
+        <div className="opt-grid opt-grid-tall">
+            {cards.map((card, i) => (
+                <button key={card.id} className="opt" aria-pressed={card.active} onClick={card.pick}>
+                    <span className="opt-art" aria-hidden>
+                        <PixelImage raster={arts[i]} pixelSize={px} />
+                    </span>
+                    <span>{card.label}</span>
+                </button>
+            ))}
+        </div>
+    );
+}
+
 /** The style cards of one section: each shows only that element, close up, all at the same scale. */
 function OptionGrid({ section, look, current, choose }: {
     section: Section;
@@ -423,7 +497,7 @@ function OptionGrid({ section, look, current, choose }: {
                         <span className="opt-art" aria-hidden>
                             {art ? <PixelImage raster={art} pixelSize={px} /> : <span className="opt-none">–</span>}
                         </span>
-                        <span>{id === "none" ? "None" : words(id)}</span>
+                        <span>{id === "none" ? "None" : section.field === "bodyPose" && id === "sit" ? "sit on surface" : words(id)}</span>
                     </button>
                 );
             })}
@@ -445,6 +519,10 @@ export function AvatarsPage({ route }: { route: Route }) {
     // Or sleeping or eating: the frames of that cycle in turn, round and round.
     const [mood, setMood] = useState<Mood | undefined>(undefined);
     const [moodFrame, setMoodFrame] = useState(0);
+    // Or one of the tiredness gestures: played once, then held on its last frame. Picking a frame in the strip holds it there.
+    const [tired, setTired] = useState<Tired | undefined>(undefined);
+    const [tiredFrame, setTiredFrame] = useState(0);
+    const [tiredPlaying, setTiredPlaying] = useState(false);
     // And now and then it blinks.
     const [blinkTick, setBlinkTick] = useState(0);
 
@@ -459,6 +537,17 @@ export function AvatarsPage({ route }: { route: Route }) {
         const timer = setInterval(() => setMoodFrame((f) => (f + 1) % MOODS[mood].cycle.length), MOODS[mood].ms);
         return () => clearInterval(timer);
     }, [mood]);
+
+    useEffect(() => {
+        if (!tired || !tiredPlaying) return;
+        const last = TIRED[tired].cycle.length - 1;
+        const timer = setInterval(() => setTiredFrame((f) => Math.min(f + 1, last)), TIRED_FRAME_MS);
+        return () => clearInterval(timer);
+    }, [tired, tiredPlaying]);
+
+    useEffect(() => {
+        if (tired && tiredPlaying && tiredFrame >= TIRED[tired].cycle.length - 1) setTiredPlaying(false);
+    }, [tired, tiredPlaying, tiredFrame]);
 
     useEffect(() => {
         const timer = setInterval(() => setBlinkTick((n) => (n + 1) % BLINK_EVERY), BLINK_TICK_MS);
@@ -487,19 +576,34 @@ export function AvatarsPage({ route }: { route: Route }) {
     const legPose = walking ? walkCycle[frame] : look.legPose;
     // A blink closes the eyes for a tick; a mood takes over the face (and the head) for as long as it plays.
     const blinking: AvatarFrame = blinkTick === 10 ? { eyePose: "closed" } : {};
-    const moodFrameNow: AvatarFrame = mood ? MOODS[mood].cycle[moodFrame] : {};
-    const posed: ResolvedAvatarConfig = { ...look, legPose, ...blinking, ...moodFrameNow };
-    const full = buildAvatar(posed);
-    // Custom colours are studio-only: picked per part, then any colour tweaks or palette on top.
-    const prepared = prepare(posed, custom);
-    const parted = recolor(Object.keys(custom).length ? buildAvatar(prepared.render) : full, prepared.map);
-    const shown = toVariant(recolor(parted, userMap), variant);
+    const moodFrameNow: AvatarFrame = mood ? MOODS[mood].cycle[moodFrame] : tired ? TIRED[tired].cycle[tiredFrame] : {};
+    const posed: ResolvedAvatarConfig = { ...look, legPose, ...(tired ? {} : blinking), ...moodFrameNow };
+    // One frame as it is drawn everywhere: the custom colours are studio-only, picked per part, then any colour tweaks or palette on top.
+    const draw = (config: ResolvedAvatarConfig) => {
+        const built = buildAvatar(config);
+        const made = prepare(config, custom);
+        const parted = recolor(Object.keys(custom).length ? buildAvatar(made.render) : built, made.map);
+        return { built, parted, shown: toVariant(recolor(parted, userMap), variant) };
+    };
+    const { built: full, parted, shown } = draw(posed);
     const hasCustom = Object.keys(custom).length > 0 || Object.keys(userMap).length > 0;
     // Sized from the same avatar without hair, so the scale stays the same however much hair sticks out; a tall
     // style just rises higher in the scene instead of shrinking everything. It is the adult's size, whatever the stage, so a
     // child or teen stands smaller beside the adult instead of being zoomed up to fill the scene.
     const bare = toVariant(buildAvatar({ ...look, hairLength: "bald", growthStage: "adult" }), variant);
     const px = Math.max(1, Math.floor((compactScene ? 130 : 230) / Math.max(bare.width, bare.height)));
+    // Each picture is cut to what is in it, so a turned avatar (a tail of hair on one side), one with room for a mark or an arm, or one in a gesture is a
+    // different width, and centring it would move the body. So the picture is nudged by how far the middle of the feet is from the middle of the picture,
+    // against the same avatar facing front: turning, walking and gesturing keep the avatar where it stands.
+    const feetFromMiddle = (r: { width: number; height: number; px: ArrayLike<number> }) => {
+        const row = (r.height - 1) * r.width;
+        let first = 0;
+        while (first < r.width && !r.px[row + first]) first += 1;
+        let last = r.width - 1;
+        while (last > first && !r.px[row + last]) last -= 1;
+        return (first + last + 1) / 2 - r.width / 2;
+    };
+    const nudge = Math.round((feetFromMiddle(draw({ ...look, legPose, headOrientation: "front" }).shown) - feetFromMiddle(shown)) * px);
     const facing = FACING.indexOf(look.headOrientation as (typeof FACING)[number]);
 
     const choose = (field: Field, value: string) => {
@@ -537,7 +641,7 @@ export function AvatarsPage({ route }: { route: Route }) {
                 <div className="stage-col">
                     <section className="panel stage-card" aria-label="Your character">
                         <div className="scene" style={{ "--sky": tilePalettes.summer.sky, "--grass": tilePalettes.summer.grass } as React.CSSProperties}>
-                            <div className="scene-avatar">
+                            <div className="scene-avatar" style={nudge ? { left: nudge } : undefined}>
                                 <PixelImage raster={shown} pixelSize={px} title="Your avatar" />
                             </div>
                             <div className="scene-shadow" />
@@ -548,16 +652,40 @@ export function AvatarsPage({ route }: { route: Route }) {
                     </section>
                     <div className="stage-actions">
                         <button className="btn primary" onClick={() => { setCfg((prev) => shuffled(prev)); setCustom({}); setUserMap({}); }}>Random</button>
-                        <button className="btn" aria-pressed={walking} onClick={() => { setFrame(0); setWalking((w) => !w); setMood(undefined); }}>{walking ? "Stop walking" : "Walk"}</button>
+                        <button className="btn" aria-pressed={walking} onClick={() => { setFrame(0); setWalking((w) => !w); setMood(undefined); setTired(undefined); }}>{walking ? "Stop walking" : "Walk"}</button>
                         {(Object.keys(MOODS) as Mood[]).map((m) => (
-                            <button key={m} className="btn" aria-pressed={mood === m} onClick={() => { setMoodFrame(0); setMood((now) => (now === m ? undefined : m)); setWalking(false); }}>{mood === m ? MOODS[m].stop : MOODS[m].label}</button>
+                            <button key={m} className="btn" aria-pressed={mood === m} onClick={() => { setMoodFrame(0); setMood((now) => (now === m ? undefined : m)); setTired(undefined); setWalking(false); }}>{mood === m ? MOODS[m].stop : MOODS[m].label}</button>
                         ))}
-                        <button className="btn" onClick={() => { setCfg({ ...defaultAvatarConfig }); setCustom({}); setUserMap({}); }}>Reset</button>
+                        <button className="btn" onClick={() => { setCfg({ ...defaultAvatarConfig }); setCustom({}); setUserMap({}); setTired(undefined); }}>Reset</button>
                         <SaveMenu onPng={() => downloadPng("avatar", shown, 10)} onSvg={() => downloadSvg("avatar", shown, 10)} />
                         <button className="btn" onClick={() => copy(toSvg(shown, 10)).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1200); })}>
                             {copied ? "Copied" : "Copy SVG"}
                         </button>
                     </div>
+                    <section className="panel tired" aria-label="Tired">
+                        <div className="tired-head">
+                            <strong>Tired</strong>
+                            <span className="muted">Each plays once, slowly, and holds its last frame. Pick a frame to look at it.</span>
+                        </div>
+                        <div className="tired-buttons">
+                            {(Object.keys(TIRED) as Tired[]).map((t) => (
+                                <button key={t} className="btn" aria-pressed={tired === t} onClick={() => { setMood(undefined); setWalking(false); setTired(t); setTiredFrame(0); setTiredPlaying(true); }}>{tired === t && !tiredPlaying ? `Replay ${TIRED[t].label.toLowerCase()}` : TIRED[t].label}</button>
+                            ))}
+                            {tired && <button className="btn" onClick={() => { setTired(undefined); setTiredPlaying(false); }}>Stand up</button>}
+                        </div>
+                        {tired && (
+                            <ol className="tired-strip" aria-label={`Frames of ${TIRED[tired].label.toLowerCase()}`}>
+                                {TIRED[tired].cycle.map((frame, i) => (
+                                    <li key={i}>
+                                        <button className="btn tired-frame" aria-pressed={i === tiredFrame} aria-label={`Frame ${i + 1} of ${TIRED[tired].cycle.length}`} onClick={() => { setTiredPlaying(false); setTiredFrame(i); }}>
+                                            <PixelImage raster={draw({ ...look, legPose: look.legPose, ...frame }).shown} pixelSize={Math.max(1, Math.floor(px / 3))} title={`Frame ${i + 1}`} />
+                                            <span>{i + 1}</span>
+                                        </button>
+                                    </li>
+                                ))}
+                            </ol>
+                        )}
+                    </section>
                 </div>
 
                 <section className="panel dressing" aria-label="Customise">
@@ -569,7 +697,7 @@ export function AvatarsPage({ route }: { route: Route }) {
                             </button>
                         ))}
                     </div>
-                    {tab.sections.filter((section) => !(look.hairLength === "bald" && (section.field === "frontHairStyle" || section.field === "backHairStyle" || section.field === "hairTexture")) && !(section.field === "hairDrape" && (!hairDrapeApplies(look.hairLength) || isMiddlePonytail(look.backHairStyle))) && !(section.field === "hairAccessoryColor" && look.hairAccessory === "none") && !(section.field === "headscarfStyle" && look.hairAccessory !== "headscarf") && !((section.field === "topLength" || section.field === "sleeveLength" || section.field === "collar") && look.topStyle !== "top") && !(section.field === "sleeveLength" && !collarHasSleeves(look.collar)) && !(section.field === "armSide" && !(look.armPose === "wave" || look.armPose === "drink" || look.armPose === "point")) && !(section.field === "legs" && look.bodyPose !== "sitFloor") && !(section.field === "lieSide" && look.bodyPose !== "lie") && !(section.field === "tuck" && (look.topStyle !== "top" || look.bottomStyle === "none")) && !(section.field === "bottomColor" && look.tuck === "onePiece") && !(section.field === "skirtShape" && look.bottomStyle !== "skirt") && !(section.field === "bottomLength" && (look.bottomStyle !== "skirt" && look.bottomStyle !== "pants"))).map((section) => {
+                    {tab.sections.filter((section) => !(look.hairLength === "bald" && (section.field === "frontHairStyle" || section.field === "backHairStyle" || section.field === "hairTexture")) && !(section.field === "hairDrape" && (!hairDrapeApplies(look.hairLength) || isMiddlePonytail(look.backHairStyle))) && !(section.field === "hairAccessoryColor" && look.hairAccessory === "none") && !(section.field === "headscarfStyle" && look.hairAccessory !== "headscarf") && !((section.field === "topLength" || section.field === "sleeveLength" || section.field === "collar") && look.topStyle !== "top") && !(section.field === "sleeveLength" && !collarHasSleeves(look.collar)) && !(section.field === "armSide" && !(look.armPose === "wave" || look.armPose === "drink" || look.armPose === "point")) && !(section.field === "headTurn" && look.headOrientation !== "front") && !(section.field === "legs" && look.bodyPose !== "sitFloor") && !(section.field === "lieSide" && look.bodyPose !== "lie") && !(section.field === "tuck" && (look.topStyle !== "top" || look.bottomStyle === "none")) && !(section.field === "bottomColor" && look.tuck === "onePiece") && !(section.field === "skirtShape" && look.bottomStyle !== "skirt") && !(section.field === "bottomLength" && (look.bottomStyle !== "skirt" && look.bottomStyle !== "pants"))).map((section) => {
                         // Tying accessories need tied hair; a headscarf goes with any.
                         const options = section.field === "hairAccessory" && !hairAccessoryApplies(look.hairLength, look.backHairStyle) ? section.options.filter((id) => id === "none" || id === "headscarf") : section.options;
                         // A piece without a colour of its own shows the clothes colour.
@@ -610,6 +738,18 @@ export function AvatarsPage({ route }: { route: Route }) {
                             </div>
                         );
                     })}
+                    {tab.actions && (
+                        <div className="opt-section">
+                            <div className="h opt-title">Actions</div>
+                            <p className="muted opt-note">Things the avatar does. Pick one to play it on the left; the tired ones play once, slowly, and hold their last frame (pick a frame in the Tired strip).</p>
+                            <ActionGrid look={look} cards={[
+                                { id: "stand", label: "Stand", frame: {}, active: !mood && !tired && !walking, pick: () => { setMood(undefined); setTired(undefined); setTiredPlaying(false); setWalking(false); } },
+                                { id: "walk", label: "Walk", frame: {}, active: walking, pick: () => { setFrame(0); setWalking((w) => !w); setMood(undefined); setTired(undefined); } },
+                                ...(Object.keys(MOODS) as Mood[]).map((m) => ({ id: m, label: MOODS[m].label, frame: MOODS[m].cycle[Math.min(1, MOODS[m].cycle.length - 1)], active: mood === m, pick: () => { setMoodFrame(0); setMood((now) => (now === m ? undefined : m)); setTired(undefined); setWalking(false); } })),
+                                ...(Object.keys(TIRED) as Tired[]).map((t) => ({ id: t, label: TIRED[t].label, frame: TIRED[t].cycle[TIRED[t].cycle.length - 1], active: tired === t, pick: () => { setMood(undefined); setWalking(false); setTired(t); setTiredFrame(0); setTiredPlaying(true); } }))
+                            ]} />
+                        </div>
+                    )}
                 </section>
             </div>
 

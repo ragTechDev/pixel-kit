@@ -8,7 +8,7 @@ export { expressions, blushes, type Expression, type Blush } from "./avatar/face
 export { emotes, type Emote } from "./avatar/emotes";
 export { gestures, type GestureName, type GestureFrame } from "./avatar/gestures";
 export { gesturePoses, armSides, type GesturePose, type ArmSide } from "./avatar/armGestures";
-export { bodyPoses, floorLegs, lieSides, type BodyPose, type FloorLegs, type LieSide } from "./avatar/bodyPoses";
+export { bodyPoses, floorLegs, leans, headHeights, lieSides, type BodyPose, type FloorLegs, type HeadHeight, type Lean, type LieSide } from "./avatar/bodyPoses";
 export { avatarBlinkCycle, avatarEatCycle, avatarSleepCycle, type AvatarFrame } from "./avatar/cycles";
 export {
     buildAnimal, buildAnimalParts, animalKey, animalSize, animalCoatsFor, animalChoices, resolveAnimalConfig, defaultAnimalConfig,
@@ -29,11 +29,17 @@ export {
     resolveAvatarConfig,
     defaultAvatarConfig,
     pieceColorFields,
+    cycleRooms,
+    drains,
+    type Drain,
+    type CycleRoom,
     type PieceColorField,
     type ResolvedAvatarConfig,
     type AvatarConfig,
-    type HeadOrientation
+    type HeadOrientation,
+    type HeadTurn
 } from "./avatar/buildAvatar";
+export { headTurns } from "./avatar/orientation";
 export { randomAvatar } from "./avatar/randomAvatar";
 export { growthStages, type GrowthStage } from "./avatar/growth";
 export { buildTile, tileIds } from "./world/tiles";
