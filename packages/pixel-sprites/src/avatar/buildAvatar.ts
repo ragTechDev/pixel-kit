@@ -674,7 +674,7 @@ function composeBase(config: AvatarConfig): { raster: Raster; hands: AvatarHands
     const lastRow = (mask: PixelMask): PixelMask => mask.map((row, y) => (y === mask.length - 1 ? row : "0".repeat(row.length)));
     // Sitting on the floor the shoes are taken off and put back at the ends of the legs, which needs them told from the clothes: drawn in colours of their own (and
     // put back as they were), so a shoe the colour of a dress is not taken for the dress.
-    const markShoes = c.bodyPose === "sitFloor" && c.shoeStyle !== "none";
+    const markShoes = (c.bodyPose === "sitFloor" || c.bodyPose === "lie") && c.shoeStyle !== "none";
     const SHOE_MARKS = ["", "#fe0001", "#fe0002", "#fe0003", "#fe0004"] as const;
     const shoes = (coversFeet ? [] : piece(garmentLayersFor(shoeStyles[c.shoeStyle], o), c.shoeColor)).map((g) => ({
         ...g,
