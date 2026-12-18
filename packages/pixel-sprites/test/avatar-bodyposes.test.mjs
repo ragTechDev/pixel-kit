@@ -41,12 +41,12 @@ test("sitting is lower than standing, and lying is wider than it is tall, head t
     const lying = buildAvatar({ bodyPose: "lie", headOrientation: "left" });
     assert.ok(lying.width > lying.height);
     // From the front, as from above a bed, the head is at the top (`right`) or the bottom (`left`) and the face toward the viewer.
-    // It has the arms out and the soles of the feet shown, tilted outward, so it is wider than the avatar standing, and as tall.
+    // It has the soles of the feet shown, tilted outward, so it is wider than the avatar standing, and as tall.
     const front = buildAvatar({ bodyPose: "lie" });
     assert.ok(front.height >= standing.height);
     assert.ok(front.width > standing.width);
-    assert.equal(resolveAvatarConfig({ bodyPose: "lie" }).armPose, "out");
-    assert.equal(resolveAvatarConfig({ bodyPose: "lie", headOrientation: "left" }).armPose, "down");
+    // The arms rest by its sides, as they do standing, unless a pose is asked for.
+    assert.equal(resolveAvatarConfig({ bodyPose: "lie" }).armPose, "down");
     assert.notEqual(look(buildAvatar({ bodyPose: "lie", lieSide: "left" })), look(buildAvatar({ bodyPose: "lie", lieSide: "right" })));
 });
 
