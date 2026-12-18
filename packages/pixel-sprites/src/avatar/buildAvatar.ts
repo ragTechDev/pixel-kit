@@ -1154,14 +1154,6 @@ function composeBase(config: AvatarConfig): { raster: Raster; hands: AvatarHands
         pose: c.bodyPose,
         legs: c.legs,
         lieSide: c.lieSide,
-        upright: lyingDown && o === "front" ? (() => {
-            const chinFace = moved([head])[0];
-            return {
-                body: composeSprites(layers.filter((l) => !onHead.has(l)), bounds),
-                head: composeSprites(layers.filter((l) => onHead.has(l)), bounds),
-                chin: { x: Math.round(chinFace.x + chinFace.sprite.originX + chinFace.sprite.width / 2 - bounds.x), y: chinFace.y + chinFace.sprite.originY + chinFace.sprite.height - 1 - bounds.y }
-            };
-        })() : undefined,
         profile: o,
         legsTop: shiftedRow(ANCHOR.legs.y, droppedRows[stage]) - bounds.y,
         legRows: 4 - cutLegs

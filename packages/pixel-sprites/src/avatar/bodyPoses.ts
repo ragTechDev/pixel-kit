@@ -98,8 +98,6 @@ export interface PoseOptions {
     readonly shoeMarks?: { readonly outline: string; readonly base: string; readonly shadow: string; readonly highlight: string };
     /** The first and last column the legs, and anything worn on them, fill in the standing picture. */
     readonly legColumns: readonly [number, number];
-    /** For lying down seen from the front: the body without the head, the head alone and the middle of the chin, all in the standing picture, so the head can be kept upright and facing the viewer. */
-    readonly upright?: { readonly body: Raster; readonly head: Raster; readonly chin: Point };
 }
 
 const identity = (p: Point) => p;
@@ -366,7 +364,18 @@ function sittingInProfile(r: Raster, o: PoseOptions, onFloor: boolean): Posed {
 /** Lying on the back, seen from above: the whole avatar, turned a quarter, so the head is to one side and the face is up. */
 function lying(r: Raster, o: PoseOptions): Posed {
     const clockwise = o.lieSide === "right";
-    if (o.upright && o.profile === "front") return lyingFacing(o.upright, clockwise);
+    // Seen from the front, as from above a bed: the avatar is as it stands, the head at the top, the face toward the viewer, or, with the head at the `left`, turned right round.
+    if (o.profile === "front") {
+        const w = r.width;
+        const h = r.height;
+        const grid = toGrid(r);
+        const upsideDown = !clockwise;
+        return {
+            raster: upsideDown ? toRaster(mirrored(grid).reverse(), r.colors, w) : r,
+            at: upsideDown ? (p) => ({ x: w - 1 - p.x, y: h - 1 - p.y }) : identity,
+            seat: { x: w / 2, y: h / 2 }
+        };
+    }
     // From the side the face looks the way the avatar faces, so it is flipped, if need be, to look up once turned.
     const flip = (o.profile === "right" && clockwise) || (o.profile === "left" && !clockwise);
     const base = flip ? mirrored(toGrid(r)) : toGrid(r);
@@ -381,50 +390,6 @@ function lying(r: Raster, o: PoseOptions): Posed {
         },
         seat: { x: h / 2, y: w / 2 }
     };
-}
-
-/** How many columns of the body's end the upright head covers. */
-const HEAD_OVERLAP = 4;
-
-/** Lying on the back seen from the front: the body is turned a quarter, and the head is kept upright over its end, the face toward the viewer. */
-function lyingFacing(u: NonNullable<PoseOptions["upright"]>, clockwise: boolean): Posed {
-    const h = u.body.height;
-    const w = u.body.width;
-    const body = toRaster(turned(toGrid(u.body), clockwise), u.body.colors, h);
-    const at = (p: Point): Point => (clockwise ? { x: h - 1 - p.y, y: p.x } : { x: p.y, y: w - 1 - p.x });
-    // The head, from its top to the chin and from side to side, as it is.
-    let x0 = u.head.width, x1 = -1, y0 = u.head.height;
-    for (let i = 0; i < u.head.px.length; i += 1) {
-        const y = Math.floor(i / u.head.width);
-        if (!u.head.px[i] || y > u.chin.y) continue;
-        x0 = Math.min(x0, i % u.head.width);
-        x1 = Math.max(x1, i % u.head.width);
-        y0 = Math.min(y0, y);
-    }
-    const seat = { x: h / 2, y: w / 2 };
-    if (x1 < 0) return { raster: body, at, seat };
-    const headW = x1 - x0 + 1;
-    const headH = u.chin.y - y0 + 1;
-    const px = new Uint8Array(headW * headH);
-    for (let y = 0; y < headH; y += 1) for (let x = 0; x < headW; x += 1) px[y * headW + x] = u.head.px[(y0 + y) * u.head.width + x0 + x];
-    // The head sits at the end of the body, level with its middle, and overlaps it by a few pixels so the two are one figure.
-    const rows = (g: Grid) => g.map((row, y) => (row.some(Boolean) ? y : -1)).filter((y) => y >= 0);
-    const [bx0, bx1] = columnsOf(turned(toGrid(u.body), clockwise));
-    const bodyRows = rows(turned(toGrid(u.body), clockwise));
-    const middleY = (bodyRows[0] + bodyRows[bodyRows.length - 1]) / 2;
-    const left = Math.round(clockwise ? bx1 - HEAD_OVERLAP + 1 : bx0 + HEAD_OVERLAP - headW);
-    const top = Math.round(middleY - headH / 2);
-    const padLeft = Math.max(0, -left);
-    const padTop = Math.max(0, -top);
-    const width = Math.max(body.width, left + headW) + padLeft;
-    const height = Math.max(body.height, top + headH) + padTop;
-    const colors = [...body.colors];
-    const index = (c: string) => (colors.includes(c) ? colors.indexOf(c) : colors.push(c) - 1);
-    const out = new Uint8Array(width * height);
-    for (let y = 0; y < body.height; y += 1) for (let x = 0; x < body.width; x += 1) out[(y + padTop) * width + x + padLeft] = body.px[y * body.width + x];
-    for (let y = 0; y < headH; y += 1) for (let x = 0; x < headW; x += 1) if (px[y * headW + x]) out[(top + padTop + y) * width + left + padLeft + x] = index(u.head.colors[px[y * headW + x]]);
-    const shift = (p: Point): Point => ({ x: p.x + padLeft, y: p.y + padTop });
-    return { raster: { width, height, colors, px: out }, at: (p) => shift(at(p)), seat: shift(seat) };
 }
 
 /**
