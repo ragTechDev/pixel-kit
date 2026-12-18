@@ -191,6 +191,9 @@ test("lying prone is the head over half of the torso, the leg along the ground a
     assert.equal(resolveAvatarConfig({ bodyPose: "prone", lean: "left", legPose: "contactLeft" }).lean, "none");
     assert.equal(resolveAvatarConfig({ bodyPose: "prone", headHeight: "ground" }).headHeight, "ground");
     assert.equal(resolveAvatarConfig({ bodyPose: "prone", headHeight: "sky" }).headHeight, "raised");
+    // A plain prone body has its arms out, like the faint gesture's fifth frame.
+    assert.equal(resolveAvatarConfig({ bodyPose: "prone" }).armPose, "out");
+    assert.deepEqual([...buildAvatar({ bodyPose: "prone" }).px], [...prone.px]);
 });
 
 test("leaning does not bend hair or a headscarf", () => {

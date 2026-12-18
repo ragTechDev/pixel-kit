@@ -305,6 +305,8 @@ export function resolveAvatarConfig(config: AvatarConfig = {}): ResolvedAvatarCo
     if (out.bodyPose !== "stand") out.legPose = defaultAvatarConfig.legPose;
     if (out.bodyPose !== "stand") out.lean = defaultAvatarConfig.lean;
     if (out.bodyPose !== "prone") out.headHeight = defaultAvatarConfig.headHeight;
+    // A fallen body always has its arms out along the ground, as in the faint gesture, so a plain `prone` is the same picture as the gesture's fifth frame.
+    if (out.bodyPose === "prone" && !isGesturePose(out.armPose)) out.armPose = "out";
     // Hair too short to tie up can only be loose.
     if (!backHairStylesFor(out.hairLength as HairLength).includes(out.backHairStyle as BackHairStyle)) out.backHairStyle = "looseBlunt";
     // Hair above the shoulders has no choice to make, so equivalent configs match.
