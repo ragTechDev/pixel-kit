@@ -366,7 +366,7 @@ const SOLE_ROOM = 3;
 /** The sole of a foot seen from below, four wide and five high: an outline, a light patch at the top and shading under it. */
 const SOLE_ROWS = 5;
 /** How far each row of a sole, from the top, is moved out from the middle (a negative number is in): the top leans out and the bottom is turned in, and every row is still on the leg. */
-const SOLE_TILT = [1, 0, 0, -1, -1] as const;
+const SOLE_TILT = [0, 1, 0, -1, -1] as const;
 
 /**
  * Lying on the back, the feet rest with their soles toward the viewer: the shoes that were drawn (square, under the legs) are painted over with the
@@ -400,7 +400,11 @@ function soles(grid: Grid, colors: string[], shoes: NonNullable<PoseOptions["sho
     // Whatever is worn, the legs are the same length: the top row of each sole is a fixed row below the start of the legs, and anything lower (a long skirt, the old shoes) is cleared.
     const end = top;
     while (out.length < end + SOLE_ROWS) out.push(Array(grid[0].length).fill(0));
+    // A long skirt is cut off here, so it is closed with a hem in its own outline colour (the outermost pixel of the row above), under whatever is above.
+    const above = out[end - 1] ?? [];
+    const hemInk = above[above.findIndex(Boolean)] ?? 0;
     for (let y = end; y < out.length; y += 1) out[y].fill(0);
+    if (hemInk) above.forEach((v, x) => (v ? (out[end][x] = hemInk) : 0));
     // Each foot is under its leg, found as the two runs of the lowest row of the legs before the shoes were painted over (the two legs have a gap between them).
     const bottom = grid[last];
     const first = bottom.findIndex(Boolean);
