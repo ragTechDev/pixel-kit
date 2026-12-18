@@ -29,8 +29,6 @@ test("every pose builds in every view and at every growth stage, and differs fro
                     for (const lieSide of Object.keys(lieSides)) {
                         const r = buildAvatar({ headOrientation, growthStage, bodyPose, legs, lieSide });
                         assert.ok(r.width > 0 && r.height > 0);
-                        // From the front a lying avatar with its head at the top is the avatar as it stands, seen from above a bed.
-                        if (bodyPose === "lie" && headOrientation === "front" && lieSide === "right") continue;
                         assert.notEqual(look(r), standing, `${headOrientation} ${growthStage} ${bodyPose}`);
                     }
         }
@@ -43,8 +41,12 @@ test("sitting is lower than standing, and lying is wider than it is tall, head t
     const lying = buildAvatar({ bodyPose: "lie", headOrientation: "left" });
     assert.ok(lying.width > lying.height);
     // From the front, as from above a bed, the head is at the top (`right`) or the bottom (`left`) and the face toward the viewer.
-    assert.equal(look(buildAvatar({ bodyPose: "lie" })), look(standing));
-    assert.ok(buildAvatar({ bodyPose: "lie" }).height >= buildAvatar({ bodyPose: "lie" }).width);
+    // It is as tall as the avatar stands, with the arms out and the feet let fall outward (so it is wider).
+    const front = buildAvatar({ bodyPose: "lie" });
+    assert.equal(front.height, standing.height);
+    assert.ok(front.width > standing.width);
+    assert.equal(resolveAvatarConfig({ bodyPose: "lie" }).armPose, "out");
+    assert.equal(resolveAvatarConfig({ bodyPose: "lie", headOrientation: "left" }).armPose, "down");
     assert.notEqual(look(buildAvatar({ bodyPose: "lie", lieSide: "left" })), look(buildAvatar({ bodyPose: "lie", lieSide: "right" })));
 });
 

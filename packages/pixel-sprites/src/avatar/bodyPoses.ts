@@ -361,19 +361,37 @@ function sittingInProfile(r: Raster, o: PoseOptions, onFloor: boolean): Posed {
     };
 }
 
+/** How far out each of the last rows of the feet is moved, from the row above the toes down to the toes, when lying seen from the front. */
+const FEET_OUT = [0, 1, 2] as const;
+
 /** Lying on the back, seen from above: the whole avatar, turned a quarter, so the head is to one side and the face is up. */
 function lying(r: Raster, o: PoseOptions): Posed {
     const clockwise = o.lieSide === "right";
     // Seen from the front, as from above a bed: the avatar is as it stands, the head at the top, the face toward the viewer, or, with the head at the `left`, turned right round.
+    // The feet are let fall outward, as they do when resting, each toe a little further out than the row above, so the picture is wider by the room that takes.
     if (o.profile === "front") {
         const w = r.width;
         const h = r.height;
-        const grid = toGrid(r);
+        const wide = w + 2 * FEET_OUT.length;
+        const grid = toGrid(r).map((row) => [...Array(FEET_OUT.length).fill(0), ...row, ...Array(FEET_OUT.length).fill(0)]);
+        const lastRow = grid.map((row) => row.some(Boolean)).lastIndexOf(true);
+        const middle = wide / 2;
+        FEET_OUT.forEach((by, i) => {
+            const y = lastRow - (FEET_OUT.length - 1 - i);
+            if (y < 0 || by === 0) return;
+            const row = grid[y].slice();
+            const moved = Array(wide).fill(0);
+            row.forEach((v, x) => {
+                if (v) moved[x < middle ? x - by : x + by] = v;
+            });
+            grid[y] = moved;
+        });
         const upsideDown = !clockwise;
+        const pad = FEET_OUT.length;
         return {
-            raster: upsideDown ? toRaster(mirrored(grid).reverse(), r.colors, w) : r,
-            at: upsideDown ? (p) => ({ x: w - 1 - p.x, y: h - 1 - p.y }) : identity,
-            seat: { x: w / 2, y: h / 2 }
+            raster: toRaster(upsideDown ? mirrored(grid).reverse() : grid, r.colors, wide),
+            at: upsideDown ? (p) => ({ x: wide - 1 - (p.x + pad), y: h - 1 - p.y }) : (p) => ({ x: p.x + pad, y: p.y }),
+            seat: { x: wide / 2, y: h / 2 }
         };
     }
     // From the side the face looks the way the avatar faces, so it is flipped, if need be, to look up once turned.
