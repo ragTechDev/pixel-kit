@@ -37,7 +37,8 @@ function stance(r) {
 // The tired cycles. Older gestures (cry, angry, wave, dizzy, panic, drink, receive, cheer) still shift a little and are not held to this yet.
 const cycles = Object.entries(gestures).filter(([name]) => ["wipeBrow", "stoop", "slump", "faint", "headache", "drained"].includes(name));
 
-const standing = (frame) => frame.bodyPose === undefined && frame.legs === undefined && frame.lieSide === undefined && frame.headOrientation === undefined;
+// A leaning frame moves the legs and the feet with them, by a pixel, so it is not held to this either.
+const standing = (frame) => frame.bodyPose === undefined && frame.legs === undefined && frame.lieSide === undefined && frame.headOrientation === undefined && frame.lean === undefined;
 
 for (const [lookName, look] of Object.entries(looks)) {
     for (const view of views) {

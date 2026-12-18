@@ -6,7 +6,7 @@ import type { AvatarFrame } from "./cycles";
  * (`{ ...avatar, ...frame }`) to draw it. Each is a short loop of poses: how long to hold each frame is up to the game, but about a third of a second a
  * frame suits all of them. Anything held in the hand (a cup, a loaf) is the game's own: `avatarHands` says where the hand is in each frame.
  */
-export type GestureFrame = Pick<AvatarConfig, "armPose" | "armSide" | "expression" | "blush" | "eyePose" | "mouthPose" | "emote" | "cycleRoom" | "headPose" | "headOrientation" | "complexion" | "bodyPose" | "legs" | "lieSide">;
+export type GestureFrame = Pick<AvatarConfig, "armPose" | "armSide" | "expression" | "blush" | "eyePose" | "mouthPose" | "emote" | "cycleRoom" | "headPose" | "headOrientation" | "complexion" | "bodyPose" | "legs" | "lieSide" | "lean" | "headHeight">;
 
 const frames = (list: readonly (AvatarFrame | GestureFrame)[]): readonly GestureFrame[] => list as readonly GestureFrame[];
 
@@ -56,7 +56,7 @@ export const panicGesture = frames([{ armPose: "raised", expression: "surprised"
  * Tiredness, in the order Harvest Moon shows it. Each is a sequence to play once, slowly (about two thirds of a second a frame), when the state is
  * reached: the last frame is the pose to hold afterwards for the ones that stay (`stoop`, `slump`, `faint`, `drained`), and the first frame is the
  * pose she was in before. `wipeBrow` and `headache` are small and end where they began. The first four are for spent strength: wiping the brow (the hand
- * holds a cloth, which is the game's own: see `avatarHands`), stooping with the hands on the knees, sitting down on the ground, and fainting, lying with a
+ * holds a cloth, which is the game's own: see `avatarHands`), stooping with the hands on the knees, sitting down on the ground, and fainting: swaying on the feet, then falling and lying with a
  * green face. The last two are for being worn out over days: holding the head and shaking it, and sitting on the ground holding it with a blue face.
  * A frame may set `headOrientation` (a shaken head turns): the game decides what to do with it.
  */
@@ -91,12 +91,18 @@ export const slumpGesture = withRoom(frames([
     { ...slumped, eyePose: "closed", emote: "sweatdrop" },
     { ...slumped }
 ]));
+/** Swaying on the feet, the eyes closed and the arms out for balance. */
+const swaying = { armPose: "out", eyePose: "closed", expression: "frown" } as const;
 export const faintGesture = withRoom(frames([
-    { ...stooped, eyePose: "closed" },
-    { ...sat, eyePose: "closed", emote: "dizzy" },
-    { ...sat, eyePose: "closed", complexion: "green", emote: "dizzy" },
-    { bodyPose: "lie", lieSide: "right", complexion: "green", eyePose: "closed", emote: "dizzy" },
-    { bodyPose: "lie", lieSide: "right", complexion: "green", eyePose: "closed" }
+    { ...swaying, lean: "left" },
+    { ...swaying, lean: "right" },
+    { ...swaying, lean: "left" },
+    // Going over to the left: the head lower and over, the hands down and the right arm out to the left.
+    { ...swaying, armPose: "fall", lean: "left", headPose: "lowered" },
+    // Down on the ground, belly down, the head held up.
+    { ...swaying, bodyPose: "prone" },
+    // Down on the ground, the head resting nearer it.
+    { ...swaying, bodyPose: "prone", headHeight: "ground" }
 ]));
 export const headacheGesture = withRoom(frames([
     { armPose: "down", expression: "neutral" },

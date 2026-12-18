@@ -1,9 +1,11 @@
 import type { Layer } from "../core/compose";
-import type { PixelMask } from "../core/maskUtils";
+import { mirrorMask, type PixelMask } from "../core/maskUtils";
 import { SLOT, type Sprite } from "../core/sprite";
 import { tongueInsideMask } from "./masks/face/tongueInside.mask";
 import { eyesFrontClosedMask } from "./masks/face/eyesFrontClosed.mask";
 import { eyesSideClosedMask } from "./masks/face/eyesSideClosed.mask";
+import { eyesFrontClosedFrownMask } from "./masks/face/eyesFrontClosedFrown.mask";
+import { eyesSideClosedFrownMask } from "./masks/face/eyesSideClosedFrown.mask";
 import { bubbleLargeMask } from "./masks/face/bubbleLarge.mask";
 import { bubbleSmallMask } from "./masks/face/bubbleSmall.mask";
 import { mouthFrontMask } from "./masks/face/mouthFront.mask";
@@ -113,11 +115,13 @@ const across = (x: number, width: number) => 2 * MIDDLE - x - width + 1;
 /**
  * The closed eyes, in `colour` (the outline of the skin, not the colour of the eyes). They replace the open ones, so the caller leaves those out. Each
  * is a line on the place of its open eye, reaching outward, so the two are as far apart as the open eyes were. Front and in profile only (from behind
- * there is no face).
+ * there is no face). A `frowning` pair has a pixel above, one in from the inner end of each eye (the end nearest the nose), so the lids slant down toward it; the frown then has no mouth.
  */
-export function closedEyes(orientation: HeadOrientation, colour: string): Layer[] {
-    if (orientation === "front") return [part(eyesFrontClosedMask, colour, EYES_FRONT_X, EYES_Y)];
+export function closedEyes(orientation: HeadOrientation, colour: string, frowning = false): Layer[] {
+    if (orientation === "front") return [part(frowning ? eyesFrontClosedFrownMask : eyesFrontClosedMask, colour, EYES_FRONT_X, EYES_Y)];
     if (orientation === "back") return [];
+    // In profile the frowning eye has a pixel above it, at the end nearest the nose, so it is a row taller and starts a row higher.
+    if (frowning) return [part(orientation === "right" ? eyesSideClosedFrownMask : mirrorMask(eyesSideClosedFrownMask), colour, orientation === "right" ? EYE_SIDE_X : across(EYE_SIDE_X, 3), EYES_Y)];
     return [part(eyesSideClosedMask, colour, orientation === "right" ? EYE_SIDE_X : across(EYE_SIDE_X, 2), EYES_Y + 1)];
 }
 
@@ -158,7 +162,7 @@ function expressionLayers(expression: Expression, orientation: HeadOrientation):
 }
 
 /** The open mouth, the tongue out of it and the snot bubble, as layers over the face, for the poses given. Nothing is drawn from behind. */
-export function faceLayers(poses: Pick<FacePoses, "mouthPose" | "tonguePose" | "snot" | "snotNostril"> & Partial<Pick<FacePoses, "expression" | "blush">>, orientation: HeadOrientation, blushColour = "#e08a8a"): Layer[] {
+export function faceLayers(poses: Pick<FacePoses, "mouthPose" | "tonguePose" | "snot" | "snotNostril"> & Partial<Pick<FacePoses, "expression" | "blush" | "eyePose">>, orientation: HeadOrientation, blushColour = "#e08a8a"): Layer[] {
     if (orientation === "back") return [];
     const out: Layer[] = poses.blush === "flushed" ? blushLayers(orientation, blushColour) : [];
     const front = orientation === "front";
@@ -170,7 +174,8 @@ export function faceLayers(poses: Pick<FacePoses, "mouthPose" | "tonguePose" | "
         // The tongue is in the mouth, red, a pixel at the bottom of it; with it out, it goes on from there.
         out.push(front ? part(tongueInsideMask, faceInk.tongue, MIDDLE, 5) : part(tongueInsideMask, faceInk.tongue, right ? TONGUE_INSIDE_SIDE_X : across(TONGUE_INSIDE_SIDE_X, 1), 4));
     }
-    else if (poses.expression) out.push(...expressionLayers(poses.expression, orientation));
+    // A frown with the eyes closed is shown by the eyes alone, with no mouth.
+    else if (poses.expression && !(poses.expression === "frown" && poses.eyePose === "closed")) out.push(...expressionLayers(poses.expression, orientation));
     if (poses.tonguePose === "out") out.push(front ? part(tongueFrontMask, faceInk.tongue, MIDDLE, 5) : part(tongueSideMask, faceInk.tongue, right ? TONGUE_OUT_SIDE_X : across(TONGUE_OUT_SIDE_X, 1), 4));
     if (poses.snot !== "none") {
         const small = poses.snot === "small";

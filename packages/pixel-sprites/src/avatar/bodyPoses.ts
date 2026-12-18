@@ -7,7 +7,7 @@ import type { Raster } from "../core/compose";
  *
  * A pose is made from the avatar itself, once its hair, face, skin and clothes are drawn, so every look, outfit and growth stage has all of them.
  */
-export const bodyPoses = { stand: 1, sit: 1, sitFloor: 1, lie: 1 } as const;
+export const bodyPoses = { stand: 1, sit: 1, sitFloor: 1, lie: 1, prone: 1 } as const;
 export type BodyPose = keyof typeof bodyPoses;
 
 /** How the legs are when sitting on the floor. */
@@ -17,6 +17,20 @@ export type FloorLegs = keyof typeof floorLegs;
 /** Which end of the avatar the head is at when lying down. */
 export const lieSides = { left: 1, right: 1 } as const;
 export type LieSide = keyof typeof lieSides;
+
+/**
+ * How a standing body leans, as it does when swaying or about to fall: the head, with its hair and scarf, and the body are each moved
+ * over as a whole, to the `left` or the `right` of the picture, the head furthest (two pixels to the left, one to the right), and the legs, shoes and all, go over with the body
+ * but for the bottom row, the soles, which stay where the feet stand. Only a standing body has one.
+ */
+export const LEAN_SHIFT = { head: 2, headRight: 1, body: 1, legs: 1 } as const;
+
+export const leans = { none: 1, left: 1, right: 1 } as const;
+
+/** How high the head is held when lying `prone`: `raised`, with the chin level with the top of the hands, or `ground`, with it down on the ground. */
+export const headHeights = { raised: 1, ground: 1 } as const;
+export type HeadHeight = keyof typeof headHeights;
+export type Lean = keyof typeof leans;
 
 /** Where something is in a picture, in pixels from its top-left corner. */
 export type Point = { x: number; y: number };
@@ -383,6 +397,8 @@ function poseAvatarMarked(standing: Raster, o: PoseOptions): Posed {
     const feet = { x: standing.width / 2, y: standing.height };
     if (o.pose === "stand") return { raster: standing, at: identity, seat: feet };
     if (o.pose === "lie") return lying(standing, o);
+    // Lying prone is drawn whole by the avatar, from its parts, so the picture comes through.
+    if (o.pose === "prone") return { raster: standing, at: identity, seat: feet };
     const inProfile = o.profile === "left" || o.profile === "right";
     if (o.pose === "sit") {
         if (inProfile) return sittingInProfile(standing, o, false);

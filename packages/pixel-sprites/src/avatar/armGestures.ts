@@ -11,7 +11,7 @@ import type { HeadOrientation } from "./orientation";
  */
 
 /** The poses an arm can take besides the walking ones (`down`, `forward` and `back`). */
-export const gesturePoses = { raised: 1, cheer: 1, out: 1, reach: 1, carry: 1, drink: 1, wave: 1, point: 1, work: 1, brow: 1, browAcross: 1, head: 1, knees: 1 } as const;
+export const gesturePoses = { raised: 1, cheer: 1, out: 1, reach: 1, carry: 1, drink: 1, wave: 1, point: 1, work: 1, brow: 1, browAcross: 1, head: 1, knees: 1, fall: 1 } as const;
 export type GesturePose = keyof typeof gesturePoses;
 export const isGesturePose = (pose: string): pose is GesturePose => pose in gesturePoses;
 
@@ -26,6 +26,8 @@ type Point = readonly [number, number];
 /** The path of an arm from the front and in profile (facing right), as the top-left corner of each two-pixel square along it. The last one is the hand. */
 interface Paths {
     readonly front: readonly Point[];
+    /** The character's left arm from the front, when it is not the right arm's path flipped. */
+    readonly frontLeft?: readonly Point[];
     readonly side: readonly Point[];
     /** Whether the hand is drawn over the face and head, as it is to the mouth. */
     readonly overHead?: true;
@@ -50,7 +52,9 @@ const PATHS: Record<GesturePose, Paths> = {
     // Both hands holding the head at the temples, as in a headache.
     head: { front: [[1, 0], [-1, -2], [-1, -5], [1, -7]], side: [[5, 0], [8, -2], [9, -5], [8, -7]], overHead: true },
     // Hands on the knees, bent over: both arms reach down and in.
-    knees: { front: [[1, 0], [0, 3], [1, 6]], side: [[5, 0], [7, 3], [9, 6]], inFront: true }
+    knees: { front: [[1, 0], [0, 3], [1, 6]], side: [[5, 0], [7, 3], [9, 6]], inFront: true },
+    // Going over to the left: the right arm flung out and down to the left of the picture, the left arm hanging.
+    fall: { front: [[1, 1], [-1, 2], [-3, 5]], frontLeft: [[1, 1], [1, 4], [1, 6]], side: [[5, 1], [8, 2], [11, 4]] }
 };
 
 /** The columns the arms are set about, as the arm masks are: 0 to 12. A path flipped for the other arm goes to `MIRROR - x - 1` for a square at `x`. */
@@ -149,7 +153,8 @@ export function gestureFigure(pose: GesturePose, side: ArmSide, view: HeadOrient
         for (const own of sidesOf(pose, side)) {
             // The right arm is the path as it is from the front (the viewer's left), and the viewer's right from behind.
             const onViewersLeft = (own === "right") === (view === "front");
-            const cells = armCells(behind ? PATHS[pose].front.slice(0, 2) : PATHS[pose].front, !onViewersLeft, false);
+            const path = own === "left" ? (PATHS[pose].frontLeft ?? PATHS[pose].front) : PATHS[pose].front;
+            const cells = armCells(behind ? path.slice(0, 2) : path, !onViewersLeft, false);
             arms.push({ ...(behind ? { ...cells, arm: [...cells.arm, ...cells.hand], hand: [] } : cells), own });
         }
     }

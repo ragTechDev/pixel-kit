@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { avatarHands, avatarSeat, bodyPoses, buildAvatar, floorLegs, lieSides, resolveAvatarConfig } from "../dist/index.js";
+import { avatarHands, avatarSeat, bodyPoses, buildAvatar, floorLegs, headHeights, leans, lieSides, resolveAvatarConfig } from "../dist/index.js";
 
 const look = (r) => `${r.width}x${r.height}:${[...r.px].map((p) => r.colors[p]).join(",")}`;
 const views = ["front", "right", "left", "back"];
@@ -8,7 +8,7 @@ const stages = ["child", "teen", "adult"];
 
 test("standing is the avatar as it was, and a body pose only keeps the choices that mean something", () => {
     assert.equal(resolveAvatarConfig({}).bodyPose, "stand");
-    assert.deepEqual(Object.keys(bodyPoses), ["stand", "sit", "sitFloor", "lie"]);
+    assert.deepEqual(Object.keys(bodyPoses), ["stand", "sit", "sitFloor", "lie", "prone"]);
     assert.deepEqual(Object.keys(floorLegs), ["crossed", "splayed"]);
     assert.deepEqual(Object.keys(lieSides), ["left", "right"]);
     assert.equal(resolveAvatarConfig({ bodyPose: "bogus" }).bodyPose, "stand");
@@ -145,6 +145,87 @@ test("splayed feet are the same distance apart whatever hangs beside the legs", 
         }
     }
     assert.equal(spreads.size, 1, `spreads: ${[...spreads]}`);
+});
+
+test("leaning moves the head, the body and the legs over, each as a whole", () => {
+    assert.deepEqual(Object.keys(leans), ["none", "left", "right"]);
+    const upright = buildAvatar();
+    const span = (r, y) => {
+        const xs = [...r.px.slice(y * r.width, (y + 1) * r.width)].flatMap((v, x) => (v ? [x] : []));
+        return xs.length ? [xs[0], xs[xs.length - 1]] : null;
+    };
+    for (const [lean, toward] of [["left", -1], ["right", 1]]) {
+        const leant = buildAvatar({ lean });
+        assert.equal(leant.height, upright.height);
+        const pad = (leant.width - upright.width) / 2;
+        assert.ok(pad > 0 && Number.isInteger(pad), "room each side");
+        // How far each row has moved, from the standing picture's own row.
+        const moved = (y) => span(leant, y)[0] - pad - span(upright, y)[0];
+        // The head, hair and all, moves as a block: every row of it by the same amount, so nothing is bent, and the furthest of the three.
+        const head = Array.from({ length: 10 }, (_, y) => moved(y));
+        assert.equal(new Set(head).size, 1, `the head is not bent: ${head}`);
+        assert.equal(Math.sign(head[0]), toward);
+        // The legs and shoes go over with the body, and the soles stay where the feet stand.
+        const legs = Array.from({ length: 5 }, (_, i) => moved(upright.height - 5 + i));
+        assert.deepEqual(legs, [toward, toward, toward, toward, 0], `the legs slant to the feet: ${legs}`);
+    }
+    assert.equal(buildAvatar({ lean: "left" }).width, buildAvatar({ lean: "right" }).width, "the room is the same both ways");
+    // Only a standing body leans, and a lean of none is the picture as it was.
+    assert.equal(resolveAvatarConfig({ bodyPose: "sit", lean: "left" }).lean, "none");
+    assert.equal(resolveAvatarConfig({ bodyPose: "lie", lean: "right" }).lean, "none");
+    assert.equal(resolveAvatarConfig({ lean: "sideways" }).lean, "none");
+    assert.deepEqual([...buildAvatar({ lean: "none" }).px], [...upright.px]);
+});
+
+test("lying prone is the head over half of the torso, the leg along the ground and the arms out, and the head's height can be changed", () => {
+    assert.deepEqual(Object.keys(headHeights), ["raised", "ground"]);
+    const prone = buildAvatar({ bodyPose: "prone", armPose: "out" });
+    assert.ok(prone.height < buildAvatar().height, "lower than standing");
+    const top = (r) => { let y = 0; while (y < r.height && ![...r.px.slice(y * r.width, (y + 1) * r.width)].some(Boolean)) y += 1; return y; };
+    const ground = buildAvatar({ bodyPose: "prone", armPose: "out", headHeight: "ground" });
+    assert.equal(ground.width, prone.width, "one width");
+    assert.equal(ground.height, prone.height, "one height");
+    assert.ok(top(ground) > top(prone), "the head is lower on the ground");
+    // Only a prone body has a head height, and a prone body does not lean or walk.
+    assert.equal(resolveAvatarConfig({ headHeight: "ground" }).headHeight, "raised");
+    assert.equal(resolveAvatarConfig({ bodyPose: "prone", lean: "left", legPose: "contactLeft" }).lean, "none");
+    assert.equal(resolveAvatarConfig({ bodyPose: "prone", headHeight: "ground" }).headHeight, "ground");
+    assert.equal(resolveAvatarConfig({ bodyPose: "prone", headHeight: "sky" }).headHeight, "raised");
+});
+
+test("leaning does not bend hair or a headscarf", () => {
+    // The top rows are the head alone, with its hair or scarf: each is the upright row moved over, all by the same amount, so nothing is bent.
+    const first = (r, y) => [...r.px.slice(y * r.width, (y + 1) * r.width)].findIndex((v) => v);
+    for (const look of [{ hairLength: "midBack", backHairStyle: "lowPigtails" }, { hairLength: "midBack", backHairStyle: "looseBlunt" }, { hairAccessory: "headscarf" }]) {
+        for (const lean of ["left", "right"]) {
+            const upright = buildAvatar(look);
+            const leant = buildAvatar({ ...look, lean });
+            const pad = (leant.width - upright.width) / 2;
+            const shifts = Array.from({ length: 8 }, (_, y) => first(leant, y) - pad - first(upright, y));
+            assert.equal(new Set(shifts).size, 1, `${JSON.stringify(look)} ${lean}: ${shifts}`);
+        }
+    }
+});
+
+test("closed eyes with a frown have a pixel above, one in from the inner end of each, and no mouth", () => {
+    const eyes = (headOrientation, expression) => {
+        const r = buildAvatar({ headOrientation, eyePose: "closed", expression, hairLength: "bald" });
+        return { r, at: (x, y) => r.px[y * r.width + x] };
+    };
+    const diff = (a, b) => [...a.r.px].flatMap((v, i) => (v !== b.r.px[i] ? [[i % a.r.width, Math.floor(i / a.r.width)]] : []));
+    for (const headOrientation of ["front", "right", "left"]) {
+        const added = diff(eyes(headOrientation, "neutral"), eyes(headOrientation, "frown"));
+        // Only the eyes change, and from the front it is two pixels, one for each, at the same height and mirrored; in profile it is the one eye.
+        assert.equal(added.length, headOrientation === "front" ? 2 : 1, headOrientation);
+        assert.equal(new Set(added.map(([, y]) => y)).size, 1, "on the row above the eyes");
+        if (headOrientation === "front") assert.equal(added[0][0] + added[1][0], eyes("front", "neutral").r.width - 1, "mirrored about the middle");
+    }
+    // Other expressions, and open eyes, leave the eyes alone.
+    const plain = eyes("front", "neutral");
+    // They draw a mouth, which is lower down, so only the rows of the eyes and the one above are compared.
+    for (const expression of ["smile", "grin", "surprised"]) assert.equal(diff(plain, eyes("front", expression)).filter(([, y]) => y <= 8).length, 0, expression);
+    const open = (expression) => buildAvatar({ expression, hairLength: "bald" });
+    assert.deepEqual([...open("frown").px].slice(0, 8 * open("frown").width), [...open("neutral").px].slice(0, 8 * open("neutral").width));
 });
 
 test("sitting on the floor, shoes the colour of the clothes do not change the shape", () => {

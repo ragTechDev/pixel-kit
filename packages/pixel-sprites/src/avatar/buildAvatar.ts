@@ -1,5 +1,5 @@
 import { shadeWeakMap } from "../core/light";
-import { bodyPoses, floorLegs, lieSides, poseAvatar, withMark, type BodyPose, type FloorLegs, type LieSide, type Point } from "./bodyPoses";
+import { bodyPoses, floorLegs, headHeights, LEAN_SHIFT, leans, lieSides, poseAvatar, withMark, type BodyPose, type FloorLegs, type HeadHeight, type Lean, type LieSide, type Point } from "./bodyPoses";
 import { allEmoteLayers, emoteLayers, emotes, type Emote } from "./emotes";
 import { armSides, gestureFigure, gestureRoom, gesturePoses, isGesturePose, oneArmGestures, type ArmSide, type PlacedMask } from "./armGestures";
 import { composeSprites, layerBounds, type Bounds, type Layer, type Raster } from "../core/compose";
@@ -135,11 +135,15 @@ export interface AvatarConfig {
         cycleRoom?: CycleRoom;
     /** How the body is held: `stand` (the default), `sit` on a seat, `sitFloor` on the ground or `lie` down on the back. */
     bodyPose?: BodyPose;
+    /** Lying `prone`, how high the head is held: `raised`, the chin level with the top of the hands, or `ground`, the chin on the ground. Only `prone` has one. */
+    headHeight?: HeadHeight;
     /** How the legs are when sitting on the floor: `crossed` or `splayed`. Only `sitFloor` has one. */
     legs?: FloorLegs;
     /** Which end the head is at when lying down. Only `lie` has one. */
     lieSide?: LieSide;
     legPose?: LegPose;
+    /** A standing body `none` (upright) or leaning to the `left` or `right` of the picture, the head, the body and the legs each moved over whole: swaying, or about to fall. Only `stand` has one. */
+    lean?: Lean;
     /** The eyes `open`, `closed` in a line (a blink or a sleep), `happy` (small arcs) or in a `wink`. */
     eyePose?: EyePose;
     /** What a closed mouth shows: `neutral` (none), `smile`, `grin`, `frown` or `surprised`. An open mouth takes over from it. */
@@ -194,9 +198,11 @@ export const defaultAvatarConfig: Readonly<Required<Omit<AvatarConfig, PieceColo
     emote: "none",
     cycleRoom: "off",
     bodyPose: "stand",
+    headHeight: "raised",
     legs: "crossed",
     lieSide: "right",
     legPose: "neutral",
+    lean: "none",
     eyePose: "open",
     expression: "neutral",
     blush: "none",
@@ -241,9 +247,11 @@ const allowed: { [K in Exclude<keyof AvatarConfig, PieceColorField>]-?: object }
     emote: emotes,
     cycleRoom: cycleRooms,
     bodyPose: bodyPoses,
+    headHeight: headHeights,
     legs: floorLegs,
     lieSide: lieSides,
     legPose: legPoses,
+    lean: leans,
     eyePose: eyePoses,
     expression: expressions,
     blush: blushes,
@@ -281,6 +289,8 @@ export function resolveAvatarConfig(config: AvatarConfig = {}): ResolvedAvatarCo
     if (out.bodyPose !== "sitFloor") out.legs = defaultAvatarConfig.legs;
     if (out.bodyPose !== "lie") out.lieSide = defaultAvatarConfig.lieSide;
     if (out.bodyPose !== "stand") out.legPose = defaultAvatarConfig.legPose;
+    if (out.bodyPose !== "stand") out.lean = defaultAvatarConfig.lean;
+    if (out.bodyPose !== "prone") out.headHeight = defaultAvatarConfig.headHeight;
     // Hair too short to tie up can only be loose.
     if (!backHairStylesFor(out.hairLength as HairLength).includes(out.backHairStyle as BackHairStyle)) out.backHairStyle = "looseBlunt";
     // Hair above the shoulders has no choice to make, so equivalent configs match.
@@ -592,6 +602,7 @@ function composeAvatar(config: AvatarConfig): { raster: Raster; hands: AvatarHan
     const SHOE_MARKS = ["", "#fe0001", "#fe0002", "#fe0003", "#fe0004"] as const;
     const shoes = (coversFeet ? [] : piece(garmentLayersFor(shoeStyles[c.shoeStyle], o), c.shoeColor)).map((g) => ({
         ...g,
+        legs: true as const,
         ...(markShoes ? { slots: SHOE_MARKS } : {}),
         ...(underSkirt ? { placement: "overBody" as const } : {}),
         ...(feetOnly ? { mask: lastRow(g.poses?.[c.legPose] ?? g.mask), poses: undefined } : {})
@@ -618,7 +629,7 @@ function composeAvatar(config: AvatarConfig): { raster: Raster; hands: AvatarHan
             return [...(underSkirt ? shoes : []), ...whole, ...(underSkirt ? [] : shoes)];
         }
         const top = piece(garmentLayersFor(topDefinition, o), c.topColor);
-        const bottom = piece(garmentLayersFor(bottomDefinition, o).map((l) => swingLayer(l, pose, o)), c.bottomColor);
+        const bottom = piece(garmentLayersFor(bottomDefinition, o).map((l) => swingLayer(l, pose, o)), c.bottomColor).map((l) => ({ ...l, legs: true as const }));
         return topOverBottom ? [...(underSkirt ? shoes : []), ...bottom, ...top, ...(underSkirt ? [] : shoes)] : [...top, ...(underSkirt ? shoes : []), ...bottom, ...(underSkirt ? [] : shoes)];
     };
     const garments = garmentsFor(c.legPose);
@@ -630,10 +641,16 @@ function composeAvatar(config: AvatarConfig): { raster: Raster; hands: AvatarHan
     const withoutGestureSide = (mask: PixelMask): PixelMask =>
         !oneArm ? mask : mask.map((row) => [...row].map((ch, i) => (gestureOnViewersLeft ? (i < 6 ? "0" : ch) : i > 6 ? "0" : ch)).join(""));
     const garmentPose = oneArm ? "down" : c.armPose;
+    // What is worn on the legs (pants, a skirt, shoes) goes with them when the body leans.
+    const wornOnLegs = new Set<Layer>();
     const garmentsAt = (placement: GarmentPlacement) =>
         garments
             .filter((g) => g.placement === placement && (!g.armPoses || g.armPoses.includes(garmentPose)))
-            .map((g) => layer(g.armPoses ? withoutGestureSide(g.poses?.[c.legPose] ?? g.mask) : (g.poses?.[c.legPose] ?? g.mask), g.slots, g.offsetX, g.offsetY));
+            .map((g) => {
+                const placed = layer(g.armPoses ? withoutGestureSide(g.poses?.[c.legPose] ?? g.mask) : (g.poses?.[c.legPose] ?? g.mask), g.slots, g.offsetX, g.offsetY);
+                if ("legs" in g) wornOnLegs.add(placed);
+                return placed;
+            });
     const hairBody = [hair[SLOT.base], hair[SLOT.shadow], hair[SLOT.highlight]];
     // A texture widens the mask on both sides, so the layer moves left by the same amount to stay in place.
     const hairLayer = (h: HairLayer): Layer => ({
@@ -706,7 +723,7 @@ function composeAvatar(config: AvatarConfig): { raster: Raster; hands: AvatarHan
     // The back of the head has no face. In profile one eye sits near the face side of the head.
     const eyeLayers: Layer[] = settled(
         c.eyePose === "closed" || (c.eyePose === "wink" && hv !== "front")
-            ? closedEyes(hv, skin[SLOT.outline])
+            ? closedEyes(hv, skin[SLOT.outline], c.eyePose === "closed" && c.expression === "frown")
             : c.eyePose === "happy"
               ? happyEyes(hv, skin[SLOT.outline])
               : c.eyePose === "wink"
@@ -774,10 +791,11 @@ function composeAvatar(config: AvatarConfig): { raster: Raster; hands: AvatarHan
         const squashed = squashCached(lastRow(maskForView(headMasks, "front")), ANCHOR.head.x, ANCHOR.head.y, stage, "front", true);
         return moved([{ sprite: flatSprite(squashed.mask, false), slots: skin, x: squashed.x, y: squashed.y }]);
     })();
+    const hairBehind: Layer[] = bowed ? [] : moved(hairAt("behindBody"));
     const layers: Layer[] = [
         ...(headBehind ? [...headParts, ...scarfOver, ...hairTop] : []),
         ...hairHung,
-        ...(bowed ? [] : moved(hairAt("behindBody"))),
+        ...hairBehind,
         ...garmentsAt("behindBody"),
         ...(coversFeet ? [] : [legs]),
         torso,
@@ -799,6 +817,14 @@ function composeAvatar(config: AvatarConfig): { raster: Raster; hands: AvatarHan
         // An emote is over everything, set about the head as it is (a lowered head takes it down too).
         ...emoteOver
     ];
+
+    // A standing body leans in parts, each moved over whole so none is bent: the head with its hair, scarf and mark, the body, and the legs with what is worn on them.
+    const prone = c.bodyPose === "prone";
+    const leaning = c.bodyPose === "stand" && (c.lean === "left" || c.lean === "right") && !(bowed && inProfile);
+    const toward = c.lean === "left" ? -1 : 1;
+    const leanShift = leaning ? { head: (toward < 0 ? LEAN_SHIFT.head : LEAN_SHIFT.headRight) * toward, body: toward * LEAN_SHIFT.body, legs: toward * LEAN_SHIFT.legs } : { head: 0, body: 0, legs: 0 };
+    const onHead = new Set<Layer>([...headParts, ...scarfOver, ...chin, ...hairTop, ...hairHung, ...hairBehind, ...emoteOver]);
+    const leant = !leaning ? layers : layers.map((l) => ({ ...l, x: l.x + (l === legs || wornOnLegs.has(l) ? leanShift.legs : onHead.has(l) ? leanShift.head : leanShift.body) }));
 
     // Bounds include every candidate layer (even pose-hidden ones) and the front-view body, so the
     // avatar keeps the same size and alignment across poses and when it turns.
@@ -851,20 +877,22 @@ function composeAvatar(config: AvatarConfig): { raster: Raster; hands: AvatarHan
     ]);
     // A cycle's picture is wider than the plain avatar's, and a game that sets pictures down by their middle would move the avatar when the cycle begins. So the room
     // is made the same on both sides of the plain avatar: its middle is the picture's middle, and the avatar stays where it stands.
-    const bounds: Bounds = (() => {
+    const roomed: Bounds = (() => {
         if (c.cycleRoom !== "on") return grown;
-        const plain = composeAvatar({ ...c, headPose: "level", armPose: "down", emote: "none", bodyPose: "stand", cycleRoom: "off" }).bounds;
+        const plain = composeAvatar({ ...c, headPose: "level", armPose: "down", emote: "none", bodyPose: "stand", lean: "none", cycleRoom: "off" }).bounds;
         const pad = Math.max(0, plain.x - Math.min(plain.x, grown.x), Math.max(plain.x + plain.width, grown.x + grown.width) - (plain.x + plain.width));
         // Standing, nothing goes under the feet: the room a turned head takes is only a box about it, and its corner can reach lower than the ground, which would lift the avatar.
         const bottom = c.bodyPose === "stand" ? plain.y + plain.height : Math.max(grown.y + grown.height, plain.y + plain.height);
         return { x: plain.x - pad, width: plain.width + 2 * pad, y: Math.min(grown.y, plain.y), height: bottom - Math.min(grown.y, plain.y) };
     })();
+    // A leaning body has room each side for how far the head goes, so the feet stay near the picture's middle.
+    const bounds: Bounds = leaning ? { ...roomed, x: roomed.x - LEAN_SHIFT.head, width: roomed.width + 2 * LEAN_SHIFT.head } : roomed;
 
     const handsAt: AvatarHands = {};
     if (gesture) {
         for (const side of ["left", "right"] as const) {
             const at = gesture.hands[side];
-            if (at) handsAt[side] = { x: ANCHOR.arms.x + at[0] - bounds.x, y: shiftedRow(GESTURE_Y + at[1], droppedRows[stage]) - bounds.y };
+            if (at) handsAt[side] = { x: ANCHOR.arms.x + at[0] - bounds.x + leanShift.body, y: shiftedRow(GESTURE_Y + at[1], droppedRows[stage]) - bounds.y };
         }
     }
     // The turned head, with the part of the scarf above the neck; the drape of the scarf below it stays on the shoulders, over the body.
@@ -884,8 +912,130 @@ function composeAvatar(config: AvatarConfig): { raster: Raster; hands: AvatarHan
     }
     // A head bowed in profile is turned in the picture, and the mark (a sweatdrop) is set over it afterwards, upright.
     const bowing = bowed && inProfile;
-    const standing = bowing ? bowedFigure() : composeSprites(layers, bounds);
+    if (prone) {
+        // Fallen: the head, in front, over half of the body upright below it, and the arms along the ground.
+        const bare = (r: Raster): Raster => r;
+        const notBody = new Set<Layer>([...onHead, ...(gesture ? gestureArm : []), arms, hands, ...handsUnder, ...armOverClothes]);
+        const bodyAll = composeSprites(layers.filter((l) => !notBody.has(l)), bounds);
+        const behindHair = (l: Layer) => hairBehind.includes(l) || hairHung.includes(l);
+        const headAll = composeSprites(layers.filter((l) => onHead.has(l) && !behindHair(l)), bounds);
+        const hairAll = composeSprites(layers.filter(behindHair), bounds);
+        const crop = (r: Raster): { r: Raster; x: number; y: number } => {
+            let x0 = r.width, y0 = r.height, x1 = -1, y1 = -1;
+            for (let i = 0; i < r.px.length; i += 1) if (r.px[i]) { const x = i % r.width, y = Math.floor(i / r.width); x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+            const w = x1 - x0 + 1, h = y1 - y0 + 1;
+            const px = new Uint8Array(w * h);
+            for (let y = 0; y < h; y += 1) for (let x = 0; x < w; x += 1) px[y * w + x] = r.px[(y0 + y) * r.width + x0 + x];
+            return { r: { width: w, height: h, colors: r.colors, px }, x: x0, y: y0 };
+        };
+        // Prone: the head in front, over half of the torso upright, with the legs stretched out along the ground from it (the near leg only) and the arms in front.
+        const cropped = crop(bare(bodyAll));
+        const legsRow = Math.max(1, shiftedRow(ANCHOR.legs.y, droppedRows[stage]) - bounds.y - cropped.y);
+        const full = cropped.r;
+        const torso: Raster = { ...full, height: Math.ceil(legsRow / 2), px: full.px.slice(0, Math.ceil(legsRow / 2) * full.width) };
+        // The legs, turned so the hips are on the left and the feet to the right, one of them hidden behind the other.
+        const legRows = full.height - legsRow;
+        const legPx = new Uint8Array(full.width * legRows);
+        for (let y = 0; y < legRows; y += 1) for (let x = 0; x < Math.ceil(full.width / 2); x += 1) legPx[y * full.width + x] = full.px[(legsRow + y) * full.width + x];
+        const turnedLegs = new Uint8Array(full.width * legRows);
+        for (let y = 0; y < full.width; y += 1) for (let x = 0; x < legRows; x += 1) turnedLegs[y * legRows + x] = legPx[x * full.width + (full.width - 1 - y)];
+        const flatLegs = legRows > 0 ? crop({ width: legRows, height: full.width, colors: full.colors, px: turnedLegs }).r : undefined;
+        // Only the foot (the shoe, the last three columns of the leg) is tilted, about 20 degrees, and set a pixel below the ground, the hands' bottom row: the toe is the lowest.
+        const FOOT_RAISE = [0, 0, -1];
+        const legs: Raster | undefined = flatLegs && (() => {
+            const h = flatLegs.height + 1;
+            const out = new Uint8Array(flatLegs.width * h);
+            for (let y = 0; y < flatLegs.height; y += 1) {
+                for (let x = 0; x < flatLegs.width; x += 1) {
+                    const raise = FOOT_RAISE[x - (flatLegs.width - FOOT_RAISE.length)] ?? 0;
+                    out[(y - raise) * flatLegs.width + x] = flatLegs.px[y * flatLegs.width + x];
+                }
+            }
+            return { ...flatLegs, height: h, px: out };
+        })();
+        const headCrop = crop(headAll);
+        const headImg = headCrop.r;
+        // The head is set by its face, not by everything about it: long hair or a headscarf hangs below the chin, and would otherwise lift the head off the body.
+        const face = moved([head])[0];
+        const chinRow = face.y + face.sprite.originY + face.sprite.height - 1 - bounds.y - headCrop.y;
+        const faceMiddle = Math.round(face.x + face.sprite.originX + face.sprite.width / 2 - bounds.x - headCrop.x);
+        // The hair at the back, which is behind everything else, the arms and hands included.
+        const hairCrop = hairAll.px.some(Boolean) ? crop(hairAll) : undefined;
+        // The arms, as the gesture draws them, held out along the ground in front of the head.
+        const armsIn = gesture ? crop(composeSprites(gestureArm, bounds)).r : undefined;
+        // Each arm is moved out 2 pixels, away from the middle.
+        const ARM_OUT = 2;
+        const reach: Raster | undefined = armsIn && (() => {
+            const middle = Math.floor(armsIn.width / 2);
+            const w = armsIn.width + 2 * ARM_OUT;
+            const out = new Uint8Array(w * armsIn.height);
+            for (let y = 0; y < armsIn.height; y += 1) for (let x = 0; x < armsIn.width; x += 1) out[y * w + x + (x < middle ? 0 : 2 * ARM_OUT)] = armsIn.px[y * armsIn.width + x];
+            return { ...armsIn, width: w, px: out };
+        })();
+        const armRows = reach?.height ?? 1;
+        // The middle of the face is over the middle of the arms, which are held out each side of it, and of the torso.
+        const centre = Math.max(faceMiddle, Math.ceil((reach?.width ?? 0) / 2));
+        const headX = centre - faceMiddle;
+        const torsoAt = centre - Math.floor(torso.width / 2);
+        const reachAt = centre - Math.floor((reach?.width ?? 0) / 2);
+        const LEGS_OVER = 5;
+        const width = Math.max(headX + headImg.width, torsoAt + torso.width + LEGS_OVER + (legs?.width ?? 0) - 1, reachAt + (reach?.width ?? 0));
+        // The ground is the bottom row of the hands. The chin is level with the top of the hands, and, with `headHeight: "ground"`, with the ground.
+        const handRows = gesture?.hand?.mask.length ?? 2;
+        const chinUp = c.headHeight === "ground" ? 0 : handRows - 1;
+        const FEET_BELOW = 1;
+        const height = chinRow + 1 + handRows - 1 + FEET_BELOW;
+        const colors: string[] = [full.colors[0]];
+        const px = new Uint8Array(width * height);
+        // Hair, a headscarf and a hair accessory are cut off where they go below the ground, the bottom row of the hands.
+        const hairInks = new Set<string>([...hair, ...accessorySlots]);
+        const put = (r: Raster, x0: number, y0: number, cutHair = false) => {
+            for (let i = 0; i < r.px.length; i += 1) {
+                const v = r.px[i];
+                if (!v) continue;
+                const x = x0 + (i % r.width);
+                const y = y0 + Math.floor(i / r.width);
+                if (x < 0 || x >= width || y < 0 || y >= height) continue;
+                if (cutHair && y > ground && hairInks.has(r.colors[v])) continue;
+                const at = colors.indexOf(r.colors[v]);
+                px[y * width + x] = at >= 0 ? at : colors.push(r.colors[v]) - 1;
+            }
+        };
+        const ground = height - 1 - FEET_BELOW;
+        const headY = ground - chinUp - chinRow;
+        if (hairCrop) put(hairCrop.r, headX + hairCrop.x - headCrop.x, headY + hairCrop.y - headCrop.y, true);
+        put(torso, torsoAt, ground - torso.height + 1);
+        if (legs) {
+            const legsAt = torsoAt + torso.width - 1 + LEGS_OVER;
+            // The bottom reaches out from the side of the torso to the leg: the leg's first column carried back to the torso.
+            for (let x = torsoAt + torso.width - 1; x < legsAt; x += 1) put({ ...legs, width: 1, px: legs.px.filter((_, i) => i % legs.width === 0) }, x, ground - legs.height + 2);
+            put(legs, legsAt, ground - legs.height + 2);
+        }
+        // The arm on the picture's left, furthest from the legs, is behind the face; the one on the right is in front of it.
+        const halves = reach && ((): [Raster, Raster] => {
+            const middle = Math.floor(reach.width / 2);
+            const cut = (keep: (x: number) => boolean): Raster => ({ ...reach, px: reach.px.map((v, i) => (keep(i % reach.width) ? v : 0)) });
+            return [cut((x) => x < middle), cut((x) => x >= middle)];
+        })();
+        if (halves) put(halves[0], reachAt, ground - reach.height + 1);
+        put(headImg, headX, headY, true);
+        if (halves) put(halves[1], reachAt, ground - reach.height + 1);
+        const figure: Raster = { width, height, colors, px };
+        return { raster: figure, hands: {}, seat: { x: Math.floor(width / 2), y: height - 1 }, bounds };
+    }
     const cutLegs = droppedRows[stage].filter((row) => row >= ANCHOR.legs.y && row <= ANCHOR.legs.y + 3).length;
+    // The legs lean with their shoes: all of them is over with the body but the soles, which stay where the feet stand, so each foot is tilted.
+    const upright = composeSprites(leant, bounds);
+    const standing = bowing ? bowedFigure() : !leaning ? upright : (() => {
+        const from = upright.height - 1;
+        const px = upright.px.slice();
+        for (let y = from; y < upright.height; y++) {
+            const row = px.slice(y * upright.width, (y + 1) * upright.width);
+            px.fill(0, y * upright.width, (y + 1) * upright.width);
+            row.forEach((v, x) => { if (v && x - leanShift.legs >= 0 && x - leanShift.legs < upright.width) px[y * upright.width + x - leanShift.legs] = v; });
+        }
+        return { ...upright, px };
+    })();
     // The columns the legs fill: the legs themselves and the pieces worn from the hips down (shoes, pants, skirt).
     const lowerLayers = [legs, ...[...piece(garmentLayersFor(bottomDefinition, o), c.bottomColor), ...shoes].map((g) => layer(g.poses?.[c.legPose] ?? g.mask, g.slots, g.offsetX, g.offsetY))];
     // Bare feet are the colour of the skin.
@@ -929,5 +1079,7 @@ function composeAvatar(config: AvatarConfig): { raster: Raster; hands: AvatarHan
         }
         return { raster: marked.raster, hands: handsAt, seat: marked.at(posed.seat), bounds };
     }
+    // A leaning body keeps its feet where they stand.
+    if (leaning) return { raster: posed.raster, hands: handsAt, seat: posed.seat, bounds };
     return { raster: posed.raster, hands: handsAt, seat: posed.seat, bounds };
 }
