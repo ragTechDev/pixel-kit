@@ -365,8 +365,8 @@ function sittingInProfile(r: Raster, o: PoseOptions, onFloor: boolean): Posed {
 const SOLE_ROOM = 3;
 /** The sole of a foot seen from below, four wide and five high: an outline, a light patch at the top and shading under it. */
 const SOLE_ROWS = 5;
-/** How far each row of a sole, from the top, is moved out from the middle: the top is on the leg and the toes are further out, so the foot is tilted outward. */
-const SOLE_TILT = [0, 1, 1, 2, 2] as const;
+/** How far each row of a sole, from the top, is moved out from the middle (a negative number is in): the top leans out and the bottom is turned in, and every row is still on the leg. */
+const SOLE_TILT = [1, 0, 0, -1, -1] as const;
 
 /**
  * Lying on the back, the feet rest with their soles toward the viewer: the shoes that were drawn (square, under the legs) are painted over with the
