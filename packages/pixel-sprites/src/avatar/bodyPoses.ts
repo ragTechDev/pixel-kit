@@ -372,7 +372,7 @@ const SOLE_TILT = [0, 1, 0, -1, -1] as const;
  * Lying on the back, the feet rest with their soles toward the viewer: the shoes that were drawn (square, under the legs) are painted over with the
  * colour of the leg next to them, and a sole, tilted outward, is set at the end of each leg. Returns the grid with the rows the soles need added.
  */
-function soles(grid: Grid, colors: string[], shoes: NonNullable<PoseOptions["shoes"]>, marks: NonNullable<PoseOptions["shoeMarks"]>, top: number): Grid {
+function soles(grid: Grid, colors: string[], shoes: NonNullable<PoseOptions["shoes"]>, marks: NonNullable<PoseOptions["shoeMarks"]>): Grid {
     const index = (c: string) => (colors.includes(c) ? colors.indexOf(c) : colors.push(c) - 1);
     const old = new Set([marks.outline, marks.base, marks.shadow, marks.highlight].map((c) => colors.indexOf(c)).filter((i) => i > 0));
     const last = grid.map((row) => row.some(Boolean)).lastIndexOf(true);
@@ -394,14 +394,8 @@ function soles(grid: Grid, colors: string[], shoes: NonNullable<PoseOptions["sho
             out[y][x] = found;
         });
     }
-    // Whatever is worn, the legs are the same length: the top row of each sole is a fixed row below the start of the legs, and anything lower (a long skirt, the old shoes) is cleared.
-    const end = top;
-    while (out.length < end + SOLE_ROWS) out.push(Array(grid[0].length).fill(0));
-    // A long skirt is cut off here, so it is closed with a hem in its own outline colour (the outermost pixel of the row above), under whatever is above.
-    const above = out[end - 1] ?? [];
-    const hemInk = above[above.findIndex(Boolean)] ?? 0;
-    for (let y = end; y < out.length; y += 1) out[y].fill(0);
-    if (hemInk) above.forEach((v, x) => (v ? (out[end][x] = hemInk) : 0));
+    // The legs and what is worn on them keep their length, down to where the old shoes ended; the soles are drawn over the bottom of them, in front.
+    const end = last - SOLE_ROWS + 1;
     // Each foot is under its leg, found as the two runs of the lowest row of the legs before the shoes were painted over (the two legs have a gap between them).
     const bottom = grid[last];
     const first = bottom.findIndex(Boolean);
@@ -438,7 +432,7 @@ function lying(r: Raster, o: PoseOptions): Posed {
         const grid = toGrid(r).map((row) => [...Array(pad).fill(0), ...row, ...Array(pad).fill(0)]);
         const lastRow = grid.map((row) => row.some(Boolean)).lastIndexOf(true);
         const middle = wide / 2;
-        const soled = o.shoes && o.shoeMarks ? soles(grid, colors, o.shoes, o.shoeMarks, o.legsTop + Math.max(0, o.legRows - 3)) : undefined;
+        const soled = o.shoes && o.shoeMarks ? soles(grid, colors, o.shoes, o.shoeMarks) : undefined;
         if (soled) grid.splice(0, grid.length, ...soled);
         else FEET_OUT.forEach((by, i) => {
             const y = lastRow - (FEET_OUT.length - 1 - i);
