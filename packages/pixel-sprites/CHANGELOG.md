@@ -10,20 +10,16 @@ To draft the next entry from the commit history, run `pnpm changelog pixel-sprit
 
 <!-- next-release -->
 
-- **`drain`** (`none`, `high`, `mid`, `low`) and **`drainTint`** (a complexion, `blue` by default): a colour laid over the skin from the top of the head and fading smoothly down the face, row by row from the blue complexion towards the natural skin. `drained` now plays the first four frames of `faint`, then sits as in `slump` and shakes its head as in `headache`, with the blue flowing down the face. `faint` lays a green one over the face as the avatar sways and falls.
-
-- **`headTurn`** (`none`, `left`, `right`) turns only the head and leaves the body facing front, and `cycleRoom: "turn"` keeps the picture one size across such frames. `headache` now shakes its head this way, with a frown, instead of turning the whole avatar. A body in profile turns its head to show its front or back, the arms follow the head, and a fallen avatar facing right is the facing-left picture mirrored, so its face is away from its legs.
-
-- **`bodyPose: "prone"`**, face down on the ground and seen from the front: the head in front of half the torso, the near leg along the ground and the arms held out. `headHeight` (`headHeights`: `raised`, `ground`) sets how high the head is held. `faint` ends with it.
-
-- **`armPose: "fall"`**, an arm gesture for going over to the left: the right arm out and down to the left of the picture, the left arm hanging. `faint` uses it as the avatar tips over.
-
-## [Unreleased]
+## [0.32.0] - 2026-12-18
 
 ### Removed
 - **`legs: "tucked"`** for `sitFloor` (breaking): a config that asks for it now sits crossed. Use `crossed`, or `splayed` to show the soles.
 
 ### Added
+- **`drain`** (`none`, `high`, `mid`, `low`) and **`drainTint`** (a complexion, `blue` by default): a colour laid over the skin from the top of the head and fading smoothly down the face, row by row from the blue complexion towards the natural skin. `drained` now plays the first four frames of `faint`, then sits as in `slump` and shakes its head as in `headache`, with the blue flowing down the face. `faint` lays a green one over the face as the avatar sways and falls.
+- **`headTurn`** (`none`, `left`, `right`) turns only the head and leaves the body facing front, and `cycleRoom: "turn"` keeps the picture one size across such frames. `headache` now shakes its head this way, with a frown, instead of turning the whole avatar. A body in profile turns its head to show its front or back, the arms follow the head, and a fallen avatar facing right is the facing-left picture mirrored, so its face is away from its legs.
+- **`bodyPose: "prone"`**, face down on the ground and seen from the front: the head in front of half the torso, the near leg along the ground and the arms held out. `headHeight` (`headHeights`: `raised`, `ground`) sets how high the head is held. `faint` ends with it.
+- **`armPose: "fall"`**, an arm gesture for going over to the left: the right arm out and down to the left of the picture, the left arm hanging. `faint` uses it as the avatar tips over.
 - A `frown` with closed eyes puts a pixel above and one in from the inner end of each eye (the end nearest the nose, from the front and in profile), so the lids slant down and the face looks pained, and draws no mouth. Other expressions and open eyes are as they were.
 - `lean` on the avatar (`leans`: `none`, `left`, `right`): a standing body leans to the left or right of the picture. The head with its hair, scarf and mark, the body and the legs with their shoes are each moved over whole (2, 1 and 1 pixels), so hair and a scarf are not bent and the feet go with the legs. The picture is 4 pixels wider to make room, and `avatarHands` and `avatarSeat` follow the body. Only a standing body has one. `faint` uses it to sway before it falls.
 - `legs: "splayed"` for `sitFloor`: the crossed pose with the soles of the feet shown (a block at each foot from the front, at the toe in profile). `slump` sits this way.
