@@ -30,6 +30,8 @@ export {
     defaultAvatarConfig,
     pieceColorFields,
     cycleRooms,
+    drains,
+    type Drain,
     type CycleRoom,
     type PieceColorField,
     type ResolvedAvatarConfig,

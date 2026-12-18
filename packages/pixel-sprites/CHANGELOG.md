@@ -10,6 +10,8 @@ To draft the next entry from the commit history, run `pnpm changelog pixel-sprit
 
 <!-- next-release -->
 
+- **`drain`** (`none`, `high`, `mid`, `low`) and **`drainTint`** (a complexion, `blue` by default): a colour laid over the skin from the top of the head and fading smoothly down the face, row by row from the blue complexion towards the natural skin. `drained` now plays the first four frames of `faint`, then sits as in `slump` and shakes its head as in `headache`, with the blue flowing down the face. `faint` lays a green one over the face as the avatar sways and falls.
+
 - **`headTurn`** (`none`, `left`, `right`) turns only the head and leaves the body facing front, and `cycleRoom: "turn"` keeps the picture one size across such frames. `headache` now shakes its head this way, with a frown, instead of turning the whole avatar. A body in profile turns its head to show its front or back, the arms follow the head, and a fallen avatar facing right is the facing-left picture mirrored, so its face is away from its legs.
 
 - **`bodyPose: "prone"`**, face down on the ground and seen from the front: the head in front of half the torso, the near leg along the ground and the arms held out. `headHeight` (`headHeights`: `raised`, `ground`) sets how high the head is held. `faint` ends with it.
@@ -30,7 +32,7 @@ To draft the next entry from the commit history, run `pnpm changelog pixel-sprit
 - `browAcross`, an arm pose with the hand across the forehead towards the other temple: `wipeBrow` alternates it with `brow` to wipe from side to side.
 - Three arm gestures: `brow` (one hand to the forehead, as when wiping off sweat), `head` (both hands holding the head) and `knees` (hands on the knees, bent over).
 - `complexion` on the avatar (`complexions`: `natural`, `green`, `blue`, and `tintedSkin`): the skin takes on a colour, with its outline kept.
-- Six gestures for tiredness, each a sequence of 5 to 10 frames to play once and slowly: `wipeBrow`, `stoop`, `slump`, `faint`, `headache` and `drained`. The last frame of the ones that stay is the pose to hold. `GestureFrame` now also carries `headPose`, `headOrientation`, `complexion`, `bodyPose`, `legs` and `lieSide`.
+- Six gestures for tiredness, each a sequence of 5 to 12 frames to play once and slowly: `wipeBrow`, `stoop`, `slump`, `faint`, `headache` and `drained`. The last frame of the ones that stay is the pose to hold. `GestureFrame` now also carries `headPose`, `headOrientation`, `complexion`, `bodyPose`, `legs` and `lieSide`.
 
 ## [0.31.0] - 2026-12-07
 

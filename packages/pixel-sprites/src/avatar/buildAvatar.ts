@@ -74,6 +74,8 @@ import {
 import type { ClothesColor, EyeColor, HairColor, SkinTone } from "../core/palette";
 
 export type { HeadOrientation, HeadTurn };
+export const drains = { none: 1, high: 1, mid: 1, low: 1 } as const;
+export type Drain = keyof typeof drains;
 
 export const cycleRooms = { off: 1, on: 1, turn: 1 } as const;
 export type CycleRoom = keyof typeof cycleRooms;
@@ -83,11 +85,15 @@ export interface AvatarConfig {
     /** How grown the avatar is, from `child` to `adult`. It sets the proportions (a `child` has a smaller head and a shorter body), and a `child` is dressed modestly: see `resolveAvatarConfig`. */
     growthStage?: GrowthStage;
     headOrientation?: HeadOrientation;
-    /** Turns the head alone, to the `left` or `right`, with the body as `headOrientation` has it, as when shaking the head. Only a body seen from the `front` has one. */
+    /** Turns the head alone, to the `left` or `right`, with the body as `headOrientation` has it, as when shaking the head. From the front or the back the head goes to a profile; in profile it shows its front or its back. */
     headTurn?: HeadTurn;
     skinTone?: SkinTone;
     /** The colour the skin has taken on: `natural`, or `green` (queasy, faint) or `blue` (chilled, drained), blended into the skin tone. */
     complexion?: Complexion;
+    /** A colour (`drainTint`) laid over the skin from the top of the head and thinning out as it goes down the face (a smooth fade, row by row from that complexion towards the natural skin): `high` reaches the brow, `mid` the cheeks, `low` the chin. */
+    drain?: Drain;
+    /** The colour of the `drain` overlay: the `blue` (the default) or `green` complexion. `natural` draws none. */
+    drainTint?: Complexion;
     frontHairStyle?: FrontHairStyle;
     hairLength?: HairLength;
     /** Whether back hair falls over the shoulders or hangs behind them. Only hair that reaches the shoulders has the choice. */
@@ -177,6 +183,8 @@ export const defaultAvatarConfig: Readonly<Required<Omit<AvatarConfig, PieceColo
     headTurn: "none",
     skinTone: "light",
     complexion: "natural",
+    drain: "none",
+    drainTint: "blue",
     frontHairStyle: "centerPart",
     hairLength: "shoulder",
     hairDrape: "overShoulder",
@@ -227,6 +235,8 @@ const allowed: { [K in Exclude<keyof AvatarConfig, PieceColorField>]-?: object }
     headTurn: headTurns,
     skinTone: skinPalettes,
     complexion: complexions,
+    drain: drains,
+    drainTint: complexions,
     frontHairStyle: frontHairStyles,
     hairLength: hairLengths,
     hairDrape: hairDrapes,
@@ -543,12 +553,53 @@ function overlay(base: Raster, top: Raster): Raster {
     return { ...base, colors, px };
 }
 
+/** How many rows down from the top of the skin the blue of each `drain` reaches. */
+const DRAIN_ROWS = { none: 0, high: 4, mid: 7, low: 11 } as const;
+/** The colour a fraction of the way from one hex colour to another. */
+function lerpHex(from: string, to: string, t: number): string {
+    const channel = (hex: string, i: number) => parseInt(hex.slice(1 + 2 * i, 3 + 2 * i), 16);
+    return `#${[0, 1, 2].map((i) => Math.round(channel(from, i) + (channel(to, i) - channel(from, i)) * t).toString(16).padStart(2, "0")).join("")}`;
+}
+
 function composeAvatar(config: AvatarConfig): { raster: Raster; hands: AvatarHands; seat: Point; bounds: Bounds } {
+    const out = composeBase(config);
+    const c = resolveAvatarConfig(config);
+    const rows = c.drainTint === "natural" ? 0 : DRAIN_ROWS[c.drain];
+    if (rows === 0) return out;
+    // Each skin colour of the avatar's complexion has one in the tint. The top visible skin row (below the hair) is wholly the tint and each row down is a smaller
+    // part of the way to it, so the blue lies over the skin and fades across the face.
+    const from = tintedSkin(skinPalettes[c.skinTone], c.complexion);
+    const to = tintedSkin(skinPalettes[c.skinTone], c.drainTint);
+    const { width, px, colors } = out.raster;
+    const pairs = (["base", "shadow", "highlight"] as const).map((k) => ({ index: colors.indexOf(from[k]), from: from[k], to: to[k] })).filter((p) => p.index >= 0);
+    if (pairs.length === 0) return out;
+    const isSkin = new Set(pairs.map((p) => p.index));
+    let top = -1;
+    for (let i = 0; i < px.length && top < 0; i += 1) if (isSkin.has(px[i])) top = Math.floor(i / width);
+    if (top < 0) return out;
+    const palette = [...colors];
+    const shade = (pair: (typeof pairs)[number], row: number): number => {
+        const colour = lerpHex(pair.from, pair.to, 1 - row / rows);
+        const found = palette.indexOf(colour);
+        if (found >= 0) return found;
+        palette.push(colour);
+        return palette.length - 1;
+    };
+    const next = new Uint8Array(px);
+    for (let i = 0; i < px.length; i += 1) {
+        const pair = pairs.find((p) => p.index === px[i]);
+        const row = Math.floor(i / width) - top;
+        if (pair && row < rows) next[i] = shade(pair, row);
+    }
+    return { ...out, raster: { ...out.raster, colors: palette, px: next } };
+}
+
+function composeBase(config: AvatarConfig): { raster: Raster; hands: AvatarHands; seat: Point; bounds: Bounds } {
     const resolved = resolveAvatarConfig(config);
     // A fallen avatar is drawn with its legs to the right and its face to the left, away from them; one facing right is that, mirrored.
     if (resolved.bodyPose === "prone" && resolved.headOrientation === "right") {
         const flip = { left: "right", right: "left", none: "none" } as const;
-        const right = composeAvatar({ ...resolved, headOrientation: "left", headTurn: flip[resolved.headTurn], armSide: flip[resolved.armSide as "left" | "right"] ?? resolved.armSide });
+        const right = composeAvatar({ ...resolved, headOrientation: "left", drain: "none", headTurn: flip[resolved.headTurn], armSide: flip[resolved.armSide as "left" | "right"] ?? resolved.armSide });
         const { width, height, px } = right.raster;
         const mirrored = new Uint8Array(px.length);
         for (let y = 0; y < height; y += 1) for (let x = 0; x < width; x += 1) mirrored[y * width + x] = px[y * width + width - 1 - x];

@@ -6,7 +6,7 @@ import type { AvatarFrame } from "./cycles";
  * (`{ ...avatar, ...frame }`) to draw it. Each is a short loop of poses: how long to hold each frame is up to the game, but about a third of a second a
  * frame suits all of them. Anything held in the hand (a cup, a loaf) is the game's own: `avatarHands` says where the hand is in each frame.
  */
-export type GestureFrame = Pick<AvatarConfig, "armPose" | "armSide" | "expression" | "blush" | "eyePose" | "mouthPose" | "emote" | "cycleRoom" | "headPose" | "headOrientation" | "complexion" | "bodyPose" | "legs" | "lieSide" | "lean" | "headHeight" | "headTurn">;
+export type GestureFrame = Pick<AvatarConfig, "armPose" | "armSide" | "expression" | "blush" | "eyePose" | "mouthPose" | "emote" | "cycleRoom" | "headPose" | "headOrientation" | "complexion" | "bodyPose" | "legs" | "lieSide" | "lean" | "headHeight" | "headTurn" | "drain" | "drainTint">;
 
 const frames = (list: readonly (AvatarFrame | GestureFrame)[]): readonly GestureFrame[] => list as readonly GestureFrame[];
 
@@ -96,17 +96,17 @@ export const slumpGesture = withRoom(frames([
     { ...slumped }
 ]));
 /** Swaying on the feet, the eyes closed and the arms out for balance. */
-const swaying = { armPose: "out", eyePose: "closed", expression: "frown" } as const;
+const swaying = { armPose: "out", eyePose: "closed", expression: "frown", drainTint: "green" } as const;
 export const faintGesture = withRoom(frames([
-    { ...swaying, lean: "left" },
-    { ...swaying, lean: "right" },
-    { ...swaying, lean: "left" },
+    { ...swaying, lean: "left", drain: "high" },
+    { ...swaying, lean: "right", drain: "high" },
+    { ...swaying, lean: "left", drain: "mid" },
     // Going over to the left: the head lower and over, the hands down and the right arm out to the left.
-    { ...swaying, armPose: "fall", lean: "left", headPose: "lowered" },
+    { ...swaying, armPose: "fall", lean: "left", headPose: "lowered", drain: "mid" },
     // Down on the ground, belly down, the head held up.
-    { ...swaying, bodyPose: "prone" },
+    { ...swaying, bodyPose: "prone", drain: "low" },
     // Down on the ground, the head resting nearer it.
-    { ...swaying, bodyPose: "prone", headHeight: "ground" }
+    { ...swaying, bodyPose: "prone", headHeight: "ground", drain: "low" }
 ]));
 export const headacheGesture = withRoom("turn", frames([
     { armPose: "down", expression: "neutral" },
@@ -120,12 +120,20 @@ export const headacheGesture = withRoom("turn", frames([
     { armPose: "head", expression: "frown", eyePose: "closed" },
     { armPose: "down", expression: "neutral" }
 ]));
-export const drainedGesture = withRoom(frames([
-    { armPose: "head", eyePose: "closed" },
-    { armPose: "head", eyePose: "closed", headPose: "lowered", complexion: "blue" },
-    { armPose: "head", eyePose: "closed", headPose: "lowered", complexion: "blue", emote: "dizzy" },
-    { bodyPose: "sitFloor", legs: "crossed", armPose: "head", complexion: "blue", headPose: "lowered", eyePose: "closed", emote: "dizzy" },
-    { bodyPose: "sitFloor", legs: "crossed", armPose: "head", complexion: "blue", headPose: "lowered", eyePose: "closed" }
+/** Held on the ground as in `slump`, the hands to the head and the head shaken from side to side, as in `headache`. */
+const shaking = { ...slumped, armPose: "head", expression: "frown", eyePose: "closed" } as const;
+export const drainedGesture = withRoom("turn", frames([
+    // Swaying and tipping over, as in `faint` but with the blue starting at the first frame, then down on the ground as the slump's third frame.
+    ...faintGesture.slice(0, 4).map((frame) => ({ ...frame, drainTint: "blue" as const })),
+    { ...slumped, drain: "mid" },
+    // The blue goes on flowing down the face as the head is shaken.
+    { ...shaking, drain: "mid" },
+    { ...shaking, drain: "mid", headTurn: "left" },
+    { ...shaking, drain: "mid" },
+    { ...shaking, drain: "low", headTurn: "right" },
+    { ...shaking, drain: "low" },
+    { ...shaking, drain: "low", headTurn: "left" },
+    { ...shaking, drain: "low" }
 ]));
 
 export const gestures = { wipeBrow: wipeBrowGesture, stoop: stoopGesture, slump: slumpGesture, faint: faintGesture, headache: headacheGesture, drained: drainedGesture, wave: waveGesture, cheer: cheerGesture, drink: drinkGesture, receive: receiveGesture, laugh: laughGesture, cry: cryGesture, angry: angryGesture, dizzy: dizzyGesture, panic: panicGesture } as const;

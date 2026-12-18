@@ -272,3 +272,23 @@ test("a fallen avatar facing right is the one facing left, mirrored", () => {
         assert.deepEqual([...left.px].map((p) => left.colors[p]), mirrored.map((p) => right.colors[p]));
     }
 });
+
+test("drain lays blue over the skin from the top of the head, thinning as it goes down", () => {
+    assert.equal(resolveAvatarConfig({ drain: "nonsense" }).drain, "none");
+    const plain = buildAvatar({});
+    const drained = buildAvatar({ drain: "low" });
+    assert.equal(drained.width, plain.width);
+    const colour = (r, i) => r.colors[r.px[i]];
+    const changed = (from, to) => {
+        let n = 0;
+        for (let i = from * plain.width; i < to * plain.width; i += 1) if (colour(plain, i) !== colour(drained, i)) n += 1;
+        return n;
+    };
+    assert.ok(changed(0, 12) > 0);
+    assert.ok(changed(0, 12) > changed(12, 24));
+    // The tint is a choice of complexion: green is not blue, and natural draws none.
+    const green = buildAvatar({ drain: "low", drainTint: "green" });
+    assert.notDeepEqual(green.colors.slice().sort(), drained.colors.slice().sort());
+    assert.deepEqual([...buildAvatar({ drain: "low", drainTint: "natural" }).px], [...plain.px]);
+    assert.equal(resolveAvatarConfig({ drainTint: "red" }).drainTint, "blue");
+});
