@@ -441,7 +441,7 @@ function lying(r: Raster, o: PoseOptions): Posed {
         const grid = toGrid(r).map((row) => [...Array(pad).fill(0), ...row, ...Array(pad).fill(0)]);
         const lastRow = grid.map((row) => row.some(Boolean)).lastIndexOf(true);
         const middle = wide / 2;
-        const soled = o.shoes && o.shoeMarks ? soles(grid, colors, o.shoes, o.shoeMarks, o.legsTop + Math.max(0, o.legRows - 3)) : undefined;
+        const soled = o.shoes && o.shoeMarks ? soles(grid, colors, o.shoes, o.shoeMarks, o.legsTop + Math.max(0, o.legRows - 1)) : undefined;
         if (soled) grid.splice(0, grid.length, ...soled);
         else FEET_OUT.forEach((by, i) => {
             const y = lastRow - (FEET_OUT.length - 1 - i);
