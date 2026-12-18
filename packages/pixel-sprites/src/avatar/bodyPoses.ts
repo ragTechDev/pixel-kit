@@ -396,6 +396,12 @@ function soles(grid: Grid, colors: string[], shoes: NonNullable<PoseOptions["sho
     }
     // The legs and what is worn on them keep their length, down to where the old shoes ended; the soles are drawn over the bottom of them, in front.
     const end = last - SOLE_ROWS + 1;
+    // Whatever goes past the feet (the end of a long skirt, the legs beside a sole) is cut off, and the cut edge of what is worn is closed with a hem in its own outline colour
+    // (the outermost pixel of the row above).
+    const above = out[end - 1] ?? [];
+    const hemInk = above[above.findIndex(Boolean)] ?? 0;
+    for (let y = end; y < out.length; y += 1) out[y].fill(0);
+    if (hemInk) above.forEach((v, x) => (v ? (out[end][x] = hemInk) : 0));
     // Each foot is under its leg, found as the two runs of the lowest row of the legs before the shoes were painted over (the two legs have a gap between them).
     const bottom = grid[last];
     const first = bottom.findIndex(Boolean);
