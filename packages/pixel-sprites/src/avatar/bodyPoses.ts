@@ -396,12 +396,6 @@ function soles(grid: Grid, colors: string[], shoes: NonNullable<PoseOptions["sho
     }
     // The legs and what is worn on them keep their length, down to where the old shoes ended; the soles are drawn over the bottom of them, in front.
     const end = last - SOLE_ROWS + 1;
-    // Whatever goes past the feet (the end of a long skirt, the legs beside a sole) is cut off, and the cut edge of what is worn is closed with a hem in its own outline colour
-    // (the outermost pixel of the row above).
-    const above = out[end - 1] ?? [];
-    const hemInk = above[above.findIndex(Boolean)] ?? 0;
-    for (let y = end; y < out.length; y += 1) out[y].fill(0);
-    if (hemInk) above.forEach((v, x) => (v ? (out[end][x] = hemInk) : 0));
     // Each foot is under its leg, found as the two runs of the lowest row of the legs before the shoes were painted over (the two legs have a gap between them).
     const bottom = grid[last];
     const first = bottom.findIndex(Boolean);
@@ -409,16 +403,19 @@ function soles(grid: Grid, colors: string[], shoes: NonNullable<PoseOptions["sho
     const second = bottom.findIndex((v, x) => x > gap && Boolean(v));
     const lastFilled = bottom.length - 1 - [...bottom].reverse().findIndex(Boolean);
     const runs: [number, number, number][] = [[first, gap - 1, -1], [second, lastFilled, 1]];
+    const cells: [number, number, number][] = [];
     for (const [lo, hi, outward] of runs) {
         const centre = (lo + hi) / 2;
         // The right foot is the left one the other way round, so the light is on the outer side of each.
         sole.forEach((row, i) => (outward < 0 ? row : [...row].reverse()).forEach((v, j) => {
-            if (!v) return;
-            const x = Math.round(centre - 1.5) + j + outward * SOLE_TILT[i];
-            const y = end + i;
-            if (out[y] && x >= 0 && x < out[y].length) out[y][x] = ink[v];
+            if (v) cells.push([Math.round(centre - 1.5) + j + outward * SOLE_TILT[i], end + i, ink[v]]);
         }));
     }
+    // The legs and what is worn on them go on between the feet, but not around them: from where the feet begin down, nothing is left outside the outermost pixels of the soles.
+    const left = Math.min(...cells.map(([x]) => x));
+    const right = Math.max(...cells.map(([x]) => x));
+    for (let y = end; y < out.length; y += 1) out[y].forEach((_, x) => (x < left || x > right ? (out[y][x] = 0) : 0));
+    for (const [x, y, v] of cells) if (out[y] && x >= 0 && x < out[y].length) out[y][x] = v;
     return out;
 }
 
