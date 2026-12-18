@@ -411,10 +411,14 @@ function soles(grid: Grid, colors: string[], shoes: NonNullable<PoseOptions["sho
             if (v) cells.push([Math.round(centre - 1.5) + j + outward * SOLE_TILT[i], end + i, ink[v]]);
         }));
     }
-    // The legs and what is worn on them go on between the feet, but not around them: from where the feet begin down, nothing is left outside the outermost pixels of the soles.
-    const left = Math.min(...cells.map(([x]) => x));
-    const right = Math.max(...cells.map(([x]) => x));
-    for (let y = end; y < out.length; y += 1) out[y].forEach((_, x) => (x < left || x > right ? (out[y][x] = 0) : 0));
+    // The legs and what is worn on them go on between the feet, but not around them: in each row from where the feet begin down, nothing is left outside the
+    // outermost pixels of the soles in that row.
+    for (let y = end; y < out.length; y += 1) {
+        const xs = cells.filter(([, cy]) => cy === y).map(([x]) => x);
+        const left = Math.min(...xs);
+        const right = Math.max(...xs);
+        out[y].forEach((_, x) => (x < left || x > right ? (out[y][x] = 0) : 0));
+    }
     for (const [x, y, v] of cells) if (out[y] && x >= 0 && x < out[y].length) out[y][x] = v;
     return out;
 }
