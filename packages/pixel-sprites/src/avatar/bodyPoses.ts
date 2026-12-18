@@ -431,7 +431,7 @@ function lying(r: Raster, o: PoseOptions): Posed {
     const clockwise = o.lieSide === "right";
     // Seen from the front, as from above a bed: the avatar is as it stands, the head at the top, the face toward the viewer, or, with the head at the `left`, turned right round.
     // The feet are let fall outward, as they do when resting, each toe a little further out than the row above, so the picture is wider by the room that takes.
-    if (o.profile === "front") {
+    if (o.profile === "front" || o.profile === "back") {
         const w = r.width;
         const pad = SOLE_ROOM;
         const wide = w + 2 * pad;
