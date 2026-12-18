@@ -378,7 +378,7 @@ function soles(grid: Grid, colors: string[], shoes: NonNullable<PoseOptions["sho
     const last = grid.map((row) => row.some(Boolean)).lastIndexOf(true);
     const out = grid.map((row) => [...row]);
     const sole = [
-        [0, 1, 1, 0],
+        [1, 1, 1, 1],
         [1, 2, 3, 1],
         [1, 3, 3, 1],
         [1, 3, 4, 1],
@@ -397,8 +397,9 @@ function soles(grid: Grid, colors: string[], shoes: NonNullable<PoseOptions["sho
             out[y][x] = found;
         });
     }
-    // The legs end where the old shoes began, so the soles are set from there.
-    const end = out.map((row) => row.some(Boolean)).lastIndexOf(true);
+    // The legs end at the last row with anything above the first of the old shoes; the top row of each sole is set over it, so the foot is joined to the leg.
+    const firstShoe = grid.findIndex((row) => row.some((v) => old.has(v)));
+    const end = out.slice(0, firstShoe < 0 ? out.length : firstShoe).map((row) => row.some(Boolean)).lastIndexOf(true);
     for (let i = 0; i < SOLE_ROWS; i += 1) out.push(Array(grid[0].length).fill(0));
     // Each foot is under its leg, found as the two runs of the lowest row of the legs before the shoes were painted over (the two legs have a gap between them).
     const bottom = grid[last];
@@ -413,7 +414,7 @@ function soles(grid: Grid, colors: string[], shoes: NonNullable<PoseOptions["sho
         sole.forEach((row, i) => (outward < 0 ? row : [...row].reverse()).forEach((v, j) => {
             if (!v) return;
             const x = Math.round(centre - 1.5) + j + outward * SOLE_TILT[i];
-            const y = end - 1 + i;
+            const y = end + i;
             if (out[y] && x >= 0 && x < out[y].length) out[y][x] = ink[v];
         }));
     }
