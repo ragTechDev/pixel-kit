@@ -98,6 +98,8 @@ export interface PoseOptions {
     readonly shoeMarks?: { readonly outline: string; readonly base: string; readonly shadow: string; readonly highlight: string };
     /** The first and last column the legs, and anything worn on them, fill in the standing picture. */
     readonly legColumns: readonly [number, number];
+    /** For lying down seen from the front: the body without the head, the head alone and the middle of the chin, all in the standing picture, so the head can be kept upright and facing the viewer. */
+    readonly upright?: { readonly body: Raster; readonly head: Raster; readonly chin: Point };
 }
 
 const identity = (p: Point) => p;
@@ -364,6 +366,7 @@ function sittingInProfile(r: Raster, o: PoseOptions, onFloor: boolean): Posed {
 /** Lying on the back, seen from above: the whole avatar, turned a quarter, so the head is to one side and the face is up. */
 function lying(r: Raster, o: PoseOptions): Posed {
     const clockwise = o.lieSide === "right";
+    if (o.upright && o.profile === "front") return lyingFacing(o.upright, clockwise);
     // From the side the face looks the way the avatar faces, so it is flipped, if need be, to look up once turned.
     const flip = (o.profile === "right" && clockwise) || (o.profile === "left" && !clockwise);
     const base = flip ? mirrored(toGrid(r)) : toGrid(r);
@@ -378,6 +381,36 @@ function lying(r: Raster, o: PoseOptions): Posed {
         },
         seat: { x: h / 2, y: w / 2 }
     };
+}
+
+/** How far past the neck, toward the head's end, the middle of an upright head is set. */
+const HEAD_PAST_NECK = 2;
+
+/** Lying on the back seen from the front: the body is turned a quarter, and the head is kept upright over its end, the face toward the viewer. */
+function lyingFacing(u: NonNullable<PoseOptions["upright"]>, clockwise: boolean): Posed {
+    const h = u.body.height;
+    const w = u.body.width;
+    const body = toRaster(turned(toGrid(u.body), clockwise), u.body.colors, h);
+    const at = (p: Point): Point => (clockwise ? { x: h - 1 - p.y, y: p.x } : { x: p.y, y: w - 1 - p.x });
+    // The head, from its top to the chin and from side to side, as it is.
+    let x0 = u.head.width, x1 = -1, y0 = u.head.height;
+    for (let i = 0; i < u.head.px.length; i += 1) {
+        const y = Math.floor(i / u.head.width);
+        if (!u.head.px[i] || y > u.chin.y) continue;
+        x0 = Math.min(x0, i % u.head.width);
+        x1 = Math.max(x1, i % u.head.width);
+        y0 = Math.min(y0, y);
+    }
+    const seat = { x: h / 2, y: w / 2 };
+    if (x1 < 0) return { raster: body, at, seat };
+    const headW = x1 - x0 + 1;
+    const headH = u.chin.y - y0 + 1;
+    const px = new Uint8Array(headW * headH);
+    for (let y = 0; y < headH; y += 1) for (let x = 0; x < headW; x += 1) px[y * headW + x] = u.head.px[(y0 + y) * u.head.width + x0 + x];
+    const neck = at(u.chin);
+    // The head's middle is a little beyond the neck, at the end of the body, and level with it.
+    const marked = withMark(body, { width: headW, height: headH, colors: u.head.colors, px }, neck.x + (clockwise ? HEAD_PAST_NECK : -HEAD_PAST_NECK), neck.y + Math.round(headH / 2));
+    return { raster: marked.raster, at: (p) => marked.at(at(p)), seat: marked.at(seat) };
 }
 
 /**

@@ -295,3 +295,15 @@ test("drain lays blue over the skin from the top of the head, thinning as it goe
     assert.deepEqual([...buildAvatar({ drain: "low", drainTint: "natural" }).px], [...plain.px]);
     assert.equal(resolveAvatarConfig({ drainTint: "red" }).drainTint, "blue");
 });
+
+test("lying seen from the front keeps the head upright: it is not the standing picture turned whole", () => {
+    const st = buildAvatar();
+    const turnedWhole = (clockwise) => {
+        const out = [];
+        for (let y = 0; y < st.width; y += 1) for (let x = 0; x < st.height; x += 1) out.push(clockwise ? st.px[(st.height - 1 - x) * st.width + y] : st.px[x * st.width + (st.width - 1 - y)]);
+        return out.join();
+    };
+    const r = (lieSide) => buildAvatar({ bodyPose: "lie", lieSide });
+    assert.notEqual([...r("right").px].join(), turnedWhole(true));
+    assert.notEqual([...r("left").px].join(), turnedWhole(false));
+});
