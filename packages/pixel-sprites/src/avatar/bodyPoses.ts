@@ -385,15 +385,12 @@ function soles(grid: Grid, colors: string[], shoes: NonNullable<PoseOptions["sho
         [0, 1, 1, 0]
     ];
     const ink = [0, index(shoes.outline), index(shoes.highlight), index(shoes.base), index(shoes.shadow)];
-    for (const y of [last - 2, last - 1, last]) {
-        const row = grid[y];
-        const [lo, hi] = columnsOf([row]);
-        const mid = Math.floor((lo + hi) / 2);
-        // Each old shoe pixel takes what is next to it, nearer the middle of the row, which is the leg.
-        row.forEach((v, x) => {
+    // Each old shoe pixel takes what is above it in the same column, which is the leg or what is worn over it, so the leg carries on where the shoe was.
+    for (let y = 0; y <= last; y += 1) {
+        grid[y].forEach((v, x) => {
             if (!old.has(v)) return;
             let found = 0;
-            for (let i = x; i !== mid; i += x < mid ? 1 : -1) if (row[i] && !old.has(row[i])) { found = row[i]; break; }
+            for (let up = y - 1; up >= 0; up -= 1) if (grid[up][x] && !old.has(grid[up][x])) { found = grid[up][x]; break; }
             out[y][x] = found;
         });
     }
