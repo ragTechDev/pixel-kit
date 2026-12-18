@@ -38,8 +38,16 @@ test("sitting is lower than standing, and lying is wider than it is tall, head t
     const standing = buildAvatar({});
     assert.ok(buildAvatar({ bodyPose: "sit" }).height < standing.height);
     assert.ok(buildAvatar({ bodyPose: "sitFloor", legs: "crossed" }).height < buildAvatar({ bodyPose: "sit" }).height + 1);
-    const lying = buildAvatar({ bodyPose: "lie" });
+    const lying = buildAvatar({ bodyPose: "lie", headOrientation: "left" });
     assert.ok(lying.width > lying.height);
+    // From the front, as from above a bed, the head is at the top (`right`) or the bottom (`left`) and the face toward the viewer.
+    // It has the soles of the feet shown, tilted outward, so it is wider than the avatar standing, and as tall.
+    const front = buildAvatar({ bodyPose: "lie" });
+    assert.ok(front.height >= standing.height);
+    assert.ok(front.width > standing.width);
+    // The arms are in the neutral pose, as standing, unless a pose is asked for.
+    assert.equal(resolveAvatarConfig({ bodyPose: "lie" }).armPose, "down");
+    assert.equal(resolveAvatarConfig({ bodyPose: "lie", armPose: "wave" }).armPose, "wave");
     assert.notEqual(look(buildAvatar({ bodyPose: "lie", lieSide: "left" })), look(buildAvatar({ bodyPose: "lie", lieSide: "right" })));
 });
 
@@ -191,6 +199,9 @@ test("lying prone is the head over half of the torso, the leg along the ground a
     assert.equal(resolveAvatarConfig({ bodyPose: "prone", lean: "left", legPose: "contactLeft" }).lean, "none");
     assert.equal(resolveAvatarConfig({ bodyPose: "prone", headHeight: "ground" }).headHeight, "ground");
     assert.equal(resolveAvatarConfig({ bodyPose: "prone", headHeight: "sky" }).headHeight, "raised");
+    // A plain prone body has its arms out, like the faint gesture's fifth frame.
+    assert.equal(resolveAvatarConfig({ bodyPose: "prone" }).armPose, "out");
+    assert.deepEqual([...buildAvatar({ bodyPose: "prone" }).px], [...prone.px]);
 });
 
 test("leaning does not bend hair or a headscarf", () => {

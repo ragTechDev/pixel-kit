@@ -305,6 +305,8 @@ export function resolveAvatarConfig(config: AvatarConfig = {}): ResolvedAvatarCo
     if (out.bodyPose !== "stand") out.legPose = defaultAvatarConfig.legPose;
     if (out.bodyPose !== "stand") out.lean = defaultAvatarConfig.lean;
     if (out.bodyPose !== "prone") out.headHeight = defaultAvatarConfig.headHeight;
+    // A fallen body always has its arms out along the ground, as in the faint gesture, so a plain `prone` is the same picture as the gesture's fifth frame.
+    if (out.bodyPose === "prone" && !isGesturePose(out.armPose)) out.armPose = "out";
     // Hair too short to tie up can only be loose.
     if (!backHairStylesFor(out.hairLength as HairLength).includes(out.backHairStyle as BackHairStyle)) out.backHairStyle = "looseBlunt";
     // Hair above the shoulders has no choice to make, so equivalent configs match.
@@ -670,7 +672,7 @@ function composeBase(config: AvatarConfig): { raster: Raster; hands: AvatarHands
     const lastRow = (mask: PixelMask): PixelMask => mask.map((row, y) => (y === mask.length - 1 ? row : "0".repeat(row.length)));
     // Sitting on the floor the shoes are taken off and put back at the ends of the legs, which needs them told from the clothes: drawn in colours of their own (and
     // put back as they were), so a shoe the colour of a dress is not taken for the dress.
-    const markShoes = c.bodyPose === "sitFloor" && c.shoeStyle !== "none";
+    const markShoes = (c.bodyPose === "sitFloor" || c.bodyPose === "lie") && c.shoeStyle !== "none";
     const SHOE_MARKS = ["", "#fe0001", "#fe0002", "#fe0003", "#fe0004"] as const;
     const shoes = (coversFeet ? [] : piece(garmentLayersFor(shoeStyles[c.shoeStyle], o), c.shoeColor)).map((g) => ({
         ...g,

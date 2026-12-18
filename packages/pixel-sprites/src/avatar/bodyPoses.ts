@@ -361,9 +361,103 @@ function sittingInProfile(r: Raster, o: PoseOptions, onFloor: boolean): Posed {
     };
 }
 
+/** Columns of room each side of a lying avatar seen from the front, for the soles of its feet, which are angled outward. */
+const SOLE_ROOM = 3;
+/** The sole of a foot seen from below, four wide and five high: an outline, a light patch at the top and shading under it. */
+const SOLE_ROWS = 5;
+/** How far each row of a sole, from the top, is moved out from the middle (a negative number is in): the top leans out and the bottom is turned in, and every row is still on the leg. */
+const SOLE_TILT = [0, 1, 0, -1, -1] as const;
+
+/**
+ * Lying on the back, the feet rest with their soles toward the viewer: the shoes that were drawn (square, under the legs) are painted over with the
+ * colour of the leg next to them, and a sole, tilted outward, is set at the end of each leg. Returns the grid with the rows the soles need added.
+ */
+function soles(grid: Grid, colors: string[], shoes: NonNullable<PoseOptions["shoes"]>, marks: NonNullable<PoseOptions["shoeMarks"]>): Grid {
+    const index = (c: string) => (colors.includes(c) ? colors.indexOf(c) : colors.push(c) - 1);
+    const old = new Set([marks.outline, marks.base, marks.shadow, marks.highlight].map((c) => colors.indexOf(c)).filter((i) => i > 0));
+    const last = grid.map((row) => row.some(Boolean)).lastIndexOf(true);
+    const out = grid.map((row) => [...row]);
+    const sole = [
+        [1, 1, 1, 1],
+        [1, 2, 3, 1],
+        [1, 3, 3, 1],
+        [1, 3, 4, 1],
+        [0, 1, 1, 0]
+    ];
+    const ink = [0, index(shoes.outline), index(shoes.highlight), index(shoes.base), index(shoes.shadow)];
+    // Each old shoe pixel takes what is above it in the same column, which is the leg or what is worn over it, so the leg carries on where the shoe was.
+    for (let y = 0; y <= last; y += 1) {
+        grid[y].forEach((v, x) => {
+            if (!old.has(v)) return;
+            let found = 0;
+            for (let up = y - 1; up >= 0; up -= 1) if (grid[up][x] && !old.has(grid[up][x])) { found = grid[up][x]; break; }
+            out[y][x] = found;
+        });
+    }
+    // The legs and what is worn on them keep their length, down to where the old shoes ended; the soles are drawn over the bottom of them, in front.
+    const end = last - SOLE_ROWS + 1;
+    // Each foot is under its leg, found as the two runs of the lowest row of the legs before the shoes were painted over (the two legs have a gap between them).
+    const bottom = grid[last];
+    const first = bottom.findIndex(Boolean);
+    const gap = bottom.findIndex((v, x) => x > first && !v);
+    const second = bottom.findIndex((v, x) => x > gap && Boolean(v));
+    const lastFilled = bottom.length - 1 - [...bottom].reverse().findIndex(Boolean);
+    const runs: [number, number, number][] = [[first, gap - 1, -1], [second, lastFilled, 1]];
+    const cells: [number, number, number][] = [];
+    for (const [lo, hi, outward] of runs) {
+        const centre = (lo + hi) / 2;
+        // The right foot is the left one the other way round, so the light is on the outer side of each.
+        sole.forEach((row, i) => (outward < 0 ? row : [...row].reverse()).forEach((v, j) => {
+            if (v) cells.push([Math.round(centre - 1.5) + j + outward * SOLE_TILT[i], end + i, ink[v]]);
+        }));
+    }
+    // The legs and what is worn on them go on between the feet, but not around them: in each row from where the feet begin down, nothing is left outside the
+    // outermost pixels of the soles in that row.
+    for (let y = end; y < out.length; y += 1) {
+        const xs = cells.filter(([, cy]) => cy === y).map(([x]) => x);
+        const left = Math.min(...xs);
+        const right = Math.max(...xs);
+        out[y].forEach((_, x) => (x < left || x > right ? (out[y][x] = 0) : 0));
+    }
+    for (const [x, y, v] of cells) if (out[y] && x >= 0 && x < out[y].length) out[y][x] = v;
+    return out;
+}
+
+/** How far out each of the last rows of the feet is moved, from the row above the toes down to the toes, when lying seen from the front. */
+const FEET_OUT = [0, 1, 2] as const;
+
 /** Lying on the back, seen from above: the whole avatar, turned a quarter, so the head is to one side and the face is up. */
 function lying(r: Raster, o: PoseOptions): Posed {
     const clockwise = o.lieSide === "right";
+    // Seen from the front, as from above a bed: the avatar is as it stands, the head at the top, the face toward the viewer, or, with the head at the `left`, turned right round.
+    // The feet are let fall outward, as they do when resting, each toe a little further out than the row above, so the picture is wider by the room that takes.
+    if (o.profile === "front" || o.profile === "back") {
+        const w = r.width;
+        const pad = SOLE_ROOM;
+        const wide = w + 2 * pad;
+        const colors = [...r.colors];
+        const grid = toGrid(r).map((row) => [...Array(pad).fill(0), ...row, ...Array(pad).fill(0)]);
+        const lastRow = grid.map((row) => row.some(Boolean)).lastIndexOf(true);
+        const middle = wide / 2;
+        const soled = o.shoes && o.shoeMarks ? soles(grid, colors, o.shoes, o.shoeMarks) : undefined;
+        if (soled) grid.splice(0, grid.length, ...soled);
+        else FEET_OUT.forEach((by, i) => {
+            const y = lastRow - (FEET_OUT.length - 1 - i);
+            if (y < 0 || by === 0) return;
+            const row = grid[y].slice();
+            const moved = Array(wide).fill(0);
+            row.forEach((v, x) => {
+                if (v) moved[x < middle ? x - by : x + by] = v;
+            });
+            grid[y] = moved;
+        });
+        const upsideDown = !clockwise;
+        return {
+            raster: toRaster(upsideDown ? mirrored(grid).reverse() : grid, colors, wide),
+            at: upsideDown ? (p) => ({ x: wide - 1 - (p.x + pad), y: grid.length - 1 - p.y }) : (p) => ({ x: p.x + pad, y: p.y }),
+            seat: { x: wide / 2, y: grid.length / 2 }
+        };
+    }
     // From the side the face looks the way the avatar faces, so it is flipped, if need be, to look up once turned.
     const flip = (o.profile === "right" && clockwise) || (o.profile === "left" && !clockwise);
     const base = flip ? mirrored(toGrid(r)) : toGrid(r);
