@@ -10,6 +10,13 @@ To draft the next entry from the commit history, run `pnpm changelog pixel-sprit
 
 <!-- next-release -->
 
+## [0.33.0] - 2026-12-18
+
+### Changed
+- **`bodyPose: "lie"` seen from the front or the back** is laid out as from above a bed, not as the standing picture turned a quarter: the avatar upright with the head at the top (`lieSide: "right"`), or turned right round (`left`), the face (or the back of the head) toward the viewer. The arms are in the neutral pose, as standing, unless an `armPose` is given. Seen from the side, the whole avatar is still turned a quarter, with the head at `lieSide`.
+- A lying avatar's feet show the soles of the shoes, two mirrored soles tilted slightly in, drawn over the bottom of the legs. The old square shoes are replaced by the leg or hem above them, and the legs and bottom clothes keep their length and go on between the feet but are cut at the outer edge of each foot. The picture is 6 pixels wider to make room, and as tall as the standing one. With no shoes to show (`shoeStyle: "none"`, or clothes that cover the feet) the feet are only let fall outward.
+- **`bodyPose: "prone"`** has its arms out when no `armPose` is given, so a plain `prone` is the same picture as the fifth frame of `faint`.
+
 ## [0.32.0] - 2026-12-18
 
 ### Removed
