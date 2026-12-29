@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { capybaraHeadItems, animalBlushes, dogStages, dogMarkings, dogTails, dogEars, dogFurs, dogLegLengths, dogMuzzles, dogBreeds, earPerkCycle, duckStages, animalSwimPoses, swimCycle, dabbleCycle, duckPatterns, duckCollars, duckBreeds, scratchCycle, animalScratchPoses, peckCycle, animalTailPoses, chickenCombShades, chickenCombColours, chickenCombs, chickenWattles, chickenTails, chickenTailPlumages, chickenChestPlumages, chickenWingPlumages, chickenHeadPlumages, chickenHacklePlumages, chickenSaddlePlumages, chickenLegShades, chickenLegColours, chickenCrests, chickenMuffs, chickenLegFeathers, chickenFluffs, chickenBeakShades, chickenFaceShades, chickenEarlobes, chickenBeakColours, chickenFaceColours, chickenEarlobeColours, chickenBreeds, chickenStages, chickenSleepCycle, chickenChickCoats, chickenDown, chickenPlumage, sheepStages, animalChoices, animalWingPoses, flapCycle, spreadCycle, foldCycle, animalFleeces, animalStages, SPOT_SEEDS, blinkCycle, drinkCycle, sleepCycle, animalCoats, animalGrass, earCycle, eatCycle, tailCycle, animalCoatsFor, animalInk, sheepFaces, sheepSkins, animalKey, animalSize, animalSpecies, buildAnimal, buildAnimalParts, defaultAnimalConfig, randomAnimal, resolveAnimalConfig, walkCycle } from "../dist/index.js";
+import { capybaraHeadItems, animalBlushes, capybaraStages, dogStages, dogMarkings, dogTails, dogEars, dogFurs, dogLegLengths, dogMuzzles, dogBreeds, earPerkCycle, duckStages, animalSwimPoses, swimCycle, dabbleCycle, duckPatterns, duckCollars, duckBreeds, scratchCycle, animalScratchPoses, peckCycle, animalTailPoses, chickenCombShades, chickenCombColours, chickenCombs, chickenWattles, chickenTails, chickenTailPlumages, chickenChestPlumages, chickenWingPlumages, chickenHeadPlumages, chickenHacklePlumages, chickenSaddlePlumages, chickenLegShades, chickenLegColours, chickenCrests, chickenMuffs, chickenLegFeathers, chickenFluffs, chickenBeakShades, chickenFaceShades, chickenEarlobes, chickenBeakColours, chickenFaceColours, chickenEarlobeColours, chickenBreeds, chickenStages, chickenSleepCycle, chickenChickCoats, chickenDown, chickenPlumage, sheepStages, animalChoices, animalWingPoses, flapCycle, spreadCycle, foldCycle, animalFleeces, animalStages, SPOT_SEEDS, blinkCycle, drinkCycle, sleepCycle, animalCoats, animalGrass, earCycle, eatCycle, tailCycle, animalCoatsFor, animalInk, sheepFaces, sheepSkins, animalKey, animalSize, animalSpecies, buildAnimal, buildAnimalParts, defaultAnimalConfig, randomAnimal, resolveAnimalConfig, walkCycle } from "../dist/index.js";
 
 const allowed = new Set([...Object.values(animalCoats).flatMap((r) => Object.values(r)), ...Object.values(animalInk.comb), ...Object.values(animalInk.muzzle), ...Object.values(animalInk.patch), animalInk.beak, animalInk.legs, animalInk.horn, animalInk.eye, animalInk.nose, animalInk.capybaraNose, animalInk.blush]);
 const shape = (r) => [...r.px].map((p) => (p ? 1 : 0)).join("");
@@ -2243,4 +2243,20 @@ test("a capybara's blush is a pink patch on each cheek from the front and the ne
         assert.deepEqual(back("blush").px, back("none").px, "from behind there is no face");
     }
     for (const species of animalSpecies.filter((s) => s !== "capybara")) assert.deepEqual(buildAnimal({ species, blush: "blush" }).px, buildAnimal({ species }).px);
+});
+
+test("a capybara grows from a pup to an adult: each stage a smaller picture of the same animal on the same canvas, with its head item on its head, and only a capybara has it", () => {
+    const { width, height } = animalSize("capybara");
+    assert.deepEqual([...capybaraStages], ["pup", "juvenile", "adult"]);
+    assert.equal(defaultAnimalConfig.capybaraStage, "adult");
+    const size = (r) => r.px.filter(Boolean).length;
+    for (const sitPose of ["none", "sit"]) {
+        for (const headOrientation of ["front", "back", "left", "right"]) {
+            const [pup, juvenile, adult] = capybaraStages.map((capybaraStage) => buildAnimal({ species: "capybara", headOrientation, sitPose, capybaraStage, headItem: "daisy", blush: "blush" }));
+            for (const r of [pup, juvenile, adult]) assert.deepEqual([r.width, r.height], [width, height]);
+            assert.ok(size(pup) < size(juvenile) && size(juvenile) < size(adult), `${headOrientation} ${sitPose}: each stage is bigger`);
+            assert.deepEqual(adult.px, buildAnimal({ species: "capybara", headOrientation, sitPose, headItem: "daisy", blush: "blush" }).px, "an adult is the default");
+        }
+    }
+    for (const species of animalSpecies.filter((s) => s !== "capybara")) assert.deepEqual(buildAnimal({ species, capybaraStage: "pup" }).px, buildAnimal({ species }).px);
 });

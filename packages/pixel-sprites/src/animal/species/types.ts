@@ -153,6 +153,9 @@ export const scratchCycle = ["lift", "rake"] as const satisfies readonly AnimalS
 export const animalSwimPoses = ["none", "float", "paddle", "tip", "upend"] as const;
 export type AnimalSwimPose = (typeof animalSwimPoses)[number];
 /** How a capybara holds itself: `none`, on all fours as it walks, or `sit`ting upright on its haunches, round as a bean. */
+/** How grown a capybara is: a small, round `pup`, a `juvenile` on the way to an adult, or an `adult`, as it is drawn. */
+export const capybaraStages = ["pup", "juvenile", "adult"] as const;
+export type CapybaraStage = (typeof capybaraStages)[number];
 export const animalBlushes = ["none", "blush"] as const;
 export type AnimalBlush = (typeof animalBlushes)[number];
 export const animalSitPoses = ["none", "sit"] as const;
@@ -301,6 +304,7 @@ export interface AnimalTraits {
     swimPose: AnimalSwimPose;
     sitPose: AnimalSitPose;
     blush: AnimalBlush;
+    capybaraStage: CapybaraStage;
     headItem: CapybaraHeadItem;
     /** Where the head is held, so that a bird can tilt its bill to the ground when the head is lowered. A species with a head pose moves the head by `headOffset`; this is for what is drawn on it. */
     headPose: AnimalHeadPose;
@@ -369,6 +373,7 @@ export interface Species {
     readonly duckStages?: readonly DuckStage[];
     /** The stages of growth of a dog, if it has them. */
     readonly dogStages?: readonly DogStage[];
+    readonly capybaraStages?: readonly CapybaraStage[];
     /** The states of its wool, if it has them. */
     readonly fleeces?: readonly AnimalFleece[];
     /** The positions of its wings, if it can move them. */
