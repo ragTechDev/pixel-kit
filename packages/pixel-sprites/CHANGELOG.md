@@ -10,6 +10,19 @@ To draft the next entry from the commit history, run `pnpm changelog pixel-sprit
 
 <!-- next-release -->
 
+## [0.34.0] - 2026-12-29
+
+### Added
+- **A capybara** (`species: "capybara"`), drawn from the front, the side and the back, on all fours or sitting upright, with the same face either way. It has its own coats (`sienna`, the default, `tan`, `brown`, `chocolate`, `ginger`, `fawn` and `grey`) and a validated hex `coatColor`, and takes `eyePose` like the other species.
+- **`capybaraStage`** (`capybaraStages`: `pup`, `juvenile` and `adult`, the default): a pup is small and round with a big head, a juvenile is on the way to an adult. The face keeps its ears, snout, eyes and cheeks at every size, and all three stages share one canvas.
+- **`sitPose`** (`animalSitPoses`: `none` or `sit`): a capybara on all fours, or sitting upright on its haunches with its hands on the ground.
+- **`headItem`** (`capybaraHeadItems`: `none`, `leaf`, `sprout`, `daisy`, `crown`, `orange`, `lemon`, `bush`, `lotus` or `laptop`): one fixed item, in its own fixed colours, centred on the top of the head.
+- **`blush`** (`animalBlushes`: `none` or `blush`): a pink patch on each cheek.
+- The studio's Animals page has controls for growth, pose, head item and cheeks.
+
+### Changed
+- `randomAnimal` with no species can now pick a capybara, so a seed gives a different species than before for some seeds. With a species asked for, a seed gives the same animal as before. A random capybara is on all fours, an adult, with no head item or blush.
+
 ## [0.33.0] - 2026-12-18
 
 ### Changed
