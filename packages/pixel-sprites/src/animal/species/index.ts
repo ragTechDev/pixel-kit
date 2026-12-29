@@ -1,3 +1,4 @@
+import { capybara } from "./capybara";
 import { chicken } from "./bird/chicken";
 import { cow } from "./ruminant/cow";
 import { dog } from "./dog";
@@ -8,7 +9,7 @@ import type { Species } from "./types";
 export * from "./types";
 
 /** The animals the kit draws. Each is a fixed table of art, so a config can only choose one of these. */
-export const animalSpecies = ["chicken", "cow", "dog", "duck", "sheep"] as const;
+export const animalSpecies = ["chicken", "cow", "dog", "duck", "sheep", "capybara"] as const;
 export type AnimalSpecies = (typeof animalSpecies)[number];
 
-export const speciesTable: Record<AnimalSpecies, Species> = { chicken, cow, dog, duck, sheep };
+export const speciesTable: Record<AnimalSpecies, Species> = { chicken, cow, dog, duck, sheep, capybara };

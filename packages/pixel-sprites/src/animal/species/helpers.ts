@@ -20,6 +20,8 @@ export const BEAK = own(animalInk.beak);
 export const LEGS = own(animalInk.legs);
 export const EYE = own(animalInk.eye);
 export const NOSE = own(animalInk.nose);
+export const CAPYBARA_NOSE = own(animalInk.capybaraNose);
+export const BLUSH = own(animalInk.blush);
 export const HORN = own(animalInk.horn);
 
 /** Where one copy of a leg goes: its left edge, and whether it is the leg mirrored (a front view's right leg is its left, flipped). */

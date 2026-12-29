@@ -1,16 +1,16 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { dogStages, dogMarkings, dogTails, dogEars, dogFurs, dogLegLengths, dogMuzzles, dogBreeds, earPerkCycle, duckStages, animalSwimPoses, swimCycle, dabbleCycle, duckPatterns, duckCollars, duckBreeds, scratchCycle, animalScratchPoses, peckCycle, animalTailPoses, chickenCombShades, chickenCombColours, chickenCombs, chickenWattles, chickenTails, chickenTailPlumages, chickenChestPlumages, chickenWingPlumages, chickenHeadPlumages, chickenHacklePlumages, chickenSaddlePlumages, chickenLegShades, chickenLegColours, chickenCrests, chickenMuffs, chickenLegFeathers, chickenFluffs, chickenBeakShades, chickenFaceShades, chickenEarlobes, chickenBeakColours, chickenFaceColours, chickenEarlobeColours, chickenBreeds, chickenStages, chickenSleepCycle, chickenChickCoats, chickenDown, chickenPlumage, sheepStages, animalChoices, animalWingPoses, flapCycle, spreadCycle, foldCycle, animalFleeces, animalStages, SPOT_SEEDS, blinkCycle, drinkCycle, sleepCycle, animalCoats, animalGrass, earCycle, eatCycle, tailCycle, animalCoatsFor, animalInk, sheepFaces, sheepSkins, animalKey, animalSize, animalSpecies, buildAnimal, buildAnimalParts, defaultAnimalConfig, randomAnimal, resolveAnimalConfig, walkCycle } from "../dist/index.js";
+import { capybaraHeadItems, animalBlushes, dogStages, dogMarkings, dogTails, dogEars, dogFurs, dogLegLengths, dogMuzzles, dogBreeds, earPerkCycle, duckStages, animalSwimPoses, swimCycle, dabbleCycle, duckPatterns, duckCollars, duckBreeds, scratchCycle, animalScratchPoses, peckCycle, animalTailPoses, chickenCombShades, chickenCombColours, chickenCombs, chickenWattles, chickenTails, chickenTailPlumages, chickenChestPlumages, chickenWingPlumages, chickenHeadPlumages, chickenHacklePlumages, chickenSaddlePlumages, chickenLegShades, chickenLegColours, chickenCrests, chickenMuffs, chickenLegFeathers, chickenFluffs, chickenBeakShades, chickenFaceShades, chickenEarlobes, chickenBeakColours, chickenFaceColours, chickenEarlobeColours, chickenBreeds, chickenStages, chickenSleepCycle, chickenChickCoats, chickenDown, chickenPlumage, sheepStages, animalChoices, animalWingPoses, flapCycle, spreadCycle, foldCycle, animalFleeces, animalStages, SPOT_SEEDS, blinkCycle, drinkCycle, sleepCycle, animalCoats, animalGrass, earCycle, eatCycle, tailCycle, animalCoatsFor, animalInk, sheepFaces, sheepSkins, animalKey, animalSize, animalSpecies, buildAnimal, buildAnimalParts, defaultAnimalConfig, randomAnimal, resolveAnimalConfig, walkCycle } from "../dist/index.js";
 
-const allowed = new Set([...Object.values(animalCoats).flatMap((r) => Object.values(r)), ...Object.values(animalInk.comb), ...Object.values(animalInk.muzzle), ...Object.values(animalInk.patch), animalInk.beak, animalInk.legs, animalInk.horn, animalInk.eye, animalInk.nose]);
+const allowed = new Set([...Object.values(animalCoats).flatMap((r) => Object.values(r)), ...Object.values(animalInk.comb), ...Object.values(animalInk.muzzle), ...Object.values(animalInk.patch), animalInk.beak, animalInk.legs, animalInk.horn, animalInk.eye, animalInk.nose, animalInk.capybaraNose, animalInk.blush]);
 const shape = (r) => [...r.px].map((p) => (p ? 1 : 0)).join("");
 
 /** The choices a duck has in common with a chicken: the colours of its head, chest, wings, tail, bill and legs. */
 const duckShares = ["tailPlumage", "tailColor", "chestPlumage", "chestColor", "wingPlumage", "wingColor", "headPlumage", "headColor", "beakShade", "beakColor", "legShade", "legColor"];
-const othersWithout = (choice) => ["cow", "dog", "duck", "sheep"].filter((o) => o !== "duck" || !duckShares.includes(choice));
+const othersWithout = (choice) => ["capybara", "cow", "dog", "duck", "sheep"].filter((o) => o !== "duck" || !duckShares.includes(choice));
 
-test("the species are chicken, cow, dog, duck and sheep", () => {
-    assert.deepEqual([...animalSpecies].sort(), ["chicken", "cow", "dog", "duck", "sheep"]);
+test("the species are capybara, chicken, cow, dog, duck and sheep", () => {
+    assert.deepEqual([...animalSpecies].sort(), ["capybara", "chicken", "cow", "dog", "duck", "sheep"]);
 });
 
 test("every species draws every view and pose on its own canvas, in fixed colours only", () => {
@@ -122,6 +122,8 @@ test("a species' canvas is the smallest that holds every view, pose and choice: 
                 }
             }
         }
+        // A capybara also sits and wears things on its head, which the canvas has room for (the tallest, a crown or a bush, is what the top row is for).
+        if (species === "capybara") for (const sitPose of ["none", "sit"]) for (const headItem of capybaraHeadItems) for (const headOrientation of ["front", "right", "left", "back"]) pictures.push(buildAnimal({ species, headOrientation, sitPose, headItem }));
         // Every picture has the canvas's size, and across all of them something is drawn in the first and last row and column (so it is no bigger than it needs to be).
         for (const r of pictures) assert.deepEqual([r.width, r.height], [width, height], species);
         const used = (pick) => pictures.some((r) => pick(r));
@@ -2179,4 +2181,66 @@ test("the dog breeds are ready-made dogs, each its own picture from the side and
     // A breed takes a stage and a pose, like any dog.
     const puppy = buildAnimal({ ...dogBreeds.corgi, dogStage: "puppy", headPose: "lowered", tonguePose: "out" });
     assert.deepEqual([puppy.width, puppy.height], [width, height]);
+});
+
+test("a capybara walks on all fours or sits up, in every view, on one canvas", () => {
+    const { width, height } = animalSize("capybara");
+    const key = (r) => r.px.join("");
+    for (const headOrientation of ["front", "back", "left", "right"]) {
+        const standing = buildAnimal({ species: "capybara", headOrientation });
+        const sitting = buildAnimal({ species: "capybara", headOrientation, sitPose: "sit" });
+        for (const r of [standing, sitting]) assert.deepEqual([r.width, r.height], [width, height]);
+        assert.notEqual(key(standing), key(sitting), `${headOrientation}: sitting is a different picture`);
+        // Sitting does not step: a leg pose changes nothing.
+        assert.equal(key(buildAnimal({ species: "capybara", headOrientation, sitPose: "sit", legPose: "contactLeft" })), key(sitting));
+    }
+    assert.notEqual(key(buildAnimal({ species: "capybara", legPose: "contactLeft" })), key(buildAnimal({ species: "capybara" })), "a step moves its feet");
+    assert.equal(resolveAnimalConfig({ species: "capybara", sitPose: "stand" }).sitPose, "none");
+    assert.equal(resolveAnimalConfig({ species: "cow", sitPose: "sit" }).sitPose, "none");
+    assert.equal(animalKey({ species: "cow", sitPose: "sit" }), animalKey({ species: "cow" }));
+});
+
+test("a capybara takes a validated hex colour for its coat and nothing else", () => {
+    const key = (c) => buildAnimal({ species: "capybara", coatColor: c }).colors.join();
+    assert.notEqual(key("#a07e5c"), key("#336699"));
+    assert.equal(resolveAnimalConfig({ species: "capybara", coatColor: "red; alert(1)" }).coatColor, "");
+    assert.equal(resolveAnimalConfig({ species: "capybara", coatColor: "#369" }).coatColor, "#336699");
+    assert.deepEqual(animalCoatsFor("capybara")[0], "sienna");
+    assert.ok(randomAnimal("capybara", 7).sitPose === "none" || randomAnimal("capybara", 7).sitPose === "sit");
+});
+
+test("a capybara can wear one of a fixed set of things on its head, each a different picture on the same canvas", () => {
+    const { width, height } = animalSize("capybara");
+    assert.deepEqual([...capybaraHeadItems], ["none", "leaf", "sprout", "daisy", "crown", "orange", "lemon", "bush", "lotus", "laptop"]);
+    for (const sitPose of ["none", "sit"]) {
+        for (const headOrientation of ["front", "back", "left", "right"]) {
+            const seen = new Set();
+            for (const headItem of capybaraHeadItems) {
+                const r = buildAnimal({ species: "capybara", headOrientation, sitPose, headItem });
+                assert.deepEqual([r.width, r.height], [width, height]);
+                seen.add(r.px.join("") + r.colors.join());
+            }
+            assert.equal(seen.size, capybaraHeadItems.length, `${headOrientation} ${sitPose}: every item shows`);
+        }
+    }
+    // Only a capybara has them, and anything outside the table is none.
+    assert.equal(resolveAnimalConfig({ species: "capybara", headItem: "<script>" }).headItem, "none");
+    assert.equal(resolveAnimalConfig({ species: "cow", headItem: "lotus" }).headItem, "none");
+    assert.equal(animalKey({ species: "dog", headItem: "lotus" }), animalKey({ species: "dog" }));
+});
+
+test("a capybara's blush is a pink patch on each cheek from the front and the nearest cheek from the side, on the same canvas, and only a capybara has it", () => {
+    const { width, height } = animalSize("capybara");
+    assert.deepEqual([...animalBlushes], ["none", "blush"]);
+    for (const sitPose of ["none", "sit"]) {
+        for (const headOrientation of ["front", "left", "right"]) {
+            const plain = buildAnimal({ species: "capybara", headOrientation, sitPose });
+            const pink = buildAnimal({ species: "capybara", headOrientation, sitPose, blush: "blush" });
+            assert.deepEqual([pink.width, pink.height], [width, height]);
+            assert.notDeepEqual(pink.px, plain.px, `${headOrientation} ${sitPose}: blush shows`);
+        }
+        const back = (blush) => buildAnimal({ species: "capybara", headOrientation: "back", sitPose, blush });
+        assert.deepEqual(back("blush").px, back("none").px, "from behind there is no face");
+    }
+    for (const species of animalSpecies.filter((s) => s !== "capybara")) assert.deepEqual(buildAnimal({ species, blush: "blush" }).px, buildAnimal({ species }).px);
 });
