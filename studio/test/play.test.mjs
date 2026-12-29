@@ -1379,3 +1379,37 @@ test("a dog and its puppy roam the open ground in front of the house and the pen
     assert.ok(moved.every(Boolean), "both walk around");
     assert.ok(seen.slept && seen.perked && seen.wagged, `the dogs doze, perk their ears and wag: ${JSON.stringify(seen)}`);
 }));
+
+test("the world reports footsteps, a door and a change of season through onSound, and works without it", () => {
+    const heard = [];
+    const p = play({ theme: "summer", onSound: (event) => heard.push(event) });
+    hold(p, "up", 0.5);
+    const steps = heard.filter((event) => event === "step").length;
+    assert.ok(steps >= 2, `walking makes footsteps (${steps})`);
+    const before = heard.length;
+    p.game.advance(frame * 30);
+    assert.equal(heard.length, before, "standing still makes none");
+    p.game.input.press("start");
+    p.game.advance(frame);
+    p.game.input.release("start");
+    p.game.advance(frame);
+    assert.equal(heard.filter((event) => event === "season").length, 1);
+    holdThroughDoor(p, "up");
+    assert.equal(p.place(), "restaurant");
+    assert.equal(heard.filter((event) => event === "door").length, 1, "a door whooshes once");
+    // No callback is no sound, and nothing breaks.
+    const quiet = play();
+    hold(quiet, "up", 0.25);
+    assert.equal(quiet.place(), "town");
+});
+
+test("running makes footsteps faster than walking", () => {
+    const count = (run) => {
+        let n = 0;
+        const p = play({ theme: "summer", onSound: (event) => { if (event === "step") n += 1; } });
+        if (run) p.game.input.press("b");
+        hold(p, "up", 0.5);
+        return n;
+    };
+    assert.ok(count(true) > count(false));
+});

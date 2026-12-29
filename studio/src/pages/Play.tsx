@@ -4,6 +4,8 @@ import gameSource from "../play/game.ts?raw";
 import { createPlay, DESKTOP_VIEW, HANDHELD_VIEW, type Play } from "../play/game";
 import { FullscreenButton, Handheld } from "../play/Handheld";
 import { PlayCanvas } from "../play/PlayCanvas";
+import { SoundToggle } from "../play/SoundToggle";
+import { playEvent, useUnlockOnGesture } from "../sound";
 import { useFullscreen, useHandheld, useMediaQuery, useViewport, useWidth } from "../hooks";
 import { href, setQuery, themeOf, type Route } from "../router";
 import { Chips, CodeBlock } from "../ui";
@@ -63,12 +65,14 @@ export function PlayPage({ route }: { route: Route }) {
     // Changing the view starts the world again.
     const play = useMemo(
         () => createPlay(
-            { theme, onTheme: (next) => setQuery(current.current, { theme: next === defaultTileTheme ? undefined : next }) },
+            { theme, onTheme: (next) => setQuery(current.current, { theme: next === defaultTileTheme ? undefined : next }), onSound: playEvent },
             view
         ),
         // The theme only seeds the first world; the line below keeps it in step afterwards.
         [view.width, view.height]
     );
+    // Sound starts with the first key, click or tap on the page: a browser allows nothing sooner.
+    useUnlockOnGesture();
     // The game reads this on every frame, so changing the season needs no restart.
     play.options.theme = theme;
     // #/play/code is a link straight to the code, for a phone where the demo on the home page is already the whole game.
@@ -103,6 +107,7 @@ export function PlayPage({ route }: { route: Route }) {
                 <PlayCanvas play={play} maxScale={3} autoFocus />
                 <Actions play={play} route={route} />
                 <div className="row">
+                    <SoundToggle className="btn" />
                     <FullscreenButton className="btn" />
                 </div>
                 <Chips
@@ -113,7 +118,7 @@ export function PlayPage({ route }: { route: Route }) {
                     onPick={(next) => next && setQuery(route, { theme: next === defaultTileTheme ? undefined : next })}
                 />
                 <p className="muted">
-                    Keys: arrows or WASD walk, Z or Space is A (speak to the character in front, who turns to face you and gets a comment over their head, or a heart if you were holding something, which you give them, or pick a crop or a tree's fruit and hold it; A again puts it down), hold X for B (run), and Enter is START (change the season).
+                    Keys: arrows or WASD walk, Z or Space is A (speak to the character in front, who turns to face you and gets a comment over their head, or a heart if you were holding something, which you give them, or pick a crop or a tree's fruit and hold it; A again puts it down), hold X for B (run), and Enter is START (change the season). Footsteps, doors and the season change make small sounds once you have pressed a key or tapped; the Sound button turns them off.
                     Water, trees, walls and the other characters stop you, because collision reads the same tile and object data that drew the map.
                 </p>
                 <p className="muted">On a phone this page becomes a handheld console, with a pad and A, B and START buttons on screen.</p>

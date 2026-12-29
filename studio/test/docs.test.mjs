@@ -17,6 +17,7 @@ const entries = {
     "@ragtechdev/pixel-sprites/react": "packages/pixel-sprites/src/react/index.tsx",
     "@ragtechdev/pixel-engine": "packages/pixel-engine/src/index.ts",
     "@ragtechdev/pixel-engine/dom": "packages/pixel-engine/src/dom/index.ts",
+    "@ragtechdev/pixel-engine/audio": "packages/pixel-engine/src/audio/index.ts",
     "@ragtechdev/pixel-engine/react": "packages/pixel-engine/src/react/index.tsx"
 };
 
@@ -39,6 +40,8 @@ async function exportsOf(file) {
 function importsIn(source) {
     const found = [];
     for (const match of source.matchAll(/import\s+(?:type\s+)?\{([^}]+)\}\s+from\s+"(@ragtechdev\/[^"]+)"/g)) {
+        // `import type { A }` is a type-only import: none of its names exist at runtime.
+        if (/import\s+type\s/.test(match[0])) continue;
         for (const part of match[1].split(",")) {
             const name = part.trim();
             if (!name || name.startsWith("type ")) continue;
@@ -50,7 +53,7 @@ function importsIn(source) {
 
 // The starter that `npm create @ragtechdev/pixel-game` writes is code a stranger will run, so it gets the same check as the docs.
 const starter = ["main", "game", "maps"].map((name) => `packages/create-pixel-game/template/src/${name}.ts`);
-const pages = ["studio/src/pages/Docs.tsx", "studio/src/pages/Home.tsx", "studio/src/pages/Play.tsx", ...starter];
+const pages = ["studio/src/pages/Docs.tsx", "studio/src/pages/Home.tsx", "studio/src/pages/Play.tsx", "studio/src/pages/Sounds.tsx", ...starter];
 
 test("every name the docs, the home page, the Play page and the generated starter import from our packages is a real export", async () => {
     const exported = {};

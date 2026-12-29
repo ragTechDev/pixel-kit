@@ -20,6 +20,7 @@ export default defineConfig({
       { find: /^@ragtechdev\/pixel-sprites\/react$/, replacement: src("pixel-sprites", "react/index.tsx") },
       { find: /^@ragtechdev\/pixel-engine$/, replacement: src("pixel-engine", "index.ts") },
       { find: /^@ragtechdev\/pixel-engine\/dom$/, replacement: src("pixel-engine", "dom/index.ts") },
+      { find: /^@ragtechdev\/pixel-engine\/audio$/, replacement: src("pixel-engine", "audio/index.ts") },
       { find: /^@ragtechdev\/pixel-engine\/react$/, replacement: src("pixel-engine", "react/index.tsx") }
     ],
     // Both packages resolve React from their own folders. Dedupe so they share one copy.

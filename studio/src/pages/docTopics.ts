@@ -23,7 +23,8 @@ export const docGroups = [
         topics: [
             ["engine", "Quick start", "Engine: quick start"],
             ["engine-loop", "Loop, input, camera", "Engine: loop, input, camera"],
-            ["engine-world", "Walking and doors", "Engine: walking and doors"]
+            ["engine-world", "Walking and doors", "Engine: walking and doors"],
+            ["engine-audio", "Sound and music", "Engine: sound and music"]
         ]
     },
     {

@@ -26,6 +26,9 @@ const BACKDROP = "#1e1e2e";
 /** The grass a grazing cow eats, for the season: fresh and bright in spring, green in summer, going olive in autumn and dry in winter. */
 const seasonGrass: Record<string, AnimalGrass> = { spring: "lime", summer: "green", autumn: "olive", winter: "hay" };
 
+/** The hero's footstep sounds once for each this many pixels walked, so running steps faster. */
+const STRIDE = 14;
+
 const OPPOSITE: Record<Direction, Direction> = { up: "down", down: "up", left: "right", right: "left" };
 
 export interface PlayOptions {
@@ -33,7 +36,15 @@ export interface PlayOptions {
     theme: string;
     /** Called when the player changes the season from inside the world (START), so a page can keep its own copy in step. */
     onTheme?: (theme: string) => void;
+    /**
+     * Called when something happens that a page may want to sound: the hero's footsteps, a door and a change of season. The world makes no sound
+     * itself and knows nothing of audio, so a page that wants sound passes this, and a headless test or a page with sound off does not.
+     */
+    onSound?: (event: PlayEvent) => void;
 }
+
+/** What the world reports through `onSound`. */
+export type PlayEvent = "step" | "door" | "season";
 
 export interface Play {
     readonly game: Game<CanvasRenderingContext2D>;
@@ -145,7 +156,10 @@ export function createPlay(options: PlayOptions = { theme: "summer" }, view: Vie
         const next = tileSeasons[(tileSeasons.indexOf(options.theme as (typeof tileSeasons)[number]) + 1) % tileSeasons.length];
         options.theme = next;
         options.onTheme?.(next);
+        options.onSound?.("season");
     };
+    // Pixels walked since the last footstep.
+    let walked = 0;
 
     const placeScene = (game: Game<CanvasRenderingContext2D>, place: Place, spawn: Spawn): Scene<CanvasRenderingContext2D> => {
         let fade = FADE;
@@ -327,10 +341,18 @@ export function createPlay(options: PlayOptions = { theme: "summer" }, view: Vie
                 popups.update(dt);
                 for (const herd of herdsOf(place)) herd.update(dt, [hero.feet]);
                 // The hero stands still while picking something up, or taking a bite. Holding B runs: the same walk, faster.
+                const fromX = hero.x;
+                const fromY = hero.y;
                 hero.step(dt, carry.busy || chewing > 0 ? null : input.heldDirection(), open, input.isDown("b") ? RUN : 1);
+                walked = hero.x === fromX && hero.y === fromY ? 0 : walked + Math.hypot(hero.x - fromX, hero.y - fromY);
+                if (walked >= STRIDE) {
+                    walked -= STRIDE;
+                    options.onSound?.("step");
+                }
                 // Reaching a door is the moment to warp.
                 const exit = doorUnderfoot();
                 if (exit) {
+                    options.onSound?.("door");
                     const next = places[exit.to];
                     game.scenes.replace(placeScene(game, next, exit.spawn ?? next.arrive));
                     return;
