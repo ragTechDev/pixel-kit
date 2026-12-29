@@ -14,6 +14,10 @@ export interface PlayOptions {
 export interface Audio {
   /** False when there is no `AudioContext`; every method is then a no-op. */
   readonly supported: boolean;
+  /** The underlying context, or null when unsupported. */
+  readonly context: AudioContext | null;
+  /** The master gain node, or null when unsupported. */
+  readonly output: GainNode | null;
   /** Resume the context. Call it from a user gesture (a key, a tap). */
   unlock(): Promise<void>;
   /** The master volume, 0..1. */
