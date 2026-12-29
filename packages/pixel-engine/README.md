@@ -68,6 +68,31 @@ const stop = start(game, canvas, { width: 128, height: 96, scale: 4 });
 
 Arrow keys or WASD move, Space or Z is `a`, X or Escape is `b`, Enter is `start`. Pass your own map as the third argument of `attachKeyboard`.
 
+## Audio
+
+The `/audio` entry makes short sound effects and looping music from a fixed set of names and plain-data tracks. Nothing is loaded: sounds are synthesised with the Web Audio API, so there are no files, and no API accepts audio data. It is browser-only, so it is a separate entry and the core stays free of the DOM. Where there is no `AudioContext` (a test, a server, an old browser) `supported` is `false` and every method does nothing.
+
+```ts
+import { createAudio, createMusic, tracks } from "@ragtechdev/pixel-engine/audio";
+
+const audio = createAudio({ volume: 0.6 });
+const music = createMusic(audio);
+
+// Browsers start audio only after a gesture, so unlock it from a key or a tap.
+window.addEventListener("keydown", () => {
+    audio.unlock();
+    if (!music.playing) music.play(tracks.town);
+}, { once: true });
+
+audio.play("coin");
+audio.play("footstep", { pitch: 1.2, volume: 0.5 });
+```
+
+- `createAudio({ volume?, muted? })` returns `{ supported, unlock(), volume, muted, play(name, { pitch?, volume? }) }`. `volume` is 0 to 1 and `pitch` is a multiplier, clamped to 0.5 to 2.
+- The sound names are fixed: `whoosh`, `pop`, `coin`, `jump`, `hit`, `footstep` and `click`.
+- `createMusic(audio)` returns `{ play(track), stop(), volume, playing }`. A `Track` is data: a `tempo`, a `scale` (semitone offsets), a `root` note and `patterns`, each a fixed instrument (`square`, `triangle` or `noise`) with steps that are scale degrees or `null` rests. Set `loop: false` for a jingle.
+- `tracks` holds three ready-made tracks: `town`, `house` and `jingle`.
+
 ## React
 
 ```tsx
@@ -103,6 +128,7 @@ function Town() {
 | core | `createScenes` | A stack of scenes. Only the top one updates and renders. |
 | core | `createGame` | The loop, the input and a scene stack together. |
 | `/dom` | `attachKeyboard`, `defaultKeymap`, `attachCross`, `attachHoldButton`, `attachStick`, `crossDirection`, `stickDirection`, `start` | Keys to actions (by position, so any keyboard layout works), touch controls (`attachCross` makes an element a four-way pad a thumb can slide across, `attachStick` a floating stick that appears where the thumb lands, `attachHoldButton` a button that holds an action; their look is yours, and all three stop Safari zooming on quick taps), and a `requestAnimationFrame` runner. |
+| `/audio` | `createAudio`, `createMusic`, `tracks` | Synthesised sound effects from a fixed list of names, and a small step sequencer for looping music from plain-data tracks. Browser-only, with no audio files. |
 | `/react` | `GameView`, `useGame` | The component and a hook. |
 
 A few details that are easy to miss:
