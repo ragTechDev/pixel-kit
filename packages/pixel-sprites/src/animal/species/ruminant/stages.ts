@@ -3,7 +3,7 @@ import type { Ramp } from "../../../core/sprite";
 import { animalInk } from "../../palette";
 import { cowUdderMask } from "../../masks/ruminant/cow/udder.mask";
 import { HORN, flat, shaded, swish } from "../helpers";
-import type { AnimalGroup, AnimalPart, AnimalStage, AnimalView, ChickenStage, DogStage, DuckStage, SheepStage } from "../types";
+import type { AnimalGroup, AnimalPart, AnimalStage, AnimalView, ChickenStage, CapybaraStage, DogStage, DuckStage, SheepStage } from "../types";
 
 /**
  * How each stage differs from an adult. The body (its shapes, legs and tail) is scaled `sx` across and `sy` up about the middle of its feet, so it stays on
@@ -333,4 +333,25 @@ function deepenBelly(group: AnimalGroup): AnimalGroup {
     const body = group.parts.filter((p) => !p.tone).reduce((a, b) => (b.mask[0].length * b.mask.length > a.mask[0].length * a.mask.length ? b : a));
     const deeper = [...body.mask.slice(0, -1), body.mask[body.mask.length - 2], body.mask[body.mask.length - 1]];
     return { name: group.name, parts: group.parts.map((p) => (p === body ? { ...p, mask: deeper } : p)) };
+}
+
+/**
+ * How each stage of a capybara differs from an adult: a pup is small and round with a big head, and a juvenile is on the way to an adult. The body is scaled about the middle of its feet and the head about the neck, as for a dog.
+ */
+const capybaraShapes: Record<CapybaraStage, { sx: number; sy: number; head: number; horns: boolean }> = {
+    pup: { sx: 0.62, sy: 0.62, head: 0.85, horns: true },
+    juvenile: { sx: 0.82, sy: 0.82, head: 0.92, horns: true },
+    adult: { sx: 1, sy: 1, head: 1, horns: true }
+};
+
+/** Where the feet stand and where the head joins the body, in the pixels of an adult capybara, for each view and pose. */
+const capybaraAnchors = (view: AnimalView, sitting: boolean) => {
+    const side = view === "side";
+    return sitting ? { feet: { x: side ? 16 : 12, y: 15 }, neck: side ? { x: 18, y: 7 } : { x: 12, y: 6 } } : { feet: { x: side ? 10 : 12, y: 15 }, neck: side ? { x: 15, y: 6 } : { x: 12, y: 5 } };
+};
+
+/** A capybara's groups at a stage of growth, from its groups as an adult. */
+export function atCapybaraStage(groups: readonly AnimalGroup[], view: AnimalView, stage: CapybaraStage, sitting: boolean): readonly AnimalGroup[] {
+    if (stage === "adult") return groups;
+    return restage(groups, capybaraShapes[stage], capybaraAnchors(view, sitting), { mirrored: true, symmetric: true, evenFrom: 4 });
 }

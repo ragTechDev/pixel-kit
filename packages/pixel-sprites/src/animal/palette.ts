@@ -9,6 +9,7 @@ export const animalCoats = {
     red: { outline: "#4E1D12", base: "#A83C24", shadow: "#82301C", highlight: "#CC6A4A" },
     tan: { outline: "#5A4126", base: "#C9A272", shadow: "#A9824F", highlight: "#E0C298" },
     ginger: { outline: "#5E2C12", base: "#C8682C", shadow: "#A04F1E", highlight: "#E49456" },
+    sienna: { outline: "#2E2016", base: "#A07E5C", shadow: "#7C5B43", highlight: "#BC9C78" },
     brown: { outline: "#3B2314", base: "#8A5A36", shadow: "#6A4226", highlight: "#A97C56" },
     chocolate: { outline: "#24120C", base: "#5A3320", shadow: "#42261A", highlight: "#7C4F36" },
     fawn: { outline: "#6A4E30", base: "#D9B07A", shadow: "#B88F5A", highlight: "#ECCFA0" },
@@ -79,7 +80,9 @@ export const animalInk = {
     legs: "#D9902E",
     horn: "#F2E8C8",
     eye: "#1E1E26",
-    nose: "#22222A"
+    nose: "#22222A",
+    capybaraNose: "#4E382A",
+    blush: "#E58C96"
 } as const;
 
 /** The colours a chicken's legs can be: `yellow` (as she was drawn, the colour of `animalInk.legs`), `grey`, `pink`, `green` or `dark`. Legs are one flat colour. A custom `legColor` is used in place of any of them. */

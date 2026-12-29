@@ -152,6 +152,17 @@ export const scratchCycle = ["lift", "rake"] as const satisfies readonly AnimalS
  */
 export const animalSwimPoses = ["none", "float", "paddle", "tip", "upend"] as const;
 export type AnimalSwimPose = (typeof animalSwimPoses)[number];
+/** How a capybara holds itself: `none`, on all fours as it walks, or `sit`ting upright on its haunches, round as a bean. */
+/** How grown a capybara is: a small, round `pup`, a `juvenile` on the way to an adult, or an `adult`, as it is drawn. */
+export const capybaraStages = ["pup", "juvenile", "adult"] as const;
+export type CapybaraStage = (typeof capybaraStages)[number];
+export const animalBlushes = ["none", "blush"] as const;
+export type AnimalBlush = (typeof animalBlushes)[number];
+export const animalSitPoses = ["none", "sit"] as const;
+export type AnimalSitPose = (typeof animalSitPoses)[number];
+/** What a capybara has on its head, one of a fixed set: `none`, a `leaf`, a `sprout`, a `daisy`, a `crown` of daisies, an `orange`, a `lemon`, a `bush`, a `lotus` or a mini `laptop`. */
+export const capybaraHeadItems = ["none", "leaf", "sprout", "daisy", "crown", "orange", "lemon", "bush", "lotus", "laptop"] as const;
+export type CapybaraHeadItem = (typeof capybaraHeadItems)[number];
 /** The poses of a swim in order: floating, then paddling. Play them in a loop. */
 export const swimCycle = ["float", "paddle"] as const satisfies readonly AnimalSwimPose[];
 /** The poses of a dabble in order: afloat, tipping, upended for a moment, tipping back, and afloat again. Play them in a loop. */
@@ -291,6 +302,10 @@ export interface AnimalTraits {
     wingPose: AnimalWingPose;
     scratchPose: AnimalScratchPose;
     swimPose: AnimalSwimPose;
+    sitPose: AnimalSitPose;
+    blush: AnimalBlush;
+    capybaraStage: CapybaraStage;
+    headItem: CapybaraHeadItem;
     /** Where the head is held, so that a bird can tilt its bill to the ground when the head is lowered. A species with a head pose moves the head by `headOffset`; this is for what is drawn on it. */
     headPose: AnimalHeadPose;
     sheepStage: SheepStage;
@@ -358,12 +373,17 @@ export interface Species {
     readonly duckStages?: readonly DuckStage[];
     /** The stages of growth of a dog, if it has them. */
     readonly dogStages?: readonly DogStage[];
+    readonly capybaraStages?: readonly CapybaraStage[];
     /** The states of its wool, if it has them. */
     readonly fleeces?: readonly AnimalFleece[];
     /** The positions of its wings, if it can move them. */
     readonly wingPoses?: readonly AnimalWingPose[];
     /** The poses it can swim in, if it can swim. */
     readonly swimPoses?: readonly AnimalSwimPose[];
+    /** The ways it can hold itself, if it can sit up. */
+    readonly sitPoses?: readonly AnimalSitPose[];
+    /** The things it can wear on its head, if it can wear any. */
+    readonly headItems?: readonly CapybaraHeadItem[];
     /** The heights of its comb and the lengths of its wattle, if it has them. */
     readonly combs?: readonly ChickenComb[];
     readonly wattles?: readonly ChickenWattle[];
