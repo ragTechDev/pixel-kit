@@ -19,7 +19,9 @@ export type TownTileId =
     // House wall edges. The roof's eave covers the top of a wall.
     | "wall_left" | "wall_right" | "wall_base" | "wall_base_left" | "wall_base_right"
     // The walls of a room seen from inside. The far wall is `wall`; the side walls are seen from above, and the near wall from above and a little in front.
-    | "room_wall_left" | "room_wall_right" | "room_wall_front" | "room_wall_front_left" | "room_wall_front_right" | "room_wall_front_end_left" | "room_wall_front_end_right";
+    | "room_wall_left" | "room_wall_right" | "room_wall_front" | "room_wall_front_left" | "room_wall_front_right" | "room_wall_front_end_left" | "room_wall_front_end_right"
+    // The rooms of a Japanese house: floors (tatami mats, a wooden hallway, the stone of the entrance hall) and two kinds of far wall (paper-and-lattice shoji, painted fusuma).
+    | "tatami" | "hallway_floor" | "genkan_stone" | "shoji_wall" | "fusuma_wall";
 
 export type TileId = RoadTileId | TownTileId;
 

@@ -664,3 +664,44 @@ test("sand is a pale, warm, walkable ground that a shoreline treats as sand", ()
         assert.ok(shoreColors(theme).sand.includes(p.sand), `${theme}: the shoreline repaints it as wet sand`);
     }
 });
+
+test("the Japanese house tiles are opaque, distinct from each other and from the plain floor and wall, and have an ash palette", () => {
+    const ids = ["tatami", "hallway_floor", "genkan_stone", "shoji_wall", "fusuma_wall"];
+    const rows = (id, theme) => { const r = buildTile(id, theme); return Array.from({ length: r.height }, (_, y) => Array.from({ length: r.width }, (_, x) => r.colors[r.px[y * r.width + x]])); };
+    const seen = new Set();
+    for (const id of ids) {
+        assert.ok(tileIds.includes(id), id);
+        const r = buildTile(id);
+        assert.equal(r.width, 16);
+        assert.equal(r.height, 16);
+        assert.ok([...r.px].every((i) => r.colors[i] && r.colors[i] !== "transparent"), `${id} is opaque`);
+        assert.ok(new Set(r.px).size >= 3, `${id} has detail`);
+        const key = JSON.stringify(rows(id));
+        assert.ok(!seen.has(key), `${id} is its own tile`);
+        seen.add(key);
+        assert.notEqual(key, JSON.stringify(rows("floor")));
+        assert.notEqual(key, JSON.stringify(rows("wall")));
+        assert.notEqual(JSON.stringify(rows(id, "ash")), key, `${id} has its own tones in ash`);
+    }
+});
+
+test("a tatami room beside a wooden hallway has a clean edge, and the shoji and fusuma walls stand where the plain far wall does", () => {
+    const map = defineMap(houseTileset, ["jjuu", "ttww", "ttww", "nnFF"]);
+    assert.equal(tileAt(map, 0, 0), "shoji_wall");
+    assert.equal(tileAt(map, 4, 0), "fusuma_wall");
+    assert.equal(tileAt(map, 3, 2), "tatami");
+    assert.equal(tileAt(map, 4, 2), "hallway_floor");
+    assert.equal(tileAt(map, 1, 6), "genkan_stone");
+    assert.equal(queryCell(map, 0, 0).solid, true, "a shoji wall blocks");
+    assert.equal(queryCell(map, 4, 0).solid, true, "a fusuma wall blocks");
+    assert.equal(queryCell(map, 0, 2).solid, false, "tatami is walkable");
+    assert.equal(queryCell(map, 4, 2).solid, false, "the hallway is walkable");
+    // The two floors share no pixel colour across the join, so the edge reads as a line and not a smear.
+    const a = buildTile("tatami"), b = buildTile("hallway_floor");
+    const across = (r) => new Set(r.px);
+    const colours = (r) => new Set([...across(r)].map((i) => r.colors[i]));
+    for (const colour of colours(a)) assert.ok(!colours(b).has(colour), `tatami and hallway both use ${colour}`);
+    // A shoji wall is a lattice of 8 by 8 cells, so it joins its own copies and the cells line up.
+    const wall = buildTile("shoji_wall");
+    for (let x = 0; x < 16; x += 1) assert.equal(wall.px[x], wall.px[8 * 16 + x], "shoji rails repeat every 8 pixels");
+});

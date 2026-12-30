@@ -7,7 +7,10 @@ import { defineTileSet } from "../tileset";
  * A room in the usual pixel-art view has its far wall face on and the other walls thin, seen from above: `l` and `r` are a column of
  * floor with the left or right wall along it (use them for the rows between the far wall and the near one), and the bottom row is made of
  * `L` and `R` (the near wall with a corner), `F` (the near wall), `E` and `S` (its end on the right and on the left of a gap) and `G`
- * (a gap in the near wall: a doorway, with nothing in it). Only the thin part of each wall blocks movement (`solidArea`).
+ * (a gap in the near wall: a doorway, with nothing in it).
+ *
+ * A Japanese house: `t` tatami, `w` a wooden hallway floor, `n` the stone floor of the entrance hall (genkan), and `j` and `u`, a far wall
+ * of shoji (paper in a lattice) and of fusuma (painted sliding panels), which stand where `h` does and block movement the same way. Only the thin part of each wall blocks movement (`solidArea`).
  * Doors, windows, counters, rugs and bookshelves are objects placed on top.
  */
 export const houseTileset = defineTileSet({
@@ -23,9 +26,14 @@ export const houseTileset = defineTileSet({
         F: [["floor", "floor"], ["room_wall_front", "room_wall_front"]],
         E: [["floor", "floor"], ["room_wall_front", "room_wall_front_end_right"]],
         S: [["floor", "floor"], ["room_wall_front_end_left", "room_wall_front"]],
-        G: [["floor", "floor"], ["floor", "floor"]]
+        G: [["floor", "floor"], ["floor", "floor"]],
+        t: [["tatami", "tatami"], ["tatami", "tatami"]],
+        w: [["hallway_floor", "hallway_floor"], ["hallway_floor", "hallway_floor"]],
+        n: [["genkan_stone", "genkan_stone"], ["genkan_stone", "genkan_stone"]],
+        j: [["shoji_wall", "shoji_wall"], ["shoji_wall", "shoji_wall"]],
+        u: [["fusuma_wall", "fusuma_wall"], ["fusuma_wall", "fusuma_wall"]]
     },
-    solid: ["wall", "room_wall_left", "room_wall_right", "room_wall_front", "room_wall_front_left", "room_wall_front_right", "room_wall_front_end_left", "room_wall_front_end_right"],
+    solid: ["wall", "shoji_wall", "fusuma_wall", "room_wall_left", "room_wall_right", "room_wall_front", "room_wall_front_left", "room_wall_front_right", "room_wall_front_end_left", "room_wall_front_end_right"],
     solidArea: {
         room_wall_left: [[0, 0, 8, 16]],
         room_wall_right: [[8, 0, 16, 16]],

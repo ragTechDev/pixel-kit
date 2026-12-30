@@ -79,6 +79,20 @@ import { roomWallFrontEndLeftTopMask } from "../masks/tiles/roomWallFrontEndLeft
 import { roomWallFrontEndRightLineMask } from "../masks/tiles/roomWallFrontEndRight/line.mask";
 import { roomWallFrontEndRightShadeMask } from "../masks/tiles/roomWallFrontEndRight/shade.mask";
 import { roomWallFrontEndRightTopMask } from "../masks/tiles/roomWallFrontEndRight/top.mask";
+import { tatamiBorderMask } from "../masks/tiles/tatami/border.mask";
+import { tatamiWeaveMask } from "../masks/tiles/tatami/weave.mask";
+import { tatamiLightMask } from "../masks/tiles/tatami/light.mask";
+import { hallwayFloorGapMask } from "../masks/tiles/hallwayFloor/gap.mask";
+import { hallwayFloorGrainMask } from "../masks/tiles/hallwayFloor/grain.mask";
+import { hallwayFloorLightMask } from "../masks/tiles/hallwayFloor/light.mask";
+import { genkanStoneGapMask } from "../masks/tiles/genkanStone/gap.mask";
+import { genkanStoneShadeMask } from "../masks/tiles/genkanStone/shade.mask";
+import { genkanStoneLightMask } from "../masks/tiles/genkanStone/light.mask";
+import { shojiWallFrameMask } from "../masks/tiles/shojiWall/frame.mask";
+import { shojiWallShadeMask } from "../masks/tiles/shojiWall/shade.mask";
+import { fusumaWallFrameMask } from "../masks/tiles/fusumaWall/frame.mask";
+import { fusumaWallShadeMask } from "../masks/tiles/fusumaWall/shade.mask";
+import { fusumaWallInkMask } from "../masks/tiles/fusumaWall/ink.mask";
 import { TILE_SIZE } from "../size";
 import type { TileId } from "../types";
 import type { TileColor } from "./palettes";
@@ -214,6 +228,12 @@ export const tileDefs: Record<TileId, TileDef> = {
     sand: material("sand", [sandShadeMask, "sandShade"], [sandLightMask, "sandLight"]),
     water: material("water", [waterLightMask, "waterLight"], [waterShadeMask, "waterShade"]),
     wall: material("wall", [wallMask, "wallShade"]),
+    // The rooms of a Japanese house. The floors tile like \`floor\`; the two far walls tile like \`wall\` and use its outline tone for their frame.
+    tatami: material("tatami", [tatamiWeaveMask, "tatamiShade"], [tatamiLightMask, "tatamiLight"], [tatamiBorderMask, "tatamiBorder"]),
+    hallway_floor: material("timber", [hallwayFloorGrainMask, "timberShade"], [hallwayFloorLightMask, "timberLight"], [hallwayFloorGapMask, "timberGap"]),
+    genkan_stone: material("stone", [genkanStoneShadeMask, "stoneShade"], [genkanStoneLightMask, "stoneLight"], [genkanStoneGapMask, "stoneGap"]),
+    shoji_wall: material("paper", [shojiWallShadeMask, "paperShade"], [shojiWallFrameMask, "lattice"]),
+    fusuma_wall: material("fusuma", [fusumaWallShadeMask, "fusumaShade"], [fusumaWallInkMask, "fusumaInk"], [fusumaWallFrameMask, "lattice"]),
     floor: material("floor", [floorMask, "floorLine"]),
     sky: material("sky", [skyLightMask, "skyLight"]),
     roof: material("roof", [roofShadeMask, "roofShade"], [roofLightMask, "roofLight"]),
