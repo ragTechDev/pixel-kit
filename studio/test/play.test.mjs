@@ -1396,7 +1396,7 @@ test("the world reports footsteps, a door and a change of season through onSound
     assert.equal(heard.filter((event) => event === "season").length, 1);
     holdThroughDoor(p, "up");
     assert.equal(p.place(), "restaurant");
-    assert.equal(heard.filter((event) => event === "door").length, 1, "a door whooshes once");
+    assert.equal(heard.filter((event) => event === "door").length, 1, "a door thuds once");
     // No callback is no sound, and nothing breaks.
     const quiet = play();
     hold(quiet, "up", 0.25);
