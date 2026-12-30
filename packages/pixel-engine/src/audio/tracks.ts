@@ -38,7 +38,8 @@ export const tracks: Record<"town" | "house" | "jingle", Track> = {
     ],
   },
 
-  // A slow, soft tune in A minor pentatonic. 32 steps, one note per two steps.
+  // A slow, soft tune in A minor pentatonic. 32 steps: a lead that moves every
+  // four steps or so, over a sparse counter-line.
   house: {
     tempo: 76,
     scale: [0, 3, 5, 7, 10],
