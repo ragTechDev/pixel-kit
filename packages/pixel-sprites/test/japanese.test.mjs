@@ -59,3 +59,20 @@ test("furniture on a floor draws on top of it and blocks where it should", () =>
     assert.equal(queryCell(map, 2, 2).solid, true);
     assert.equal(queryCell(map, 3, 2).solid, false);
 });
+
+test("what stands blocks only where it should", () => {
+    const map = defineMap(houseTileset, ["ffff", "ffff", "ffff", "ffff"], [
+        { id: "tokonoma", x: 0, y: 0 },
+        { id: "tansu", x: 4, y: 0 },
+        { id: "kotatsu", x: 0, y: 4 },
+        { id: "paper_lantern", x: 4, y: 4 }
+    ]);
+    assert.equal(queryCell(map, 0, 0).solid, false, "the scroll is on the wall: its row is open");
+    assert.equal(queryCell(map, 1, 0).solid, false);
+    assert.equal(queryCell(map, 0, 1).solid, true, "the raised floor and vase block");
+    assert.equal(queryCell(map, 1, 1).solid, true);
+    for (const [x, y] of [[4, 0], [5, 0], [0, 4], [1, 4], [4, 4]]) assert.equal(queryCell(map, x, y).solid, true, `${x},${y}`);
+    assert.equal(queryCell(map, 6, 0).solid, false);
+    assert.equal(queryCell(map, 5, 4).solid, false);
+    for (const id of ["chabudai", "kotatsu", "tansu", "paper_lantern"]) assert.ok((objectInfoOf(id).foot ?? 8) <= 16, id);
+});

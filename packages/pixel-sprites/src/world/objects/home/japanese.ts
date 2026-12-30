@@ -17,12 +17,12 @@ const futon: Family = {
         const double = p.size === "double";
         const w = double ? 30 : 14;
         const h = 30;
-        const quilt = board(w, h).soft(0, 11, w, 19);
+        const quilt = board(w, h).soft(2, 11, w - 4, 19);
         const stitch = board(w, h);
-        for (let y = 15; y < h - 2; y += 4) for (let x = 3; x < w - 3; x += 4) stitch.set(x, y).set(x + 1, y);
+        for (let y = 16; y < h - 2; y += 5) stitch.rect(4, y, w - 8, 1);
         return [
             solid(board(w, h).soft(0, 0, w, h), "cloth_white", 1, 1),
-            ...(double ? [4, 17] : [2]).map((x) => solid(board(10, 6).oval(0, 0, 10, 6), "cloth_white", x + 1, 3)),
+            ...(double ? [4, 17] : [2]).map((x) => solid(board(10, 6).soft(0, 0, 10, 6), "cloth_white", x + 1, 3)),
             solid(quilt, "cloth_red", 1, 1),
             flat(board(w, h).rect(0, 11, w, 2).clip(quilt), "cloth_red", "highlight", 1, 1),
             flat(stitch, "cloth_red", "shadow", 1, 1)
@@ -127,7 +127,7 @@ const tokonoma: Family = {
     }
 };
 
-/** The colours a lit paper can be: the dull ones (brown, grey) would read as an unlit lantern. */
+/** The named colours a lit paper can be: the dull ones (brown, grey) would read as an unlit lantern. A hex colour is not filtered. */
 const lanternColors = clothColors.filter((c) => c !== "brown" && c !== "grey");
 
 /** A floor lantern: a wooden frame round a paper screen, lit from inside. */

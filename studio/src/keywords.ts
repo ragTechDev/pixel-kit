@@ -100,7 +100,11 @@ const campKeywords = {
     shade_tree: `plant tree ${words("acacia", "royal_poinciana", "lebbeck", "weeping_wattle", "coral_tree", "camel_foot", "rosewood")}`,
     shrub: `plant ${words("oleander", "num_num", "hibiscus", "wintersweet", "plumeria", "reeds")}`,
     succulent: `plant ${words("spanish_dagger", "dracaena")}`,
-    cactus: `plant ${words("prickly_pear", "columnar_cactus", "barrel_cactus", "cactus_cluster")}`,
+    cactus: `plant ${words("prickly_pear", "columnar_cactus", "barrel_cactus", "cactus_cluster")}`
+} as const;
+
+/** The furniture of a Japanese living room. */
+const japaneseKeywords = {
     futon: "bed sleep japanese bedding pillow quilt",
     zabuton: "cushion pillow seat sit floor japanese",
     chabudai: "table low dining japanese round floor",
@@ -112,6 +116,7 @@ const campKeywords = {
 
 export const objectKeywords: Record<ObjectId, string> = {
     ...campKeywords,
+    ...japaneseKeywords,
     tree: "plant forest nature wood leaves",
     fruit_tree: "plant orchard farm grow sapling blossom flowers fruit harvest apple cherry peach pear orange lemon olive",
     fruit_apple: "food fruit harvest farm item pick red",

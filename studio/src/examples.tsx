@@ -62,7 +62,7 @@ const japaneseRoom = (selected: ObjectId): Scene[] => {
         piece("chabudai", T * 4, T * 3 + 8),
         piece("zabuton", T * 3, T * 3 + 2),
         piece("zabuton", T * 6, T * 3 + 2),
-        piece("kotatsu", T * 4, T * 4 + 8),
+        piece("kotatsu", T * 4, T * 5),
         piece("paper_lantern", T * 7, T * 3 + 8)
     ];
     const first = items.findIndex((p) => p.id === selected);
