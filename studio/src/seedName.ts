@@ -2,9 +2,8 @@
 // seed by a hash, so the same name always gives the same seed. `randomName` only suggests one, from short lists of gentle words.
 import { decodeTrack, fitToScale, type EditorTrack } from "./trackEditor";
 import { defaultVoices, feelIds, generateTrack, styleIds, voiceChoices, type FeelId, type Parts, type StyleId, type Voices } from "./trackGenerator";
-
-export { cleanName, freshName, nameWords, randomName, seedFromName } from "./seed";
 import { cleanName, seedFromName } from "./seed";
+export { cleanName, freshName, nameWords, randomName, seedFromName } from "./seed";
 
 // ---- sharing a generated track by its name ----------------------------------------------------------------------------------------------
 

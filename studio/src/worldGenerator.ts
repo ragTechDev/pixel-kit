@@ -148,7 +148,7 @@ function makeTown(next: () => number, size: WorldSize): GeneratedWorld {
     const start = { x: Math.floor(w / 2), y: streetY + 1 };
     let map = clearPockets((list) => defineMap(townTileset, rows, list, buildings), [...objects], start);
     // Water or a building can still shut a patch in: then the pond goes, so the walker can always reach all the open ground.
-    if (hasPockets(map, start)) map = clearPockets((list) => defineMap(townTileset, rows.map((row) => row.replace(/[sw]/g, "g")), list, buildings), objects, start);
+    if (hasPockets(map, start)) map = clearPockets((list) => defineMap(townTileset, rows.map((row) => row.replace(/[sw]/g, "g")), list, buildings), [...objects], start);
     return { map, start, kind: "town" };
 }
 
@@ -200,7 +200,8 @@ function makeHouse(next: () => number, size: WorldSize): GeneratedWorld {
 function clearPockets(make: (objects: PlacedObject[]) => TileMap, objects: PlacedObject[], start: { x: number; y: number }): TileMap {
     let map = make(objects);
     const around = [[1, 0], [-1, 0], [0, 1], [0, -1]] as const;
-    for (let round = 0; round < 80; round += 1) {
+    // Each round takes one object away, so the loop ends: it cannot run more rounds than there are objects.
+    for (let round = 0, rounds = objects.length; round <= rounds; round += 1) {
         const seen = reachable(map, start);
         const free = (x: number, y: number) => queryCell(map, x, y)?.solid === false;
         const standsBetween = (o: PlacedObject) => {

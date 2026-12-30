@@ -115,8 +115,8 @@ export const defaultParts: Parts = { lead: true, arp: false, bass: true, drums: 
 
 // ---- the pseudo-random numbers -------------------------------------------------------------------------------------------------------
 
-export { random } from "./seed";
 import { random } from "./seed";
+export { random };
 const pick = <T,>(r: () => number, list: readonly T[]): T => list[Math.floor(r() * list.length)]!;
 
 // ---- the parts -----------------------------------------------------------------------------------------------------------------------
