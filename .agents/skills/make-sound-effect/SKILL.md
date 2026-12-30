@@ -3,7 +3,7 @@ name: make-sound-effect
 description: Adds, changes or "fixes" a sound effect in `@ragtechdev/pixel-engine/audio` using a shared vocabulary and known recipes, then proves the code did what was meant and hands a person a clip to hear. Use when asked to add a sound, redesign one, or when feedback says a sound is wrong ("it sounds like static", "a tap on glass", "too harsh", "too quiet"). Never claims a sound was heard; an agent cannot hear.
 ---
 
-You design sound effects without ears. The maintainer judges every sound by ear, so your job is to turn each round of feedback into a precise change to named parts of a sound, to prove in code that the change was made, and to hand over a clip. Without a shared vocabulary each round of feedback restarts a guess; the click alone took six designs.
+You design sound effects without ears. The maintainer judges every sound by ear, so your job is to turn each round of feedback into a precise change to named parts of a sound, to prove in code that the change was made, and to hand over a clip. Without a shared vocabulary each round of feedback restarts a guess; the click alone took five or six designs, depending on whether the original square wave counts.
 
 All commands run from the repository root. Read `packages/pixel-engine/AGENTS.md` first for the runtime's rules.
 
@@ -18,7 +18,7 @@ Say every sound as a list of voices. For each voice name:
 - **Layering and timing:** which voices start together and which are delayed, with the delay in ms. The aminome_saku article in `reference/recipes.md` gives 11 ms (heard as one click) and 180 ms (heard as two); where the line falls between them is unmeasured, so test it.
 - **Level:** the peak of each voice, and the sum for voices that sound together.
   - Count voices that start at the same time, such as a note and its octave overtone, as together; notes that follow one another, as in `success`, are not.
-  - For tonal or unfiltered layers keep that sum under the ceiling the explosion test uses (1.5; a limit the repo picked, not a measured clipping point).
+  - For tonal or unfiltered layers keep that sum under the ceiling the explosion test uses, as a quick pre-check (the rendered peak decides: fail a clip above 1) (1.5; a limit the repo picked, not a measured clipping point).
   - Filtered noise is much quieter than its gain says. Only the explosion test enforces 1.5; the shipped whoosh (2.2 summed) and footstep (1.8, one voice) exceed it with no test, on purpose: the probe read them near -23 and -26 dB before `df1e7ab` raised their gain. Judge them from the rendered peak sample, not the summed gain.
   - Overlap across sounds is what clipped afterwards: a walk plus a door thud peaked at +0.2 dB (fixed in `ebdcd9a`), so check sounds that play together too.
 
@@ -49,7 +49,7 @@ Music tracks are out of scope here (use the studio track editor and `pnpm new:tr
 
 Run the repo's checks with `verify-pixel-kit`. Open the PR with `create-pr` only after step 5, so its human box can cite a time in the clip.
 
-Test against the mocked `AudioContext` in `packages/pixel-engine/test/audio.test.mjs`: the oscillator types, frequencies, filter settings, peak gains, start offsets and stop times each voice created, and, for a multi-voice tonal sound, add an assertion like the explosion test's on the summed peaks; the existing tests do not cover a new sound. The sum is a conservative proxy, not proof of no clipping (filters with a high Q can add gain); check the peak sample of the rendered clip too. Report real output from the run. The mock does not reject what a real context rejects: an exponential ramp to a target of 0 throws, `play()` swallows it, and that voice and every later voice in the preset are dropped. Keep pitch and filter values above 0 at both ends (a ramp that starts at 0 does not throw, it just stays at 0; a filtered voice must set both `f0` and `f1`) and check that the rendered clip (step 5) is not silent: take max(abs(sample)) from the rendered buffer and fail on 0 or above 1. This proves the sound matches the description, not that it sounds good.
+Test against the mocked `AudioContext` in `packages/pixel-engine/test/audio.test.mjs`: the oscillator types, frequencies, filter settings, peak gains, start offsets and stop times each voice created, and, for a multi-voice tonal sound, add an assertion like the explosion test's on the summed peaks; the existing tests do not cover a new sound. The sum is a conservative proxy, not proof of no clipping (filters with a high Q can add gain); check the peak sample of the rendered clip too. Report real output from the run. The mock does not reject what a real context rejects: an exponential ramp to a target of 0 throws, `play()` swallows it, and that voice and every later voice in the preset are dropped. Keep pitch and filter values above 0 at both ends (two separate failures: a target of 0 throws and drops that voice and every later one; a start of 0 does not throw but leaves the tone or filter stuck at 0 until the ramp ends; a filtered voice must set both `f0` and `f1`) and check that the rendered clip (step 5) is not silent: take max(abs(sample)) from the rendered buffer and fail on 0 or above 1. This proves the sound matches the description, not that it sounds good.
 
 ## 5. Give a person something to hear
 

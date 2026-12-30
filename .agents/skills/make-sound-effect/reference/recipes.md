@@ -36,7 +36,7 @@ Terms the article explains, useful when describing a sound:
 
 The click went through six designs (issue #63 says five; the table also counts the original square wave). The sources are the repository's git history (commit hashes below), the "Listen to" boxes in PR #58's description and the description of issue #63, both on GitHub. The maintainer's exact words are mostly not written down, and where a reason is not recorded the table says so. Do not offer these again without a new idea.
 
-As quoted in #63: "it sounds like static" and "a tap on glass" as the kind of feedback a round of design gets, and PR 58's "Listen to" boxes name a static, a squeak, a thud, a hiss and a buzz as failures.
+Issue #63 quotes "it sounds like static" and "a tap on glass" as the kind of feedback a round of design gets, and PR 58's "Listen to" boxes name a static, a squeak, a thud, a hiss and a buzz as failures.
 
 | Order | Design (commit) | What is recorded |
 |---|---|---|
