@@ -7,7 +7,9 @@ export type Steps = (number | null)[];
 
 /** The limits of the engine's sequencer (`LIMITS` in `packages/pixel-engine/src/audio/music.ts`); the editor stays inside them. */
 export const limits = { tempo: [30, 300], scale: 24, patterns: 8, steps: 256, degree: 64 } as const;
-export const instruments: readonly Instrument[] = ["square", "triangle", "noise"];
+export const instruments: readonly Instrument[] = ["square", "pulse", "triangle", "flute", "strings", "piano", "bell", "pluck", "noise", "hat"];
+/** The instruments that make an unpitched hit, so the grid shows one row for them. */
+export const isDrum = (instrument: Instrument) => instrument === "noise" || instrument === "hat";
 /** The lengths a pattern can have in the editor: one bar or two. Every one divides the longest, so a loop has no gap. */
 export const lengths = [8, 16, 32] as const;
 
@@ -35,7 +37,7 @@ export function blankTrack(): EditorTrack {
 
 export const newPattern = (instrument: Instrument = "triangle", length = 16): TrackPattern => ({
     instrument,
-    volume: instrument === "noise" ? 0.2 : 0.6,
+    volume: isDrum(instrument) ? 0.2 : 0.6,
     steps: rest(length)
 });
 
@@ -139,7 +141,8 @@ export function toStandalone(name: string, track: EditorTrack): string {
 
 // ---- the address ---------------------------------------------------------------------------------------------------------------------
 
-const codeOf: Record<Instrument, string> = { square: "s", triangle: "t", noise: "n" };
+// Short codes for the address. The first three are the original ones, so older links still open.
+const codeOf: Record<Instrument, string> = { square: "s", triangle: "t", noise: "n", pulse: "u", flute: "f", strings: "r", piano: "p", bell: "b", pluck: "l", hat: "h" };
 const instrumentOf = (code: string): Instrument | undefined => instruments.find((i) => codeOf[i] === code);
 
 /** A compact text form for `?track=`: `tempo,root,loop,scale;pattern;pattern`, a pattern being `i:volume:steps` with `.` between steps and `_` for a rest. */

@@ -5,7 +5,12 @@
 // time (start + n * stepLength) rather than accumulated, so a loop never drifts or gaps.
 import type { Audio } from "./synth";
 
-export type Instrument = "square" | "triangle" | "noise";
+/**
+ * The fixed instruments. `square`, `triangle` and `noise` are the classic chip channels; `pulse` is the thin 25% pulse; `hat` is a short
+ * hi-hat tick (drums, like `noise`, ignore the note). `flute`, `strings`, `piano`, `bell` and `pluck` are synthesised stand-ins in the
+ * spirit of an SNES or Genesis soundtrack, made from oscillators and filters: no samples, no audio data.
+ */
+export type Instrument = "square" | "triangle" | "noise" | "pulse" | "flute" | "strings" | "piano" | "bell" | "pluck" | "hat";
 
 export interface TrackPattern {
   instrument: Instrument;
@@ -50,7 +55,28 @@ export interface MusicOptions {
   scheduler?: MusicScheduler;
 }
 
-export const INSTRUMENTS: readonly Instrument[] = ["square", "triangle", "noise"];
+export const INSTRUMENTS: readonly Instrument[] = ["square", "triangle", "noise", "pulse", "flute", "strings", "piano", "bell", "pluck", "hat"];
+
+/** The instruments that make an unpitched sound, so a step's degree only says whether it plays. */
+export const UNPITCHED: readonly Instrument[] = ["noise", "hat"];
+
+// How each instrument's volume envelope goes: the peak, the attack in seconds, whether it holds until the release (a held note) or
+// starts to fall at once (a struck one), an optional knee [share of the note, share of the peak] for a quick first drop, and `ring`,
+// how many times the step's length the note may sound for.
+interface Envelope { peak: number; attack: number; hold: boolean; knee?: [number, number]; ring: number }
+const ENVELOPES: Record<Instrument, Envelope> = {
+  square: { peak: 0.18, attack: 0.005, hold: false, ring: 1 },
+  triangle: { peak: 0.3, attack: 0.005, hold: false, ring: 1 },
+  noise: { peak: 0.3, attack: 0.005, hold: false, ring: 1 },
+  pulse: { peak: 0.16, attack: 0.005, hold: false, ring: 1 },
+  flute: { peak: 0.28, attack: 0.05, hold: true, ring: 1 },
+  strings: { peak: 0.14, attack: 0.09, hold: true, ring: 1 },
+  piano: { peak: 0.32, attack: 0.003, hold: false, knee: [0.2, 0.45], ring: 1.8 },
+  bell: { peak: 0.28, attack: 0.002, hold: false, knee: [0.1, 0.35], ring: 2.5 },
+  pluck: { peak: 0.3, attack: 0.002, hold: false, knee: [0.15, 0.3], ring: 1 },
+  hat: { peak: 0.22, attack: 0.002, hold: false, ring: 1 },
+};
+const HAT_LENGTH = 0.05;
 
 const TICK_MS = 25;
 const LOOK_AHEAD = 0.15;
@@ -133,37 +159,145 @@ export function createMusic(audio: Audio, options: MusicOptions = {}): Music {
     let finished = false;
     let handle: unknown = null;
 
-    function note(instrument: Instrument, midi: number, at: number, dur: number, vol: number) {
+    let pulseWave: PeriodicWave | null = null;
+
+    function note(instrument: Instrument, midi: number, at: number, step: number, vol: number) {
+      const env = ENVELOPES[instrument];
+      const dur = instrument === "hat" ? Math.min(step, HAT_LENGTH) : step * env.ring;
       const gain = ctx.createGain();
-      let src: AudioScheduledSourceNode;
-      if (instrument === "noise") {
+      const end = at + dur;
+      const hz = midiToHz(midi);
+      const sources: AudioScheduledSourceNode[] = [];
+      const nodes: AudioNode[] = [gain];
+      const osc = (type: OscillatorType, freq: number, detune = 0): OscillatorNode => {
+        const o = ctx.createOscillator();
+        o.type = type;
+        o.frequency.value = freq;
+        if (detune) o.detune.value = detune;
+        sources.push(o);
+        return o;
+      };
+      const wire = (from: AudioNode, to: AudioNode, level?: number) => {
+        let n = from;
+        if (level !== undefined && level !== 1) {
+          const g = ctx.createGain();
+          g.gain.value = level;
+          from.connect(g);
+          nodes.push(g);
+          n = g;
+        }
+        n.connect(to);
+      };
+      const filter = (type: BiquadFilterType, freq: number): BiquadFilterNode => {
+        const f = ctx.createBiquadFilter();
+        f.type = type;
+        f.frequency.value = freq;
+        nodes.push(f);
+        return f;
+      };
+      const noiseSource = (): AudioBufferSourceNode => {
         noise ??= makeNoise(ctx);
         const s = ctx.createBufferSource();
         s.buffer = noise;
         s.loop = true;
-        src = s;
-      } else {
-        const o = ctx.createOscillator();
-        o.type = instrument;
-        o.frequency.value = midiToHz(midi);
-        src = o;
-      }
-      const peak = vol * (instrument === "square" ? 0.18 : 0.3);
-      gain.gain.setValueAtTime(0, at);
-      gain.gain.linearRampToValueAtTime(peak, at + 0.005);
-      gain.gain.linearRampToValueAtTime(0, at + dur);
-      src.connect(gain);
-      gain.connect(bus);
-      live.add(src);
-      gains.add(gain);
-      src.onended = () => {
-        live.delete(src);
-        gains.delete(gain);
-        src.disconnect();
-        gain.disconnect();
+        sources.push(s);
+        return s;
       };
-      src.start(at);
-      src.stop(at + dur + 0.01);
+
+      switch (instrument) {
+        case "noise":
+          wire(noiseSource(), gain);
+          break;
+        case "hat": {
+          const hp = filter("highpass", 7000);
+          wire(noiseSource(), hp);
+          wire(hp, gain);
+          break;
+        }
+        case "pulse": {
+          pulseWave ??= makePulseWave(ctx, 0.25);
+          const o = osc("square", hz);
+          if (pulseWave) o.setPeriodicWave(pulseWave);
+          wire(o, gain);
+          break;
+        }
+        case "flute": {
+          // A sine with a gentle vibrato, and a breath of filtered noise as each note begins.
+          const o = osc("sine", hz);
+          const lfo = osc("sine", 5);
+          const depth = ctx.createGain();
+          depth.gain.value = 14; // cents
+          nodes.push(depth);
+          lfo.connect(depth);
+          depth.connect(o.detune);
+          wire(o, gain);
+          const bp = filter("bandpass", Math.min(hz * 2, 9000));
+          const breath = ctx.createGain();
+          breath.gain.setValueAtTime(0.5, at);
+          breath.gain.linearRampToValueAtTime(0, at + 0.09);
+          nodes.push(breath);
+          wire(noiseSource(), bp);
+          bp.connect(breath);
+          breath.connect(gain);
+          break;
+        }
+        case "strings": {
+          // Two saws a few cents apart, softened by a low-pass filter.
+          const lp = filter("lowpass", Math.min(hz * 4, 3200));
+          wire(osc("sawtooth", hz, -7), lp, 0.5);
+          wire(osc("sawtooth", hz, 7), lp, 0.5);
+          wire(lp, gain);
+          break;
+        }
+        case "piano": {
+          // A triangle with a quieter octave above it.
+          wire(osc("triangle", hz), gain);
+          wire(osc("sine", hz * 2), gain, 0.35);
+          break;
+        }
+        case "bell": {
+          // A sine with an inharmonic partial above it, which is what makes it ring like metal.
+          wire(osc("sine", hz), gain);
+          wire(osc("sine", hz * 2.76), gain, 0.3);
+          break;
+        }
+        case "pluck": {
+          // A saw whose low-pass filter closes as the note dies away.
+          const lp = filter("lowpass", Math.min(hz * 8, 8000));
+          lp.frequency.setValueAtTime(Math.min(hz * 8, 8000), at);
+          lp.frequency.linearRampToValueAtTime(Math.max(hz, 200), end);
+          wire(osc("sawtooth", hz), lp);
+          wire(lp, gain);
+          break;
+        }
+        default:
+          wire(osc(instrument, hz), gain);
+      }
+
+      const peak = vol * env.peak;
+      gain.gain.setValueAtTime(0, at);
+      gain.gain.linearRampToValueAtTime(peak, at + env.attack);
+      if (env.hold) gain.gain.setValueAtTime(peak, Math.max(at + env.attack, end - 0.06));
+      if (env.knee) gain.gain.linearRampToValueAtTime(peak * env.knee[1], at + dur * env.knee[0]);
+      gain.gain.linearRampToValueAtTime(0, end);
+      gain.connect(bus);
+      for (const s of sources) {
+        live.add(s);
+        s.start(at);
+        s.stop(end + 0.01);
+      }
+      gains.add(gain);
+      // Every source stops at the same time; free the nodes once the last one has ended.
+      let remaining = sources.length;
+      for (const s of sources) {
+        s.onended = () => {
+          live.delete(s);
+          s.disconnect();
+          if (--remaining > 0) return;
+          gains.delete(gain);
+          for (const n of nodes) n.disconnect();
+        };
+      }
     }
 
     function pump() {
@@ -248,4 +382,17 @@ function makeNoise(ctx: Ctx): AudioBuffer {
     data[i] = seed / 0x80000000 - 1;
   }
   return buf;
+}
+
+/** A pulse wave with the given duty (0.25 is the thin one), as the Fourier series of a pulse; null where the browser cannot make one. */
+function makePulseWave(ctx: Ctx, duty: number): PeriodicWave | null {
+  if (typeof ctx.createPeriodicWave !== "function") return null;
+  const n = 48;
+  const real = new Float32Array(n);
+  const imag = new Float32Array(n);
+  for (let k = 1; k < n; k++) {
+    real[k] = (2 / (k * Math.PI)) * Math.sin(k * Math.PI * duty);
+    imag[k] = (2 / (k * Math.PI)) * (1 - Math.cos(k * Math.PI * duty));
+  }
+  return ctx.createPeriodicWave(real, imag);
 }

@@ -16,7 +16,13 @@ function mockContext(state = "running") {
             return n;
         },
         createOscillator() {
-            return node("osc", { type: "sine", frequency: param() });
+            return node("osc", { type: "sine", frequency: param(), detune: param(), wave: null, setPeriodicWave(w) { this.wave = w; } });
+        },
+        createBiquadFilter() {
+            return node("filter", { type: "lowpass", frequency: param() });
+        },
+        createPeriodicWave(real, imag) {
+            return { real, imag };
         },
         createBufferSource() {
             return node("noise", { buffer: null, loop: false });
@@ -154,6 +160,44 @@ test("noise and triangle instruments are supported", () => {
     music.play(track({ patterns: [{ instrument: "noise", steps: [0] }, { instrument: "triangle", steps: [1] }] }));
     assert.deepEqual(sources(ctx).map((n) => n.kind).sort(), ["noise", "osc"]);
     assert.equal(sources(ctx).find((n) => n.kind === "osc").type, "triangle");
+});
+
+test("every instrument plays and cleans up after itself", () => {
+    for (const instrument of ["square", "triangle", "noise", "pulse", "flute", "strings", "piano", "bell", "pluck", "hat"]) {
+        const { ctx, music } = setup();
+        music.play(track({ loop: false, patterns: [{ instrument, steps: [0] }] }));
+        const made = sources(ctx);
+        assert.ok(made.length >= 1, instrument);
+        assert.ok(made.every((n) => n.started !== null && n.stopped !== null), `${instrument} starts and stops every source`);
+        for (const n of made) n.onended();
+        assert.ok(ctx.nodes.filter((n) => n.kind !== "gain" || n !== ctx.nodes[0]).every((n) => n.disconnected || n === ctx.nodes[0]), `${instrument} disconnects its nodes`);
+    }
+});
+
+test("the new voices are built from the expected oscillators", () => {
+    const types = (instrument) => {
+        const { ctx, music } = setup();
+        music.play(track({ patterns: [{ instrument, steps: [0] }] }));
+        return sources(ctx).map((n) => n.type ?? n.kind).sort();
+    };
+    assert.deepEqual(types("pulse"), ["square"]);
+    assert.deepEqual(types("strings"), ["sawtooth", "sawtooth"]);
+    assert.deepEqual(types("piano"), ["sine", "triangle"]);
+    assert.deepEqual(types("bell"), ["sine", "sine"]);
+    assert.deepEqual(types("pluck"), ["sawtooth"]);
+    assert.deepEqual(types("hat"), ["noise"]);
+    assert.deepEqual(types("flute"), ["noise", "sine", "sine"]);
+});
+
+test("pulse uses a 25% pulse wave, and the drums ignore pitch", () => {
+    const { ctx, music } = setup();
+    music.play(track({ patterns: [{ instrument: "pulse", steps: [0] }] }));
+    const wave = sources(ctx)[0].wave;
+    assert.ok(wave && wave.real.length > 8);
+    const a = setup(), b = setup();
+    a.music.play(track({ patterns: [{ instrument: "hat", steps: [0] }] }));
+    b.music.play(track({ patterns: [{ instrument: "hat", steps: [3] }] }));
+    assert.equal(sources(a.ctx).length, sources(b.ctx).length);
 });
 
 test("rejects anything outside the fixed set", () => {

@@ -124,3 +124,15 @@ test("shorten cuts the middle, keeps both ends and the length, and leaves a shor
     assert.equal(editor.shorten("x".repeat(80), 80).length, 80);
     assert.equal(editor.shorten("x".repeat(81), 80).length, 80);
 });
+
+test("chosen instruments are kept in the link, and a link without them is unchanged", () => {
+    const base = { name: "pearl-zebra-bridge", feel: "sad", style: "ambient", parts: parts(true, true, true, true) };
+    assert.equal(names.shareQuery(base), "seed=pearl-zebra-bridge&feel=sad&style=ambient&parts=labd");
+    const voiced = { ...base, voices: { lead: "flute", drums: "hat" } };
+    const text = names.shareQuery(voiced);
+    assert.equal(text, "seed=pearl-zebra-bridge&feel=sad&style=ambient&parts=labd&voices=flute.square.triangle.hat");
+    assert.deepEqual(names.madeFromQuery(new URLSearchParams(text)), voiced);
+    assert.equal(names.madeFromQuery(new URLSearchParams("seed=a&feel=sad&style=ambient&parts=l&voices=flute.square.triangle")), undefined);
+    assert.equal(names.madeFromQuery(new URLSearchParams("seed=a&feel=sad&style=ambient&parts=l&voices=flute.square.triangle.flute")), undefined);
+    assert.equal(names.madeFromQuery(new URLSearchParams("seed=a&feel=sad&style=ambient&parts=l&voices=constructor.square.triangle.noise")), undefined);
+});

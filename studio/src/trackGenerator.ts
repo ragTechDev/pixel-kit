@@ -7,8 +7,9 @@
 //    RPG exploration 80-100, RPG combat 110-140, boss 130-160, action 130-150, bullet hell 150-180 (dense sixteenths), puzzle 70-110,
 //    outdoor platformer 120-140, underground 110-130, ambient 60-90, horror dread 50-70 with a heartbeat motif, horror chase 100-130
 //    with dropped beats. Its cross-genre advice, one tempo for a whole score, is why a track here has one tempo.
-//  - The three instruments follow the NES channel roles: pulse (square) for the lead and for arpeggios that imply a chord, triangle
-//    for the bass, noise for drums (ddrkirby.com's NES chiptune articles, retro.unlimitedweb.space "How the NES made music").
+//  - The default instruments follow the NES channel roles: pulse (square) for the lead and for arpeggios that imply a chord, triangle
+//    for the bass, noise for drums (ddrkirby.com's NES chiptune articles, retro.unlimitedweb.space "How the NES made music"). Each part can
+//    also be given another instrument from a short list (`voiceChoices`); that only renames the instrument, so the notes do not change.
 //  - Feels are modes: major is bright and heroic, natural minor sad, dorian mysterious (caves, ruins, puzzles), mixolydian bright and
 //    adventurous, harmonic minor tense (bosses, chases), phrygian dark. Progressions are the usual ones for each (I-V-vi-IV,
 //    i-VI-III-VII, i-iv-VI-VII).
@@ -18,7 +19,7 @@
 //
 // Limits of the sequencer that shape the result: every step is a short blip (a pad cannot be held, so a calm style is sparse, not
 // sustained), noise has no pitch (a drum row is hit or rest), and the editor's patterns are 16 or 32 steps.
-import type { TrackPattern } from "@ragtechdev/pixel-engine/audio";
+import type { Instrument, TrackPattern } from "@ragtechdev/pixel-engine/audio";
 import type { EditorTrack, Steps } from "./trackEditor";
 
 export type FeelId = "happy" | "bright" | "sad" | "mysterious" | "tense" | "dark";
@@ -87,12 +88,27 @@ export interface Parts {
     drums: boolean;
 }
 
+/** The instrument each part is played on. */
+export type Voices = Record<keyof Parts, Instrument>;
+
+export const defaultVoices: Voices = { lead: "square", arp: "square", bass: "triangle", drums: "noise" };
+
+/** The instruments each part can choose from: a bass wants a low, steady voice and drums an unpitched hit, so those lists are shorter. */
+export const voiceChoices: Record<keyof Parts, readonly Instrument[]> = {
+    lead: ["square", "pulse", "triangle", "flute", "strings", "piano", "bell", "pluck"],
+    arp: ["square", "pulse", "triangle", "flute", "strings", "piano", "bell", "pluck"],
+    bass: ["triangle", "square", "pulse", "strings", "piano", "pluck"],
+    drums: ["noise", "hat"]
+};
+
 export interface GenerateSettings {
     feel: FeelId;
     style: StyleId;
     parts: Parts;
     /** Any whole number; the same settings and seed give the same track. */
     seed: number;
+    /** The instrument for each part, where it is not the default (`defaultVoices`). A choice a part does not offer is ignored. */
+    voices?: Partial<Voices>;
 }
 
 export const defaultParts: Parts = { lead: true, arp: false, bass: true, drums: true };
@@ -190,6 +206,11 @@ export function generateTrack(settings: GenerateSettings): EditorTrack {
     const progression = pick(r, feel.progressions);
     const parts = settings.parts.lead || settings.parts.arp || settings.parts.bass || settings.parts.drums ? settings.parts : { ...settings.parts, lead: true };
     const patterns: TrackPattern[] = [];
+    // Only the instrument name changes, never a dice roll, so the same seed writes the same notes on any instrument.
+    const voice = (part: keyof Parts): Instrument => {
+        const chosen = settings.voices?.[part];
+        return chosen && voiceChoices[part].includes(chosen) ? chosen : defaultVoices[part];
+    };
 
     if (parts.lead) {
         // Two phrases, A and B, each on its own stream, played A B A B over the four chords: a phrase that comes back is what makes a tune.
@@ -202,7 +223,7 @@ export function generateTrack(settings: GenerateSettings): EditorTrack {
             cur = [...seg].reverse().find((s) => s !== null) ?? cur;
             steps.push(...seg);
         });
-        patterns.push({ instrument: "square", volume: 0.5, steps });
+        patterns.push({ instrument: voice("lead"), volume: 0.5, steps });
     }
     if (parts.arp) {
         const { at, cycle } = arpShapes[style.arp];
@@ -212,12 +233,12 @@ export function generateTrack(settings: GenerateSettings): EditorTrack {
             at.forEach((pos, i) => (seg[pos] = n + mod(chord + cycle[i % cycle.length]!, n)));
             steps.push(...seg);
         });
-        patterns.push({ instrument: "square", volume: 0.25, steps });
+        patterns.push({ instrument: voice("arp"), volume: 0.25, steps });
     }
     if (parts.bass) {
         const shape = bassShapes[style.bass];
         const steps: Steps = progression.flatMap((chord) => shape.map((off) => (off === null ? null : chord + off)));
-        patterns.push({ instrument: "triangle", volume: 0.7, steps });
+        patterns.push({ instrument: voice("bass"), volume: 0.7, steps });
     }
     if (parts.drums) {
         let hits: number[];
@@ -227,7 +248,7 @@ export function generateTrack(settings: GenerateSettings): EditorTrack {
             if (!hits.includes(0)) hits.unshift(0);
         } else hits = drumHits[style.drums];
         const steps: Steps = Array.from({ length: 16 }, (_, i) => (hits.includes(i) ? 0 : null));
-        patterns.push({ instrument: "noise", volume: style.drums === "sixteenths" ? 0.12 : 0.2, steps });
+        patterns.push({ instrument: voice("drums"), volume: style.drums === "sixteenths" ? 0.12 : 0.2, steps });
     }
     return { tempo, scale: [...feel.scale], root, loop: true, patterns };
 }

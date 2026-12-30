@@ -130,3 +130,16 @@ test("stepAt follows the sequencer's clock: a sixteenth is 15000 / tempo ms, aft
     // Tempo is clamped as the engine clamps it, so a wild value cannot divide by zero.
     assert.equal(editor.stepAt({ ...track, tempo: 0 }, editor.startDelayMs + 50), 0);
 });
+
+test("every instrument has its own address code and round-trips", () => {
+    for (const instrument of editor.instruments) {
+        const track = { ...editor.blankTrack(), patterns: [editor.newPattern(instrument, 8)] };
+        assert.equal(editor.decodeTrack(editor.encodeTrack(track))?.patterns[0].instrument, instrument);
+    }
+    assert.equal(new Set(editor.instruments.map((i) => editor.encodeTrack({ ...editor.blankTrack(), patterns: [editor.newPattern(i, 8)] }).split(";")[1][0])).size, editor.instruments.length);
+});
+
+test("older links with s, t and n still open, and only noise and hat are drums", () => {
+    assert.equal(editor.decodeTrack("110,72,1,0.2.4;n:20:0._.0._")?.patterns[0].instrument, "noise");
+    assert.deepEqual(editor.instruments.filter(editor.isDrum), ["noise", "hat"]);
+});
