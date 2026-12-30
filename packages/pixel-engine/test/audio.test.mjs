@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test, { afterEach } from "node:test";
 import { createAudio } from "../dist/audio.js";
 
-const param = () => ({ value: 0, calls: [], setValueAtTime(v) { this.calls.push(["set", v]); }, linearRampToValueAtTime(v) { this.calls.push(["lin", v]); }, exponentialRampToValueAtTime(v) { this.calls.push(["exp", v]); } });
+const param = () => ({ value: 0, calls: [], setValueAtTime(v) { this.calls.push(["set", v]); }, linearRampToValueAtTime(v, t) { this.calls.push(["lin", v, t]); }, exponentialRampToValueAtTime(v) { this.calls.push(["exp", v]); } });
 const node = (extra = {}) => ({ connect() {}, start(t) { this.started = true; this.t0 = t; }, stop(t) { this.t1 = t; }, ...extra });
 
 function install(state = "suspended") {
@@ -18,7 +18,7 @@ function install(state = "suspended") {
         async resume() { this.resumed++; this.state = "running"; }
         createGain() { const n = node({ gain: param() }); made.gain.push(n); return n; }
         createOscillator() { const n = node({ frequency: param(), type: "sine" }); made.osc.push(n); return n; }
-        createBiquadFilter() { const n = node({ frequency: param(), type: "lowpass" }); made.filter.push(n); return n; }
+        createBiquadFilter() { const n = node({ frequency: param(), Q: { value: 1 }, type: "lowpass" }); made.filter.push(n); return n; }
         createBuffer(_c, len) { const d = new Float32Array(len); return { getChannelData: () => d }; }
         createBufferSource() { const n = node({ get buffer() { return this._b; }, set buffer(v) { this._b = v; } }); made.noise.push(n); return n; }
     }
@@ -62,7 +62,7 @@ test("sounds do nothing until unlock resumes the context", async () => {
 test("every preset plays from one call", async () => {
     const made = install("running");
     const a = createAudio();
-    for (const n of ["thud", "pop", "coin", "jump", "hit", "footstep", "click"]) {
+    for (const n of ["whoosh", "thud", "pop", "coin", "jump", "hit", "footstep", "click"]) {
         const before = made.gain.length;
         a.play(n);
         assert.ok(made.gain.length > before, n);
@@ -135,29 +135,59 @@ test("sounds resume after the context is suspended again and unlock runs again",
     assert.equal(made.osc.length, 2);
 });
 
-test("pop is a short rising sine and click is a noise burst through a highpass with no tone", () => {
+test("pop is a short rising sine", () => {
     const made = install("running");
-    const a = createAudio();
-    a.play("pop");
+    createAudio().play("pop");
     const o = made.osc.at(-1);
     assert.equal(o.type, "sine");
     const [from, to] = o.frequency.calls.map((c) => c[1]);
     assert.ok(to > from, "pop rises");
     assert.ok(o.t1 <= 0.1, "pop is done by 0.1 s");
-    const oscs = made.osc.length;
-    a.play("click");
-    assert.equal(made.osc.length, oscs, "click creates no oscillator");
-    const n = made.noise.at(-1);
-    assert.ok(n.buffer && n.t1 <= 0.03 + 1e-9, "click is a noise buffer done by 0.03 s");
-    const f = made.filter.at(-1);
-    assert.equal(f.type, "highpass");
-    assert.ok(f.frequency.calls[0][1] >= 1500 && f.frequency.calls[0][1] <= 2500);
+});
+
+test("click is a short falling tone plus a bright noise transient, done by 0.04 s", () => {
+    const made = install("running");
+    createAudio().play("click");
+    assert.equal(made.osc.length, 1);
+    const o = made.osc[0];
+    const [from, to] = o.frequency.calls.map((c) => c[1]);
+    assert.ok(from > to, "the body falls");
+    assert.equal(made.noise.length, 1);
+    assert.ok(made.noise[0].buffer, "the transient is a noise buffer");
+    const f = made.filter[0];
+    assert.equal(f.type, "bandpass");
+    assert.equal(f.frequency.calls[0][1], 3500);
+    assert.equal(f.Q.value, 9);
+    for (const s of [o, made.noise[0]]) assert.ok(s.t1 <= 0.04, "done by 0.04 s");
+});
+
+test("whoosh is a slow rising bandpassed breath of noise, done by 0.6 s", () => {
+    const made = install("running");
+    createAudio().play("whoosh");
+    assert.equal(made.osc.length, 0, "no tone");
+    assert.equal(made.noise.length, 2, "two noise layers");
+    assert.equal(made.filter.length, 2);
+    for (const f of made.filter) {
+        assert.equal(f.type, "bandpass");
+        assert.ok(f.Q.value >= 3 && f.Q.value <= 6, "resonant");
+        const [a, b] = f.frequency.calls.map((c) => c[1]);
+        assert.ok(b > a, "the sweep rises");
+    }
+    for (const s of made.noise) assert.ok(s.t1 > 0.3 && s.t1 <= 0.6);
+    const env = made.gain[1].gain.calls;
+    assert.ok(env[1][2] >= 0.08, "a slow attack");
+});
+
+test("pitch scales the whoosh filter sweep", () => {
+    const made = install("running");
+    createAudio().play("whoosh", { pitch: 2 });
+    assert.equal(made.filter[0].frequency.calls[0][1], 1000);
 });
 
 test("thud is filtered noise and every source has a stop time", () => {
     const made = install("running");
     const a = createAudio();
-    for (const n of ["thud", "pop", "coin", "jump", "hit", "footstep", "click"]) a.play(n);
+    for (const n of ["whoosh", "thud", "pop", "coin", "jump", "hit", "footstep", "click"]) a.play(n);
     assert.equal(made.filter.find((f) => f.type === "bandpass").frequency.calls.length, 2);
     for (const s of [...made.osc, ...made.noise]) assert.ok(Number.isFinite(s.t1) && s.t1 > 0);
 });

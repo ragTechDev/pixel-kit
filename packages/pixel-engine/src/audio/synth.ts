@@ -4,7 +4,7 @@
 // and no audio data or code is ever accepted.
 
 /** Fixed sound-effect names. No audio data is ever accepted. */
-export type SoundName = "thud" | "pop" | "coin" | "jump" | "hit" | "footstep" | "click";
+export type SoundName = "whoosh" | "thud" | "pop" | "coin" | "jump" | "hit" | "footstep" | "click";
 
 export interface PlayOptions {
   /** A multiplier on the sound's pitch, clamped to 0.5..2. Default 1. */
@@ -39,18 +39,19 @@ export interface AudioOptions {
   muted?: boolean;
 }
 
-// [wave, from Hz, to Hz, seconds, gain, delay seconds, filter, filter from Hz, filter to Hz]
+// [wave, from Hz, to Hz, seconds, gain, delay seconds, filter, filter from Hz, filter to Hz, filter Q, attack seconds]
 // "n" is white noise (its frequencies are the filter's). A filter is optional.
-type Voice = [wave: "sine" | "square" | "triangle" | "n", from: number, to: number, dur: number, gain: number, delay?: number, filter?: BiquadFilterType, f0?: number, f1?: number];
+type Voice = [wave: "sine" | "square" | "triangle" | "n", from: number, to: number, dur: number, gain: number, delay?: number, filter?: BiquadFilterType, f0?: number, f1?: number, q?: number, attack?: number];
 
 const PRESETS: Record<SoundName, Voice[]> = {
+  whoosh: [["n", 0, 0, 0.45, 0.4, 0, "bandpass", 500, 1800, 4, 0.1], ["n", 0, 0, 0.45, 0.15, 0, "bandpass", 1000, 3200, 4, 0.1]],
   thud: [["n", 0, 0, 0.35, 0.5, 0, "bandpass", 300, 2400]],
   pop: [["sine", 300, 900, 0.07, 0.6]],
   coin: [["square", 988, 988, 0.07, 0.3], ["square", 1319, 1319, 0.28, 0.3, 0.07]],
   jump: [["square", 220, 660, 0.18, 0.3]],
   hit: [["n", 0, 0, 0.16, 0.7, 0, "lowpass", 1500, 200], ["square", 160, 50, 0.16, 0.4]],
   footstep: [["n", 0, 0, 0.07, 0.5, 0, "lowpass", 500, 250]],
-  click: [["n", 0, 0, 0.01, 0.38, 0, "highpass", 2000, 2000]]
+  click: [["triangle", 1000, 350, 0.012, 0.35], ["n", 0, 0, 0.003, 0.25, 0, "bandpass", 3500, 3500, 9]]
 };
 
 const clamp = (v: unknown, lo: number, hi: number, fallback: number): number =>
@@ -78,9 +79,10 @@ export function createAudio(options: AudioOptions = {}): Audio {
   apply();
 
   const voice = (c: AudioContext, v: Voice, pitch: number, vol: number, t0: number) => {
-    const [wave, from, to, dur, gain, delay = 0, filter, f0 = 0, f1 = 0] = v;
+    const [wave, from, to, dur, gain, delay = 0, filter, f0 = 0, f1 = 0, q, attack = 0.005] = v;
     const t = t0 + delay;
     const end = t + dur;
+    const rise = Math.min(attack, dur / 2);
     let source: AudioScheduledSourceNode;
     if (wave === "n") {
       if (!noise) {
@@ -98,15 +100,16 @@ export function createAudio(options: AudioOptions = {}): Audio {
       o.frequency.exponentialRampToValueAtTime(to * pitch, end);
       source = o;
     }
-    // The envelope: a 5 ms attack, then an exponential fall to near silence.
+    // The envelope: a short attack (5 ms unless the voice says otherwise), then an exponential fall to near silence.
     const env = c.createGain();
     env.gain.setValueAtTime(0.0001, t);
-    env.gain.linearRampToValueAtTime(gain * vol, t + 0.005);
+    env.gain.linearRampToValueAtTime(gain * vol, t + rise);
     env.gain.exponentialRampToValueAtTime(0.0001, end);
     let head: AudioNode = source;
     if (filter) {
       const f = c.createBiquadFilter();
       f.type = filter;
+      if (q) f.Q.value = q;
       f.frequency.setValueAtTime(f0 * pitch, t);
       f.frequency.exponentialRampToValueAtTime(f1 * pitch, end);
       head.connect(f);
