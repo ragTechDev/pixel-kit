@@ -146,7 +146,7 @@ function makeTown(next: () => number, size: WorldSize): GeneratedWorld {
 
     const rows = grid.map((row) => row.join(""));
     const start = { x: Math.floor(w / 2), y: streetY + 1 };
-    let map = clearPockets((list) => defineMap(townTileset, rows, list, buildings), objects, start);
+    let map = clearPockets((list) => defineMap(townTileset, rows, list, buildings), [...objects], start);
     // Water or a building can still shut a patch in: then the pond goes, so the walker can always reach all the open ground.
     if (hasPockets(map, start)) map = clearPockets((list) => defineMap(townTileset, rows.map((row) => row.replace(/[sw]/g, "g")), list, buildings), objects, start);
     return { map, start, kind: "town" };

@@ -81,9 +81,9 @@ export function WorldsPage({ route }: { route: Route }) {
                 <form className="tools" style={{ marginBottom: 8 }} onSubmit={(e) => { e.preventDefault(); if (!typed || cleanName(typed)) make({ name: cleanName(typed) || freshName() }); }}>
                     <button type="submit" className="btn primary">Generate world</button>
                     <label>Seed name
-                        <input aria-describedby="seed-hint" className="search" style={{ width: 240 }} type="text" maxLength={40} placeholder={settings?.name ?? "amber-fox-lantern"} aria-label="Seed name" value={typed} onChange={(e) => setTyped(e.target.value)} />
+                        <input aria-describedby="seed-hint" className="search" style={{ width: 240, maxWidth: "100%" }} type="text" maxLength={40} placeholder={settings?.name ?? "amber-fox-lantern"} value={typed} onChange={(e) => setTyped(e.target.value)} />
                     </label>
-                    <span id="seed-hint" className="muted" role="status">{typed && !cleanName(typed) ? "Use letters or digits." : ""}</span>
+                    <span id="seed-hint" className="muted" role="status">{typed && !cleanName(typed) ? "Use the letters a to z or digits." : ""}</span>
                     {!settings && <span className="muted">Kind and Size apply to the next world you generate.</span>}
                 </form>
                 <VariantBar route={route} themes damage={!generated} native={{ width: 16, height: 16 }} sizeLabel="Pixels per tile" />
