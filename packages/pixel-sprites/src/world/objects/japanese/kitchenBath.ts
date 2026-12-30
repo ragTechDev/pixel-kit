@@ -1,5 +1,5 @@
 import type { ColorName } from "../../../core/colors";
-import { board, flat, ground, LOW, solid, standing } from "../paint";
+import { board, flat, LOW, solid, standing } from "../paint";
 import { byParams, type Family } from "../params";
 
 /**
@@ -33,7 +33,7 @@ const ofuro: Family = {
 /** A shallow plastic basin with a little water in it, for rinsing before the bath. It borrows the yellow of the lemon ramp for its plastic. */
 const washBasin: Family = {
     params: {},
-    info: () => ground(1, 1),
+    info: () => standing(1, 1, ["#"], LOW),
     parts: () => [
         solid(board(12, 7).oval(0, 0, 12, 7), "fruit_lemon", 2, 7),
         solid(board(8, 3).oval(0, 0, 8, 3), "glass", 4, 8),
@@ -42,7 +42,7 @@ const washBasin: Family = {
     ]
 };
 
-/** A two-burner gas hob with its knobs along the front. `fire` puts a flame on each burner (`lit`), like the brick stove and the lantern. */
+/** A two-burner gas hob with its knobs along the front. `fire` is `none` or `lit`: a lit hob is one still picture, with no flicker frames. */
 const gasHob: Family = {
     params: { fire: ["none", "lit"] },
     info: () => standing(1, 1, ["#"], LOW),

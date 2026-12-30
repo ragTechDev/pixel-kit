@@ -56,9 +56,9 @@ const objectGroupLabels: Record<ObjectGroup, string> = {
 };
 export const objectGroupLabel = (g: string) => objectGroupLabels[g as ObjectGroup] ?? g;
 const groups: Record<ObjectGroup, readonly string[]> = {
-    furniture: ["rug", "mattress", "stool", "camp_table", "prayer_mat", "table", "chair", "desk", "wall_shelf", "counter", "chalkboard", "sink", "fridge", "stove", "workbench", "ofuro", "wash_basin", "slipper_rack", "shoe_cabinet"],
+    furniture: ["rug", "mattress", "stool", "camp_table", "prayer_mat", "table", "chair", "desk", "wall_shelf", "counter", "chalkboard", "sink", "fridge", "stove", "workbench", "low_sink", "ofuro", "wash_basin", "slipper_rack", "shoe_cabinet"],
     shop: ["shelf", "crate", "market_table", "cash_register", "box", "jar", "can", "packet"],
-    kitchen: ["brick_stove", "cooking_pot", "teapot", "cup", "bowl", "plate", "tray", "kettle", "gas_hob", "rice_cooker", "low_sink"],
+    kitchen: ["brick_stove", "cooking_pot", "teapot", "cup", "bowl", "plate", "tray", "kettle", "gas_hob", "rice_cooker"],
     food: ["burger", "pizza", "noodles", "salad", "cake", "bread"],
     camp: ["pail", "water_jug", "gas_cylinder", "jerrycan", "lantern", "sack", "washing_tub", "clothesline", "laundry", "rain_barrel", "solar_still"],
     structures: ["door", "window", "fence", "fence_side", "fence_corner_nw", "fence_corner_ne", "fence_corner_sw", "fence_corner_se", "chicken_coop", "water_trough"],
