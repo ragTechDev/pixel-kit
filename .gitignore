@@ -13,3 +13,6 @@ dist
 dist-ssr
 explorations
 node_modules
+# PR evidence (hosted on a throwaway evidence/pr-N branch, never committed) and agent worktrees
+/evidence/
+/.claude/worktrees/
