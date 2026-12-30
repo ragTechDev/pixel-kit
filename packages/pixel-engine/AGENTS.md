@@ -19,7 +19,7 @@ A small, framework-agnostic game runtime for tile-based pixel-art worlds built o
 | `src/game.ts` | core | Loop, input and scene stack together. `createGame` knows nothing about the DOM. |
 | `src/dom/index.ts` | `/dom` | `attachKeyboard` (matches `event.code`) and `start` (a `requestAnimationFrame` runner). |
 | `src/react/index.tsx` | `/react` | `GameView` and `useGame`. |
-| `src/audio/` | `/audio` | Code-synthesized sound effects and a step sequencer for music, on the Web Audio API. No audio files, and no API that takes audio data or code: sounds are a fixed name set, instruments a fixed set, tracks plain data. Browser-only, so never imported by the core. Gzipped budget in `scripts/size.mjs`. |
+| `src/audio/` | `/audio` | Code-synthesized sound effects and a step sequencer for music, on the Web Audio API. No audio files, and no API that takes audio data or code: sounds are a fixed name set, instruments a fixed set, tracks plain data. Browser-only, so never imported by the core. Gzipped budget in `scripts/size.mjs`. To add or change a sound, use the `make-sound-effect` skill (`.agents/skills/make-sound-effect/`). |
 
 ## Rules
 
