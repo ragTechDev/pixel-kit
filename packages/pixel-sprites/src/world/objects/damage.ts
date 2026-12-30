@@ -336,11 +336,13 @@ const recipes: Record<ObjectId, Recipe> = {
     rock_pile: smallRecipe,
     rock_heap: smallRecipe,
     // The camp: cloth and small things like fruit, what stands like a door, a plant like a door too (bitten, then a stump).
-    ...(Object.fromEntries(["mattress", "prayer_mat", "cup", "bowl", "plate", "tray", "burger", "pizza", "noodles", "salad", "cake", "bread", "laundry", "clothesline", "jerrycan", "lantern", "cooking_pot", "teapot", "laptop", "jar", "can", "packet", "tools", "circuit_board", "sack", "washing_tub", "pail", "water_jug", "stool"].map((id) => [id, smallRecipe])) as unknown as Record<FamilyId, Recipe>),
-    ...(Object.fromEntries(["gas_cylinder", "camp_table", "crate", "brick_stove", ...Object.keys(plantFamilies)].map((id) => [id, base.door])) as unknown as Record<FamilyId, Recipe>),
+    ...(Object.fromEntries(["mattress", "prayer_mat", "cup", "bowl", "plate", "tray", "burger", "pizza", "noodles", "salad", "cake", "bread", "laundry", "clothesline", "jerrycan", "lantern", "cooking_pot", "teapot", "laptop", "jar", "can", "packet", "tools", "circuit_board", "sack", "washing_tub", "pail", "water_jug", "stool", "wash_basin", "gas_hob", "rice_cooker", "slipper_rack"].map((id) => [id, smallRecipe])) as unknown as Record<FamilyId, Recipe>),
+    ...(Object.fromEntries(["gas_cylinder", "camp_table", "crate", "brick_stove", "low_sink", "shoe_cabinet", ...Object.keys(plantFamilies)].map((id) => [id, base.door])) as unknown as Record<FamilyId, Recipe>),
     // A desk breaks like a counter, a shelf like the old bookshelf (its goods come off it).
     desk: base.counter,
-    shelf: base.shelf
+    shelf: base.shelf,
+    // A bath two tiles wide breaks like a counter.
+    ofuro: base.counter
 };
 
 /**
