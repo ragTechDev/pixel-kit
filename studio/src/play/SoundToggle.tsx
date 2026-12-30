@@ -11,7 +11,7 @@ export function SoundToggle({ className = "gb-exit" }: { className?: string }) {
             type="button"
             className={className}
             aria-pressed={!muted}
-            aria-label={muted ? "Sound is off. Turn sound on" : "Sound is on. Turn sound off"}
+            aria-label="Sound"
             onClick={() => {
                 if (muted) void unlockSound();
                 setMuted(!muted);

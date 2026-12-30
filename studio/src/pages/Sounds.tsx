@@ -4,15 +4,16 @@ import { isTrackPlaying, previewSound, previewTrack, setVolume, soundSupported, 
 import { CodeBlock } from "../ui";
 
 /** The fixed sound effects, with what each is for. The names are the engine's `SoundName`; a sound cannot be anything else. */
-const effects: ReadonlyArray<{ name: SoundName; use: string }> = [
-    { name: "whoosh", use: "A door, a screen change, something passing." },
-    { name: "pop", use: "A small thing appearing: a speech bubble, a change of season." },
-    { name: "coin", use: "A reward: picking something up, a score." },
-    { name: "jump", use: "A hop or a bounce." },
-    { name: "hit", use: "A bump or a knock." },
-    { name: "footstep", use: "One step. Vary the pitch a little so a walk does not sound like a loop." },
-    { name: "click", use: "A button, a menu choice." }
-];
+const uses = {
+    whoosh: "A door, a screen change, something passing.",
+    pop: "A small thing appearing: a speech bubble, a change of season.",
+    coin: "A reward: picking something up, a score.",
+    jump: "A hop or a bounce.",
+    hit: "A bump or a knock.",
+    footstep: "One step. Vary the pitch a little so a walk does not sound like a loop.",
+    click: "A button, a menu choice."
+} satisfies Record<SoundName, string>;
+const effects = (Object.keys(uses) as SoundName[]).map((name) => ({ name, use: uses[name] }));
 
 const trackUse: Record<string, string> = {
     town: "Outdoors, a gentle loop.",
@@ -38,9 +39,10 @@ await audio.unlock();   // from a click or a key
 music.play(tracks.${name});
 // later: music.stop();`;
 
-function Preview({ label, onPlay, playing }: { label: string; onPlay: () => void; playing?: boolean }) {
+/** A fixed accessible name, so a screen reader hears the name once and `aria-pressed` for the state; the visible text may change. */
+function Preview({ label, name, onPlay, playing }: { label: string; name: string; onPlay: () => void; playing?: boolean }) {
     return (
-        <button className={`btn${playing ? " primary" : ""}`} onClick={onPlay} aria-pressed={playing}>
+        <button className={`btn${playing ? " primary" : ""}`} onClick={onPlay} aria-label={name} aria-pressed={playing}>
             {label}
         </button>
     );
@@ -69,7 +71,7 @@ export function SoundsPage() {
             <section className="panel stack">
                 <h1>Sounds</h1>
                 <p className="muted" style={{ maxWidth: 720 }}>
-                    Seven sound effects and three tunes, all made in the browser from oscillators and noise, so there are no audio files to download or to license. Sound starts when you press a button: a browser
+                    {effects.length} sound effects and the built-in tunes, all made in the browser from oscillators and noise, so there are no audio files to download or to license. Sound starts when you press a button: a browser
                     will not play before a click, a key or a tap. The Play world uses footstep, whoosh and pop.
                 </p>
                 {!supported && <p role="status">This browser cannot make sound, so the buttons do nothing.</p>}
@@ -91,7 +93,7 @@ export function SoundsPage() {
                         <div key={name} className="panel stack" id={`sound-${name}`}>
                             <div className="row">
                                 <strong style={{ flex: 1 }}><code>{name}</code></strong>
-                                <Preview label="▶ Play" onPlay={() => void previewSound(name, { pitch })} />
+                                <Preview label="▶ Play" name={`Play ${name}`} onPlay={() => void previewSound(name, { pitch })} />
                             </div>
                             <p className="muted">{use}</p>
                             <CodeBlock code={effectCode(name)} />
@@ -111,6 +113,7 @@ export function SoundsPage() {
                                 <strong style={{ flex: 1 }}><code>{name}</code></strong>
                                 <Preview
                                     label={playing === name ? "■ Stop" : "▶ Play"}
+                                    name={`${name} track`}
                                     playing={playing === name}
                                     onPlay={() => {
                                         if (playing === name) {

@@ -7,6 +7,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
 import { build } from "esbuild";
+import ts from "typescript";
 
 const root = fileURLToPath(new URL("../..", import.meta.url));
 const read = (file) => readFileSync(join(root, file), "utf8");
@@ -36,16 +37,25 @@ async function exportsOf(file) {
     return new Set(Object.values(result.metafile.outputs)[0].exports);
 }
 
-/** Every `import { a, b } from "@ragtechdev/..."`, in real imports and in code shown in strings. Type-only names are skipped. */
+/** Every name an entry exports, types included, as the compiler sees them. */
+function declaredExportsOf(file) {
+    const path = join(root, file);
+    const program = ts.createProgram([path], { noEmit: true, jsx: ts.JsxEmit.ReactJSX, skipLibCheck: true, moduleResolution: ts.ModuleResolutionKind.Bundler, module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 });
+    const checker = program.getTypeChecker();
+    const source = program.getSourceFile(path);
+    return new Set(checker.getExportsOfModule(checker.getSymbolAtLocation(source)).map((symbol) => symbol.name));
+}
+
+/** Every `import { a, b } from "@ragtechdev/..."`, in real imports and in code shown in strings. Type-only names are kept, with a flag, and checked against the declarations. */
 function importsIn(source) {
     const found = [];
     for (const match of source.matchAll(/import\s+(?:type\s+)?\{([^}]+)\}\s+from\s+"(@ragtechdev\/[^"]+)"/g)) {
-        // `import type { A }` is a type-only import: none of its names exist at runtime.
-        if (/import\s+type\s/.test(match[0])) continue;
         for (const part of match[1].split(",")) {
             const name = part.trim();
-            if (!name || name.startsWith("type ")) continue;
-            found.push({ name: name.split(/\s+as\s+/)[0].trim(), from: match[2] });
+            if (!name) continue;
+            // A type-only name (`import type { A }` or `{ type A }`) must still be a real export of the entry, so the entry's declarations are read too.
+            const typeOnly = /import\s+type\s/.test(match[0]) || name.startsWith("type ");
+            found.push({ name: name.replace(/^type\s+/, "").split(/\s+as\s+/)[0].trim(), from: match[2], typeOnly });
         }
     }
     return found;
@@ -57,12 +67,16 @@ const pages = ["studio/src/pages/Docs.tsx", "studio/src/pages/Home.tsx", "studio
 
 test("every name the docs, the home page, the Play page and the generated starter import from our packages is a real export", async () => {
     const exported = {};
-    for (const [specifier, file] of Object.entries(entries)) exported[specifier] = await exportsOf(file);
+    const declared = {};
+    for (const [specifier, file] of Object.entries(entries)) {
+        exported[specifier] = await exportsOf(file);
+        declared[specifier] = declaredExportsOf(file);
+    }
     let checked = 0;
     for (const page of pages) {
-        for (const { name, from } of importsIn(read(page))) {
+        for (const { name, from, typeOnly } of importsIn(read(page))) {
             assert.ok(exported[from], `${page} imports from ${from}, which is not an entry`);
-            assert.ok(exported[from].has(name), `${page}: ${name} is not exported by ${from}`);
+            assert.ok((typeOnly ? declared[from] : exported[from]).has(name), `${page}: ${name} is not exported by ${from}`);
             checked += 1;
         }
     }
