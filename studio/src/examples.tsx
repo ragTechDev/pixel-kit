@@ -53,17 +53,17 @@ const onStove = (id: ObjectId, x: number, y: number): Piece => piece(id, x, y - 
 
 const tea = (cups: number, x = 0): Piece[] => Array.from({ length: cups }, (_, n) => piece("cup", x + n * 8, 0, { style: n % 2 ? "glass" : "mug" }));
 
-/** A Japanese living room on a plain floor: one scene, with the selected item in its place. Put a tatami floor under it when the kit has one. */
+/** A Japanese living room on a plain floor: one scene, with the selected item in its place. */
 const japaneseRoom = (selected: ObjectId): Scene[] => {
     const items: Piece[] = [
         piece("tokonoma", T * 5, 0),
         piece("tansu", 0, T),
         piece("futon", 0, T * 3, { size: "single" }),
-        piece("chabudai", T * 3, T * 3 + 8),
-        piece("zabuton", T * 2 + 2, T * 3 + 2),
-        piece("zabuton", T * 5 - 2, T * 3 + 2),
-        piece("kotatsu", T * 3, T * 4 + 8),
-        piece("paper_lantern", T * 6, T * 3 + 8)
+        piece("chabudai", T * 4, T * 3 + 8),
+        piece("zabuton", T * 3, T * 3 + 2),
+        piece("zabuton", T * 6, T * 3 + 2),
+        piece("kotatsu", T * 4, T * 4 + 8),
+        piece("paper_lantern", T * 7, T * 3 + 8)
     ];
     const first = items.findIndex((p) => p.id === selected);
     return [{ title: "A Japanese living room", note: "Standalone items set on a floor: the futon and cushions lie on it, the tables, chest, alcove and lantern stand.", cols: 8, rows: 6, ground: "floor", pieces: items.map((p, i) => (i === first ? { ...p, self: true as const } : p)) }];

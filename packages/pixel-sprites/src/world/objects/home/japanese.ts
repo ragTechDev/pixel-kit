@@ -120,7 +120,7 @@ const tokonoma: Family = {
             // The vase, with a few blossoms on a bare twig above it.
             solid(board(8, 8).oval(0, 0, 8, 8), "book_blue", 18, 19),
             solid(board(4, 3).rect(0, 0, 4, 3), "book_blue", 20, 17),
-            flat(board(1, 8).rect(0, 0, 1, 8), "bark", "shadow", 22, 9),
+            solid(board(2, 9).line(1, 8, 0, 0), "bark", 21, 9),
             solid(board(3, 3).oval(0, 0, 3, 3), "bloom_pink", 20, 8),
             solid(board(3, 3).oval(0, 0, 3, 3), "bloom_pink", 23, 12)
         ];
