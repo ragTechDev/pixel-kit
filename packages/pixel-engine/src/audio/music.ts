@@ -29,6 +29,7 @@ export interface Music {
   readonly playing: boolean;
 }
 
+// Stub: replaced by the sequencer PR (#59, issue #44).
 export function createMusic(_audio: import("./synth").Audio): Music {
   throw new Error("not implemented: issue #44");
 }

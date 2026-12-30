@@ -27,6 +27,7 @@ export interface AudioOptions {
   muted?: boolean;
 }
 
+// Stub: replaced by the synth PR (#58, issue #43).
 export function createAudio(_options: AudioOptions = {}): Audio {
   throw new Error("not implemented: issue #43");
 }
