@@ -114,3 +114,19 @@ test("a name becomes a valid key", () => {
     assert.equal(editor.trackName("   "), "mytrack");
     assert.equal(editor.trackName("__proto__"), "proto");
 });
+
+test("stepAt follows the sequencer's clock: a sixteenth is 15000 / tempo ms, after a 50 ms start delay, looping or ending", () => {
+    const track = { tempo: 120, loop: true, patterns: [{ instrument: "square", steps: Array(32).fill(null) }, { instrument: "noise", steps: Array(16).fill(null) }] };
+    const step = 15000 / 120; // 125 ms
+    assert.equal(editor.stepAt(track, 0), undefined, "nothing sounds before the first step");
+    assert.equal(editor.stepAt(track, editor.startDelayMs - 1), undefined);
+    assert.equal(editor.stepAt(track, editor.startDelayMs), 0);
+    assert.equal(editor.stepAt(track, editor.startDelayMs + step * 3 + 1), 3);
+    assert.equal(editor.stepAt(track, editor.startDelayMs + step * 31 + 1), 31);
+    assert.equal(editor.stepAt(track, editor.startDelayMs + step * 32 + 1), 0, "the loop starts over after the longest pattern");
+    assert.equal(editor.stepAt({ ...track, loop: false }, editor.startDelayMs + step * 32 + 1), undefined, "a one-shot track ends");
+    assert.equal(editor.stepAt({ ...track, loop: false }, editor.startDelayMs + step * 31 + 1), 31);
+    assert.equal(editor.stepAt(track, Number.NaN), undefined);
+    // Tempo is clamped as the engine clamps it, so a wild value cannot divide by zero.
+    assert.equal(editor.stepAt({ ...track, tempo: 0 }, editor.startDelayMs + 50), 0);
+});

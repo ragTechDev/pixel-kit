@@ -179,3 +179,30 @@ export function decodeTrack(text: string | null | undefined): EditorTrack | unde
     }
     return { tempo, root, loop: loopText === "1", scale: scale as number[], patterns };
 }
+
+// ---- following playback --------------------------------------------------------------------------------------------------------------
+
+/** The sequencer starts a track this long after `play` (START_DELAY in `packages/pixel-engine/src/audio/music.ts`). */
+export const startDelayMs = 50;
+
+/**
+ * Which step of the longest pattern is sounding `elapsedMs` after `play` was called, or `undefined` before the first step and after a
+ * track that does not loop has ended. The engine reports no position, so the editor works it out from the tempo, the way the sequencer
+ * does: a step is a sixteenth note, and a shorter pattern starts over each time it runs out (use `step % pattern.steps.length`).
+ */
+export function stepAt(track: Pick<Track, "tempo" | "loop" | "patterns">, elapsedMs: number): number | undefined {
+    const length = Math.max(...track.patterns.map((p) => p.steps.length));
+    const tempo = Math.min(limits.tempo[1], Math.max(limits.tempo[0], track.tempo));
+    const time = elapsedMs - startDelayMs;
+    if (!(time >= 0)) return undefined;
+    const n = Math.floor(time / (15000 / tempo));
+    if (track.loop === false && n >= length) return undefined;
+    return n % length;
+}
+
+/** A long text cut in the middle to fit `max` characters, for showing a link; what is copied is the whole of it. */
+export function shorten(text: string, max: number): string {
+    if (text.length <= max) return text;
+    const tail = Math.floor((max - 1) / 3);
+    return `${text.slice(0, max - 1 - tail)}…${text.slice(text.length - tail)}`;
+}

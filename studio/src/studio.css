@@ -92,11 +92,20 @@ body:has(dialog[open]) { overflow: hidden; }
 .cell .name { font-size: 10px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); text-align: center; overflow-wrap: anywhere; }
 .cell[aria-pressed="true"] .name { color: #fff; }
 
-/* A sound card: a picture, its name, Play and More details. Opening the details widens the card to the whole row. */
-.sound-grid { grid-template-columns: repeat(auto-fill, minmax(152px, 1fr)); }
-.sound-card { cursor: default; }
-.sound-card.open { grid-column: 1 / -1; align-items: stretch; }
-.sound-card.open .art, .sound-card.open .name { align-self: center; }
+/* A sound row: a picture, its name and use, then Play and More details. Opening the details widens the row's code to its whole width. */
+.sound-list { list-style: none; display: flex; flex-direction: column; gap: 8px; }
+.sound-row { display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; align-items: center; gap: 4px 12px; background: var(--panel); border: 2px solid var(--border); box-shadow: 2px 2px 0 var(--ink); padding: 8px 12px; }
+.sound-row.playing { background: var(--section); border-color: var(--active-border); }
+.sound-art { display: flex; align-items: center; justify-content: center; }
+.sound-main { display: flex; flex-direction: column; min-width: 0; }
+.sound-name { font-size: 13px; letter-spacing: 0.08em; text-transform: uppercase; overflow-wrap: anywhere; }
+.sound-row .sound-actions { justify-content: flex-end; }
+.sound-details { grid-column: 1 / -1; margin-top: 6px; }
+@media (max-width: 560px) {
+  .sound-row { grid-template-columns: 48px minmax(0, 1fr); }
+  .sound-row .sound-actions { grid-column: 1 / -1; justify-content: flex-start; }
+}
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .sound-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
 .sound-details { text-align: left; min-width: 0; }
 
@@ -489,3 +498,37 @@ html:has(.play-handheld) { overscroll-behavior-y: none; }
 .te-cell.beat { border-left-color: rgba(255, 255, 255, 0.4); }
 .te-cell.on { background: var(--accent, #f5c542); border-color: var(--accent, #f5c542); }
 .te-cell:focus-visible { outline: 2px solid currentColor; outline-offset: 1px; }
+.te-scroll { max-height: calc(100vh - 36px); max-height: calc(100dvh - 36px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); overflow: auto; padding: 16px; display: flex; flex-direction: column; gap: 14px; }
+.te-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.te-generate { border: 2px solid var(--border); padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+.te-generate legend { padding: 0 6px; font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+.te-generate .tools { margin-bottom: 0; }
+/* Following playback: the column sounding now is tinted, and a note in it lights up. Colour is not the only cue: a lit note is also inset and outlined. */
+.te-cell.now { background: rgba(180, 95, 6, 0.22); }
+.te-cell.hit { background: #ffe08a; border-color: var(--ink); box-shadow: inset 0 0 0 2px var(--ink), 0 0 0 2px var(--accent); position: relative; z-index: 1; }
+.te-tabs .btn.sounding { outline: 3px solid var(--accent); outline-offset: 1px; }
+
+/* The hero on the Sounds page: what the track editor is, beside a picture of a tune on its own step grid. */
+.te-hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 480px); gap: 28px; align-items: center; padding: 28px; }
+.te-hero-text { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; max-width: 560px; }
+.te-eyebrow { font-size: 12px; letter-spacing: 0.25em; text-transform: uppercase; color: var(--muted); }
+.te-hero h2 { font-size: 28px; letter-spacing: 0.12em; text-transform: uppercase; line-height: 1.2; }
+.te-cta { font-size: 16px; padding: 12px 22px; }
+.te-art { position: relative; background: #2b2a26; border: 2px solid var(--ink); box-shadow: 6px 6px 0 var(--ink); padding: 14px; aspect-ratio: 16 / 7; overflow: hidden; }
+.te-art-grid { position: relative; display: grid; gap: 3px; height: 100%; }
+.te-art-cell { background: rgba(255, 255, 255, 0.07); }
+.te-art-cell.beat { background: rgba(255, 255, 255, 0.13); }
+.te-art-cell.on { background: #d9a441; }
+.te-art-cell.on.bass { background: #7fb069; }
+.te-art-cell.on { animation: te-hit 4s linear infinite; animation-delay: calc(var(--c) * 0.25s); }
+@keyframes te-hit { 0%, 6.2% { background: #fff4c2; box-shadow: 0 0 0 2px #fff4c2; } 6.3%, 100% { box-shadow: none; } }
+.te-art-bar { position: absolute; top: 14px; bottom: 14px; left: 14px; width: calc((100% - 28px) / 16); background: rgba(255, 244, 194, 0.22); animation: te-sweep 4s steps(16, jump-none) infinite; pointer-events: none; }
+@keyframes te-sweep { from { transform: translateX(0); } to { transform: translateX(1500%); } }
+@media (prefers-reduced-motion: reduce) { .te-art-cell.on { animation: none; } .te-art-bar { display: none; } }
+@media (max-width: 800px) { .te-hero { grid-template-columns: minmax(0, 1fr); padding: 16px; } .te-hero h2 { font-size: 22px; } .te-art { order: -1; } }
+.te-noai { border: 2px solid var(--border); border-left: 6px solid var(--accent); background: var(--section); padding: 8px 14px; font-size: 13px; line-height: 1.5; }
+.te-noai strong { font-size: 13px; letter-spacing: 0.08em; text-transform: uppercase; }
+.te-noai-line { font-size: 13px; }
+.te-how { font-size: 13px; line-height: 1.5; }
+.te-how summary { cursor: pointer; letter-spacing: 0.06em; text-transform: uppercase; font-size: 12px; }
+.te-how ol { margin: 8px 0 8px 20px; display: flex; flex-direction: column; gap: 6px; }
