@@ -57,7 +57,8 @@ test("roof pieces share the shingle pattern and differ at ridge, eave and edges"
 /** The objects that come in more than one form, with parameters (src/world/objects/families.ts). */
 const campObjectIds = [
     "bowl", "bread", "brick_stove", "cactus", "burger", "cake", "camp_table", "clothesline", "conifer", "cooking_pot", "cup", "gas_cylinder", "jerrycan", "lantern",
-    "laundry", "mattress", "noodles", "palm", "pail", "pizza", "plate", "prayer_mat", "sack", "salad", "shade_tree", "shrub", "stool", "succulent", "teapot", "tray", "shelf", "desk", "crate", "laptop", "tools", "circuit_board", "jar", "can", "packet", "washing_tub", "water_jug"
+    "laundry", "mattress", "noodles", "palm", "pail", "pizza", "plate", "prayer_mat", "sack", "salad", "shade_tree", "shrub", "stool", "succulent", "teapot", "tray", "shelf", "desk", "crate", "laptop", "tools", "circuit_board", "jar", "can", "packet", "washing_tub", "water_jug",
+    "ofuro", "wash_basin", "gas_hob", "rice_cooker", "low_sink", "slipper_rack", "shoe_cabinet"
 ];
 
 test("objects render at their footprint size using only fixed ramps", () => {
@@ -303,7 +304,7 @@ test("trees and flowers change with the season, in the same shape, and the world
 });
 
 test("objects with a main colour can be shown in their common colours, in the same shape", () => {
-    assert.deepEqual([...colorableObjectIds].sort(), [..."door fence flower rug table tree window laundry mattress prayer_mat shelf".split(" ")].sort());
+    assert.deepEqual([...colorableObjectIds].sort(), [..."door fence flower rug table tree window laundry mattress prayer_mat shelf ofuro rice_cooker".split(" ")].sort());
     const shape = (r) => Array.from(r.px, (p) => (p === 0 ? 0 : 1)).join("");
     for (const id of colorableObjectIds) {
         const plain = buildObject(id);

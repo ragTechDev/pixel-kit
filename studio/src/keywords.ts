@@ -105,6 +105,13 @@ const campKeywords = {
 
 export const objectKeywords: Record<ObjectId, string> = {
     ...campKeywords,
+    ofuro: "bath tub bathtub japanese soak hot water bathroom wood hinoki deep colour",
+    wash_basin: "wash basin bowl bath rinse water bathroom japanese plastic",
+    gas_hob: "gas hob stove cooker burner kitchen japanese flame cook counter",
+    rice_cooker: "rice cooker kitchen appliance japanese steam cook colour",
+    low_sink: "sink low basin tap faucet kitchen japanese wash",
+    slipper_rack: "slipper rack shoes genkan entrance hallway japanese shelf",
+    shoe_cabinet: "shoe cabinet geta-bako genkan entrance hallway japanese storage",
     tree: "plant forest nature wood leaves",
     fruit_tree: "plant orchard farm grow sapling blossom flowers fruit harvest apple cherry peach pear orange lemon olive",
     fruit_apple: "food fruit harvest farm item pick red",

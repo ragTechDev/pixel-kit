@@ -41,7 +41,8 @@ export const objectLabel: Record<ObjectId, string> = {
     crop_carrot: "Carrot plant", crop_radish: "Radish plant", crop_turnip: "Turnip plant", crop_beet: "Beet plant", crop_cabbage: "Cabbage plant", crop_pumpkin: "Pumpkin plant", crop_tomato: "Tomato plant", crop_corn: "Corn plant",
     veg_carrot: "Carrot", veg_radish: "Radish", veg_turnip: "Turnip", veg_beet: "Beet", veg_cabbage: "Cabbage", veg_pumpkin: "Pumpkin", veg_tomato: "Tomato", veg_corn: "Corn",
     fruit_apple: "Apple", fruit_cherry: "Cherries", fruit_peach: "Peach", fruit_pear: "Pear", fruit_orange: "Orange", fruit_lemon: "Lemon", fruit_olive: "Olive",
-    solar_panel: "Solar panel", solar_panel_hub: "Solar panel array", battery: "Battery", rain_barrel: "Rain barrel", solar_still: "Solar still", brick_stack: "Brick stack", rock: "Stone", stick: "Plank or iron bar", rock_pile: "Pile of rubble", rock_heap: "Heap of stones", market_table: "Market table", kettle: "Kettle", wall_shelf: "Wall shelf", workbench: "Workbench", box: "Box", olive_stump: "Olive stump", book: "Book", keyboard: "Keyboard", 
+    solar_panel: "Solar panel", solar_panel_hub: "Solar panel array", battery: "Battery", rain_barrel: "Rain barrel", solar_still: "Solar still", brick_stack: "Brick stack", rock: "Stone", stick: "Plank or iron bar", rock_pile: "Pile of rubble", rock_heap: "Heap of stones", market_table: "Market table", kettle: "Kettle", wall_shelf: "Wall shelf", workbench: "Workbench", box: "Box", olive_stump: "Olive stump", book: "Book", keyboard: "Keyboard",
+    ofuro: "Ofuro (bath tub)", wash_basin: "Wash basin", gas_hob: "Gas hob", rice_cooker: "Rice cooker", low_sink: "Low sink", slipper_rack: "Slipper rack", shoe_cabinet: "Shoe cabinet"
 };
 /**
  * The objects library is grouped the way someone building a game world looks for things: what they are for, not how they are drawn. Every group
@@ -55,9 +56,9 @@ const objectGroupLabels: Record<ObjectGroup, string> = {
 };
 export const objectGroupLabel = (g: string) => objectGroupLabels[g as ObjectGroup] ?? g;
 const groups: Record<ObjectGroup, readonly string[]> = {
-    furniture: ["rug", "mattress", "stool", "camp_table", "prayer_mat", "table", "chair", "desk", "wall_shelf", "counter", "chalkboard", "sink", "fridge", "stove", "workbench"],
+    furniture: ["rug", "mattress", "stool", "camp_table", "prayer_mat", "table", "chair", "desk", "wall_shelf", "counter", "chalkboard", "sink", "fridge", "stove", "workbench", "ofuro", "wash_basin", "slipper_rack", "shoe_cabinet"],
     shop: ["shelf", "crate", "market_table", "cash_register", "box", "jar", "can", "packet"],
-    kitchen: ["brick_stove", "cooking_pot", "teapot", "cup", "bowl", "plate", "tray", "kettle"],
+    kitchen: ["brick_stove", "cooking_pot", "teapot", "cup", "bowl", "plate", "tray", "kettle", "gas_hob", "rice_cooker", "low_sink"],
     food: ["burger", "pizza", "noodles", "salad", "cake", "bread"],
     camp: ["pail", "water_jug", "gas_cylinder", "jerrycan", "lantern", "sack", "washing_tub", "clothesline", "laundry", "rain_barrel", "solar_still"],
     structures: ["door", "window", "fence", "fence_side", "fence_corner_nw", "fence_corner_ne", "fence_corner_sw", "fence_corner_se", "chicken_coop", "water_trough"],
