@@ -4,7 +4,7 @@
 // and no audio data or code is ever accepted.
 
 /** Fixed sound-effect names. No audio data is ever accepted. */
-export type SoundName = "whoosh" | "thud" | "pop" | "coin" | "jump" | "hit" | "footstep" | "click" | "success" | "fail" | "explosion";
+export type SoundName = "whoosh" | "thud" | "pop" | "coin" | "jump" | "hit" | "footstep" | "tap" | "click" | "success" | "fail" | "explosion";
 
 export interface PlayOptions {
   /** A multiplier on the sound's pitch, clamped to 0.5..2. Default 1. */
@@ -39,9 +39,10 @@ export interface AudioOptions {
   muted?: boolean;
 }
 
-// [wave, from Hz, to Hz, seconds, gain, delay seconds, filter, filter from Hz, filter to Hz, filter Q, attack seconds]
-// "n" is white noise (its frequencies are the filter's). A filter is optional.
-type Voice = [wave: "sine" | "square" | "triangle" | "n", from: number, to: number, dur: number, gain: number, delay?: number, filter?: BiquadFilterType, f0?: number, f1?: number, q?: number, attack?: number];
+// [wave, from Hz, to Hz, seconds, gain, delay seconds, filter, filter from Hz, filter to Hz, filter Q, attack seconds, filter stages]
+// "n" is white noise (its frequencies are the filter's). A filter is optional; stages (1..4, default 1)
+// chains that many identical biquads, each adding 12 dB per octave of slope.
+type Voice = [wave: "sine" | "square" | "triangle" | "n", from: number, to: number, dur: number, gain: number, delay?: number, filter?: BiquadFilterType, f0?: number, f1?: number, q?: number, attack?: number, stages?: number];
 
 const PRESETS: Record<SoundName, Voice[]> = {
   whoosh: [["n", 0, 0, 0.45, 0.4, 0, "bandpass", 500, 1800, 4, 0.1], ["n", 0, 0, 0.45, 0.15, 0, "bandpass", 1000, 3200, 4, 0.1]],
@@ -51,8 +52,11 @@ const PRESETS: Record<SoundName, Voice[]> = {
   jump: [["square", 220, 660, 0.18, 0.3]],
   hit: [["n", 0, 0, 0.16, 0.7, 0, "lowpass", 1500, 200], ["square", 160, 50, 0.16, 0.4]],
   footstep: [["n", 0, 0, 0.07, 0.5, 0, "lowpass", 500, 250]],
-  // A dry UI tick: a fast-decaying sine with a tiny, even faster noise burst at the start.
-  click: [["sine", 2600, 2600, 0.065, 0.4], ["n", 0, 0, 0.004, 0.15]],
+  // A light tap, like a fingertip on glass: a fast-decaying sine with a tiny noise burst at the start.
+  tap: [["sine", 2600, 2600, 0.065, 0.4], ["n", 0, 0, 0.004, 0.15]],
+  // A mouse-button click: a quick 2600 Hz sine, and a short burst of noise through four 12 dB/octave
+  // high-pass stages at 8 kHz (two 24 dB/octave filters in series), which leaves a little air on top.
+  click: [["sine", 2600, 2600, 0.07, 0.4], ["n", 0, 0, 0.02, 0.4, 0, "highpass", 8000, 8000, 0.707, 0.002, 4]],
   // An ascending jingle (C5 E5 G5 C6), each note with a quieter octave overtone; the last is held.
   success: [
     ["sine", 523.3, 523.3, 0.13, 0.3, 0], ["sine", 1046.6, 1046.6, 0.13, 0.09, 0],
@@ -100,7 +104,7 @@ export function createAudio(options: AudioOptions = {}): Audio {
   apply();
 
   const voice = (c: AudioContext, v: Voice, pitch: number, vol: number, t0: number) => {
-    const [wave, from, to, dur, gain, delay = 0, filter, f0 = 0, f1 = 0, q, attack = 0.005] = v;
+    const [wave, from, to, dur, gain, delay = 0, filter, f0 = 0, f1 = 0, q, attack = 0.005, stages = 1] = v;
     const t = t0 + delay;
     const end = t + dur;
     const rise = Math.min(attack, dur / 2);
@@ -128,13 +132,15 @@ export function createAudio(options: AudioOptions = {}): Audio {
     env.gain.exponentialRampToValueAtTime(0.0001, end);
     let head: AudioNode = source;
     if (filter) {
-      const f = c.createBiquadFilter();
-      f.type = filter;
-      if (q) f.Q.value = q;
-      f.frequency.setValueAtTime(f0 * pitch, t);
-      f.frequency.exponentialRampToValueAtTime(f1 * pitch, end);
-      head.connect(f);
-      head = f;
+      for (let i = Math.min(4, Math.max(1, Math.floor(stages))); i > 0; i--) {
+        const f = c.createBiquadFilter();
+        f.type = filter;
+        if (q) f.Q.value = q;
+        f.frequency.setValueAtTime(f0 * pitch, t);
+        f.frequency.exponentialRampToValueAtTime(f1 * pitch, end);
+        head.connect(f);
+        head = f;
+      }
     }
     head.connect(env);
     env.connect(master as GainNode);
