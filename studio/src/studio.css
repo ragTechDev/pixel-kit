@@ -92,6 +92,14 @@ body:has(dialog[open]) { overflow: hidden; }
 .cell .name { font-size: 10px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); text-align: center; overflow-wrap: anywhere; }
 .cell[aria-pressed="true"] .name { color: #fff; }
 
+/* A sound card: a picture, its name, Play and More details. Opening the details widens the card to the whole row. */
+.sound-grid { grid-template-columns: repeat(auto-fill, minmax(152px, 1fr)); }
+.sound-card { cursor: default; }
+.sound-card.open { grid-column: 1 / -1; align-items: stretch; }
+.sound-card.open .art, .sound-card.open .name { align-self: center; }
+.sound-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.sound-details { text-align: left; min-width: 0; }
+
 .stage { background: var(--section); border: 2px solid var(--border); display: flex; align-items: center; justify-content: center; padding: 16px; min-height: 160px; overflow: auto; }
 .checker { background-image: linear-gradient(45deg, #0000000d 25%, transparent 25%, transparent 75%, #0000000d 75%), linear-gradient(45deg, #0000000d 25%, transparent 25%, transparent 75%, #0000000d 75%); background-size: 16px 16px; background-position: 0 0, 8px 8px; }
 .world-stage { display: block; padding: 8px; overflow: auto; touch-action: pan-x pan-y; -webkit-overflow-scrolling: touch; }

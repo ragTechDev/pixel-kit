@@ -729,7 +729,7 @@ audio.play("footstep", { pitch: 1.1, volume: 0.5 });`} />
             <ul>
                 <li><strong>The sounds are a fixed set:</strong> <code>whoosh</code>, <code>thud</code>, <code>pop</code>, <code>coin</code>, <code>jump</code>, <code>hit</code>, <code>footstep</code>, <code>clink</code>, <code>click</code>, <code>success</code>, <code>fail</code> and <code>explosion</code>. There is no way to pass in audio data.</li>
                 <li><strong>A sound takes a pitch and a volume.</strong> Pitch is a multiplier from 0.5 to 2 and volume runs from 0 to 1; anything outside is clamped. Vary the pitch of a footstep a little so a walk does not sound like a loop.</li>
-                <li><strong>The master volume and mute are properties:</strong> <code>audio.volume = 0.5</code> and <code>audio.muted = true</code>.</li>
+                <li><strong>The master volume and mute are properties:</strong> <code>audio.volume = 0.5</code> and <code>audio.muted = true</code>. <code>audio.stop()</code> silences the effects still sounding and <code>audio.playing</code> says whether any are, so a page can play one sound at a time.</li>
                 <li><strong>Where there is no sound it is quiet, not broken.</strong> <code>audio.supported</code> is false when the browser has no <code>AudioContext</code>, and every method is then a no-op.</li>
             </ul>
             <h2>Music</h2>
