@@ -89,7 +89,7 @@ audio.play("footstep", { pitch: 1.2, volume: 0.5 });
 ```
 
 - `createAudio({ volume?, muted? })` returns `{ supported, unlock(), volume, muted, play(name, { pitch?, volume? }) }`. `volume` is 0 to 1 and `pitch` is a multiplier, clamped to 0.5 to 2.
-- The sound names are fixed: `thud`, `pop`, `coin`, `jump`, `hit`, `footstep` and `click`.
+- The sound names are fixed: `whoosh`, `thud`, `pop`, `coin`, `jump`, `hit`, `footstep` and `click`.
 - `createMusic(audio)` returns `{ play(track), stop(), volume, playing }`. A `Track` is data: a `tempo`, a `scale` (semitone offsets), a `root` note and `patterns`, each a fixed instrument (`square`, `triangle` or `noise`) with steps that are scale degrees or `null` rests. Set `loop: false` for a jingle.
 - `tracks` holds three ready-made tracks: `town`, `house` and `jingle`.
 

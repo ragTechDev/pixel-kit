@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { createAudio, createMusic, tracks } from "../dist/audio.js";
 
-const NAMES = ["thud", "pop", "coin", "jump", "hit", "footstep", "click"];
+const NAMES = ["whoosh", "thud", "pop", "coin", "jump", "hit", "footstep", "click"];
 
 function param(initial = 0) {
     const p = { value: initial, calls: [] };
