@@ -1,7 +1,8 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { buildIcon, buildObject, buildTile, type IconId, type ObjectId, type Raster, type TileId } from "@ragtechdev/pixel-sprites";
 import type { SoundName } from "@ragtechdev/pixel-engine/audio";
 import { isTrackPlaying, previewSound, previewTrack, setVolume, soundSupported, trackNames, trackOf, volumeNow } from "../sound";
-import { CodeBlock } from "../ui";
+import { Art, CodeBlock, Popover } from "../ui";
 
 /** The fixed sound effects, with what each is for. The names are the engine's `SoundName`; a sound cannot be anything else. */
 const uses = {
@@ -18,7 +19,39 @@ const uses = {
     fail: "A lower, slower falling phrase: a miss, a loss.",
     explosion: "A thump with a blast of air that darkens and fades: something breaking apart."
 } satisfies Record<SoundName, string>;
-const effects = (Object.keys(uses) as SoundName[]).map((name) => ({ name, use: uses[name] }));
+
+/** A picture from the kit that suits each sound, named by its real id (a wrong id is a type error). Nothing here shows a person. */
+type Picture = { icon: IconId } | { object: ObjectId } | { tile: TileId };
+const pictures = {
+    whoosh: { icon: "olive_leaf" },
+    thud: { object: "door" },
+    pop: { icon: "comment" },
+    coin: { icon: "money" },
+    jump: { icon: "sapling" },
+    hit: { icon: "dizzy" },
+    footstep: { tile: "path" },
+    clink: { object: "cup" },
+    click: { icon: "save" },
+    success: { icon: "quest_marker" },
+    fail: { icon: "heart_empty" },
+    explosion: { icon: "rubble" }
+} satisfies Record<SoundName, Picture>;
+
+const trackPictures: Record<string, Picture> = {
+    town: { icon: "cottage" },
+    house: { object: "table" },
+    jingle: { icon: "idea" }
+};
+
+const rasterOf = (picture: Picture): Raster =>
+    "icon" in picture ? buildIcon(picture.icon) : "object" in picture ? buildObject(picture.object) : buildTile(picture.tile);
+
+interface Entry {
+    name: string;
+    use: string;
+    picture: Picture;
+}
+const effects: Entry[] = (Object.keys(uses) as SoundName[]).map((name) => ({ name, use: uses[name], picture: pictures[name] }));
 
 const trackUse: Record<string, string> = {
     town: "Outdoors, a gentle loop.",
@@ -53,16 +86,42 @@ function Preview({ label, name, onPlay, playing }: { label: string; name: string
     );
 }
 
+const matches = (entry: Entry, query: string) => {
+    const terms = query.toLowerCase().split(/\s+/).filter(Boolean);
+    return terms.every((t) => `${entry.name} ${entry.use}`.toLowerCase().includes(t));
+};
+
+function Grid({ entries, selected, onPick }: { entries: Entry[]; selected?: string; onPick: (entry: Entry) => void }) {
+    return (
+        <div className="grid">
+            {entries.map((entry) => (
+                <button key={entry.name} type="button" className="cell" aria-pressed={entry.name === selected} aria-label={entry.name} onClick={() => onPick(entry)}>
+                    <div className="art"><Art raster={rasterOf(entry.picture)} title={entry.name} /></div>
+                    <span className="name">{entry.name}</span>
+                </button>
+            ))}
+        </div>
+    );
+}
+
 export function SoundsPage() {
     const [volume, setVol] = useState(() => volumeNow());
     const [pitch, setPitch] = useState(1);
+    const [query, setQuery] = useState("");
+    const [open, setOpen] = useState<{ kind: "effect" | "track"; name: string }>();
     const [playing, setPlaying] = useState<string>();
     const supported = soundSupported();
     const names = trackNames();
+    const tracks: Entry[] = useMemo(
+        () => names.map((name) => ({ name, use: trackUse[name] ?? "", picture: trackPictures[name] ?? { icon: "sparkle" } })),
+        [names.join()]
+    );
+    const shownEffects = useMemo(() => effects.filter((e) => matches(e, query)), [query]);
+    const shownTracks = useMemo(() => tracks.filter((e) => matches(e, query)), [tracks, query]);
 
     // A track keeps playing when the page is left unless it is stopped.
     useEffect(() => () => void previewTrack(undefined), []);
-    // A jingle ends by itself: look now and then so its button lets go.
+    // A jingle ends by itself: look now and then so its entry lets go.
     useEffect(() => {
         if (!playing) return;
         const timer = window.setInterval(() => {
@@ -71,15 +130,27 @@ export function SoundsPage() {
         return () => window.clearInterval(timer);
     }, [playing]);
 
+    const playTrack = (name: string) => {
+        void previewTrack(trackOf(name));
+        setPlaying(name);
+    };
+    const stopTrack = () => {
+        void previewTrack(undefined);
+        setPlaying(undefined);
+    };
+    const entry = open && (open.kind === "effect" ? effects : tracks).find((e) => e.name === open.name);
+    const total = effects.length + names.length;
+
     return (
         <div className="stack" style={{ gap: 24 }}>
             <section className="panel stack">
-                <h1>Sounds</h1>
+                <h1>Sounds <span className="muted">({total})</span></h1>
                 <p className="muted" style={{ maxWidth: 720 }}>
-                    {effects.length} sound effects and the built-in tunes, all made in the browser from oscillators and noise, so there are no audio files to download or to license. Sound starts when you press a button: a browser
-                    will not play before a click, a key or a tap. The Play world uses footstep, thud and whoosh.
+                    {effects.length} sound effects and the built-in tunes, all made in the browser from oscillators and noise, so there are no audio files to download or to license. Pick one to hear it and see its code.
+                    A browser will not play before a click, a key or a tap, and picking a sound is one. The Play world uses footstep, thud and whoosh.
                 </p>
-                {!supported && <p role="status">This browser cannot make sound, so the buttons do nothing.</p>}
+                {!supported && <p role="status">This browser cannot make sound, so picking one does nothing.</p>}
+                <input className="search" type="search" placeholder={`Search ${total} sounds`} aria-label="Search sounds" value={query} onChange={(e) => setQuery(e.target.value)} />
                 <div className="tools">
                     <label>
                         Volume {Math.round(volume * 100)}%
@@ -91,56 +162,62 @@ export function SoundsPage() {
                     </label>
                 </div>
             </section>
-            <section className="stack">
-                <h2 className="h" style={{ fontSize: 16 }}>Effects</h2>
-                <div className="cards" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 320px), 1fr))" }}>
-                    {effects.map(({ name, use }) => (
-                        <div key={name} className="panel stack" id={`sound-${name}`}>
-                            <div className="row">
-                                <strong style={{ flex: 1 }}><code>{name}</code></strong>
-                                <Preview label="▶ Play" name={`Play ${name}`} onPlay={() => void previewSound(name, { pitch })} />
-                            </div>
-                            <p className="muted">{use}</p>
-                            <CodeBlock code={effectCode(name)} />
-                        </div>
-                    ))}
-                </div>
-            </section>
-            <section className="stack">
-                <h2 className="h" style={{ fontSize: 16 }}>Music</h2>
-                <p className="muted" style={{ maxWidth: 720 }}>
-                    A track is plain data: a tempo, a scale and a few patterns of notes on a fixed set of instruments (square, triangle and noise). Only one plays at a time.
-                </p>
-                <div className="cards" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 320px), 1fr))" }}>
-                    {names.map((name) => (
-                        <div key={name} className="panel stack" id={`track-${name}`}>
-                            <div className="row">
-                                <strong style={{ flex: 1 }}><code>{name}</code></strong>
-                                <Preview
-                                    label={playing === name ? "■ Stop" : "▶ Play"}
-                                    name={`${name} track`}
-                                    playing={playing === name}
-                                    onPlay={() => {
-                                        if (playing === name) {
-                                            void previewTrack(undefined);
-                                            setPlaying(undefined);
-                                        } else {
-                                            void previewTrack(trackOf(name));
-                                            setPlaying(name);
-                                        }
-                                    }}
-                                />
-                            </div>
-                            <p className="muted">{trackUse[name] ?? ""}</p>
-                            <CodeBlock code={trackCode(name)} />
-                        </div>
-                    ))}
-                </div>
-                {names.length === 0 && <p className="muted">The built-in tracks are not available in this build.</p>}
-            </section>
+            {query && shownEffects.length + shownTracks.length === 0 && <p className="muted">Nothing matches "{query}".</p>}
+            {shownEffects.length > 0 && (
+                <section className="stack">
+                    <h2 className="h" style={{ fontSize: 16 }}>Effects</h2>
+                    <Grid
+                        entries={shownEffects}
+                        selected={open?.kind === "effect" ? open.name : undefined}
+                        onPick={(e) => {
+                            void previewSound(e.name as SoundName, { pitch });
+                            setOpen({ kind: "effect", name: e.name });
+                        }}
+                    />
+                </section>
+            )}
+            {(shownTracks.length > 0 || (!query && names.length === 0)) && (
+                <section className="stack">
+                    <h2 className="h" style={{ fontSize: 16 }}>Music</h2>
+                    <p className="muted" style={{ maxWidth: 720 }}>
+                        A track is plain data: a tempo, a scale and a few patterns of notes on a fixed set of instruments (square, triangle and noise). Only one plays at a time.
+                    </p>
+                    <Grid
+                        entries={shownTracks}
+                        selected={playing}
+                        onPick={(e) => {
+                            playTrack(e.name);
+                            setOpen({ kind: "track", name: e.name });
+                        }}
+                    />
+                    {names.length === 0 && <p className="muted">The built-in tracks are not available in this build.</p>}
+                </section>
+            )}
             <p className="muted">
                 More in the <a href="#/docs/engine-audio">audio docs</a>.
             </p>
+            {open && entry && (
+                <Popover key={`${open.kind}-${open.name}`} label={`${open.name} sound details`} onClose={() => setOpen(undefined)}>
+                    <article className="detail" aria-label={`${open.name} details`}>
+                        <header className="detail-head">
+                            <h2 className="h">{open.name}</h2>
+                            <button className="btn" onClick={() => setOpen(undefined)} aria-label="Close">×</button>
+                        </header>
+                        <div className="stack">
+                            <div className="row">
+                                <Art raster={rasterOf(entry.picture)} box={64} title={entry.name} />
+                                <p className="muted" style={{ flex: 1 }}>{entry.use}</p>
+                            </div>
+                            {open.kind === "effect" ? (
+                                <Preview label="▶ Play again" name={`Play ${open.name}`} onPlay={() => void previewSound(open.name as SoundName, { pitch })} />
+                            ) : (
+                                <Preview label={playing === open.name ? "■ Stop" : "▶ Play"} name={`${open.name} track`} playing={playing === open.name} onPlay={() => (playing === open.name ? stopTrack() : playTrack(open.name))} />
+                            )}
+                            <CodeBlock code={open.kind === "effect" ? effectCode(open.name as SoundName) : trackCode(open.name)} />
+                        </div>
+                    </article>
+                </Popover>
+            )}
         </div>
     );
 }

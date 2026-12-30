@@ -61,7 +61,7 @@ button, input, select { font: inherit; color: inherit; }
 .browse { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 16px; align-items: start; }
 .side { position: sticky; top: calc(var(--head) + 8px); display: flex; flex-direction: column; gap: 6px; }
 .side button { text-align: left; display: flex; justify-content: space-between; gap: 8px; }
-.popover { width: min(860px, calc(100vw - 24px)); max-height: calc(100vh - 32px); max-height: calc(100dvh - 32px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); height: auto; margin: auto; padding: 0; border: 2px solid var(--border); box-shadow: 6px 6px 0 var(--ink); background: var(--panel); color: var(--text); overflow: hidden; }
+.popover { width: min(860px, calc(100vw - 24px)); max-height: calc(100vh - 32px); max-height: calc(100dvh - 32px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); height: fit-content; margin: auto; padding: 0; border: 2px solid var(--border); box-shadow: 6px 6px 0 var(--ink); background: var(--panel); color: var(--text); overflow: hidden; }
 .popover::backdrop { background: #2b2a2699; }
 body:has(dialog[open]) { overflow: hidden; }
 .detail { max-height: calc(100vh - 36px); max-height: calc(100dvh - 36px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding: 0 16px 16px; }
