@@ -228,7 +228,7 @@ export const tileDefs: Record<TileId, TileDef> = {
     sand: material("sand", [sandShadeMask, "sandShade"], [sandLightMask, "sandLight"]),
     water: material("water", [waterLightMask, "waterLight"], [waterShadeMask, "waterShade"]),
     wall: material("wall", [wallMask, "wallShade"]),
-    // The rooms of a Japanese house. The floors tile like \`floor\`; the two far walls tile like \`wall\` and use its outline tone for their frame.
+    // The rooms of a Japanese house. The floors tile like `floor`; the two far walls tile like `wall` and draw their frame in `lattice`.
     tatami: material("tatami", [tatamiWeaveMask, "tatamiShade"], [tatamiLightMask, "tatamiLight"], [tatamiBorderMask, "tatamiBorder"]),
     hallway_floor: material("timber", [hallwayFloorGrainMask, "timberShade"], [hallwayFloorLightMask, "timberLight"], [hallwayFloorGapMask, "timberGap"]),
     genkan_stone: material("stone", [genkanStoneShadeMask, "stoneShade"], [genkanStoneLightMask, "stoneLight"], [genkanStoneGapMask, "stoneGap"]),
