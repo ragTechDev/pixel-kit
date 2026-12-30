@@ -62,7 +62,7 @@ test("sounds do nothing until unlock resumes the context", async () => {
 test("every preset plays from one call", async () => {
     const made = install("running");
     const a = createAudio();
-    for (const n of ["whoosh", "thud", "pop", "coin", "jump", "hit", "footstep", "tap", "click", "success", "fail", "explosion"]) {
+    for (const n of ["whoosh", "thud", "pop", "coin", "jump", "hit", "footstep", "clink", "click", "success", "fail", "explosion"]) {
         const before = made.gain.length;
         a.play(n);
         assert.ok(made.gain.length > before, n);
@@ -145,9 +145,9 @@ test("pop is a short rising sine", () => {
     assert.ok(o.t1 <= 0.1, "pop is done by 0.1 s");
 });
 
-test("tap is a fast-decaying 2600 Hz sine plus a noise burst under 6 ms, done by about 0.07 s", () => {
+test("clink is a fast-decaying 2600 Hz sine plus a noise burst under 6 ms, done by about 0.07 s", () => {
     const made = install("running");
-    createAudio().play("tap");
+    createAudio().play("clink");
     assert.equal(made.osc.length, 1);
     assert.equal(made.osc[0].type, "sine");
     assert.equal(made.osc[0].frequency.calls[0][1], 2600);
@@ -158,29 +158,22 @@ test("tap is a fast-decaying 2600 Hz sine plus a noise burst under 6 ms, done by
     assert.ok(burst.gain.calls[2][2] < sine.gain.calls[2][2], "the noise decays faster than the sine");
     assert.ok(sine.gain.calls[2][2] >= 0.06 && sine.gain.calls[2][2] <= 0.07);
     assert.ok(burst.gain.calls[1][1] < sine.gain.calls[1][1], "the noise is the smaller layer");
-    createAudio().play("tap", { pitch: 2 });
+    createAudio().play("clink", { pitch: 2 });
     assert.equal(made.osc[1].frequency.calls[0][1], 5200);
 });
 
-test("click is a 2600 Hz sine plus noise through four cascaded 8 kHz high-pass stages, done by about 0.09 s", () => {
+test("click is a 1050 Hz sine and a 630 Hz sine that starts 11 ms later, done by about 0.07 s", () => {
     const made = install("running");
     createAudio().play("click");
-    assert.equal(made.osc.length, 1);
-    assert.equal(made.osc[0].type, "sine");
-    assert.equal(made.osc[0].frequency.calls[0][1], 2600);
-    assert.equal(made.noise.length, 1);
-    assert.equal(made.filter.length, 4, "two 24 dB/octave filters are four biquads");
-    for (const f of made.filter) {
-        assert.equal(f.type, "highpass");
-        assert.equal(f.frequency.calls[0][1], 8000);
-    }
-    const [sine, burst] = made.gain.slice(1);
-    assert.ok(burst.gain.calls[2][2] <= 0.03 && burst.gain.calls[2][2] < sine.gain.calls[2][2], "the noise decays faster");
-    assert.ok(burst.gain.calls[1][1] >= 0.3 && burst.gain.calls[1][1] <= 0.5);
-    for (const s of [...made.osc, ...made.noise]) assert.ok(s.t1 <= 0.09 + 1e-9);
+    assert.equal(made.osc.length, 2);
+    assert.ok(made.osc.every((o) => o.type === "sine"));
+    assert.equal(made.noise.length, 0);
+    assert.equal(made.osc[0].frequency.calls[0][1], 1050);
+    assert.equal(made.osc[1].frequency.calls[0][1], 630);
+    assert.ok(Math.abs(made.osc[1].t0 - made.osc[0].t0 - 0.011) < 1e-9, "the low tone starts 11 ms after the high one");
+    for (const o of made.osc) assert.ok(o.t1 <= 0.09 + 1e-9);
     createAudio().play("click", { pitch: 2 });
-    assert.equal(made.osc[1].frequency.calls[0][1], 5200);
-    assert.equal(made.filter[4].frequency.calls[0][1], 16000);
+    assert.equal(made.osc[2].frequency.calls[0][1], 2100);
 });
 
 const notes = (made) => made.osc.map((o) => [o.frequency.calls[0][1], o.t0]);
@@ -256,7 +249,7 @@ test("pitch scales the whoosh filter sweep", () => {
 test("thud is filtered noise and every source has a stop time", () => {
     const made = install("running");
     const a = createAudio();
-    for (const n of ["whoosh", "thud", "pop", "coin", "jump", "hit", "footstep", "tap", "click", "success", "fail", "explosion"]) a.play(n);
+    for (const n of ["whoosh", "thud", "pop", "coin", "jump", "hit", "footstep", "clink", "click", "success", "fail", "explosion"]) a.play(n);
     assert.equal(made.filter.find((f) => f.type === "bandpass").frequency.calls.length, 2);
     for (const s of [...made.osc, ...made.noise]) assert.ok(Number.isFinite(s.t1) && s.t1 > 0);
 });
