@@ -37,6 +37,7 @@ export const paramNames = [...new Set(Object.values(objectParams).flatMap((p) =>
 /** The keys of a generated world in the address: its name, kind and size. They mean something only on the Worlds page. */
 export const worldKeys = ["world", "kind", "span"] as const;
 
+// `world`, `kind` and `span` are kept only on the Worlds page (see `href`); a page that wants a parameter of its own with one of those names needs a different key.
 const KEPT = [...paramNames.map((n) => `p-${n}`), "size", "bits", "palette", "theme", "idle", "color", "damage", ...worldKeys, "stage", "bearing", "crop", "count", ...tileGroupNames.map((g) => `tile-${g}`)] as const;
 
 export function href(path: string[], from: Route, extra: Record<string, string | undefined> = {}): string {

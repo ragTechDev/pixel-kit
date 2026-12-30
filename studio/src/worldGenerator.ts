@@ -149,6 +149,8 @@ function makeTown(next: () => number, size: WorldSize): GeneratedWorld {
     let map = clearPockets((list) => defineMap(townTileset, rows, list, buildings), [...objects], start);
     // Water or a building can still shut a patch in: then the pond goes, so the walker can always reach all the open ground.
     if (hasPockets(map, start)) map = clearPockets((list) => defineMap(townTileset, rows.map((row) => row.replace(/[sw]/g, "g")), list, buildings), [...objects], start);
+    // The street runs the whole width and the buildings stand above it, so with no pond and no object nothing can shut ground in.
+    if (hasPockets(map, start)) map = defineMap(townTileset, rows.map((row) => row.replace(/[sw]/g, "g")), [], buildings);
     return { map, start, kind: "town" };
 }
 
@@ -291,6 +293,7 @@ export function worldFromQuery(query: URLSearchParams): WorldSettings | undefine
 // ---- the code ----------------------------------------------------------------------------------------------------------------------------
 
 const literal = (value: unknown): string => {
+    if (Array.isArray(value) && value.length === 0) return "[]";
     if (Array.isArray(value)) return `[${value.map(literal).join(", ")}]`;
     if (value && typeof value === "object") return Object.keys(value).length === 0 ? "{}" : `{ ${Object.entries(value).filter(([, v]) => v !== undefined).map(([k, v]) => `${k}: ${literal(v)}`).join(", ")} }`;
     return JSON.stringify(value);
@@ -301,8 +304,9 @@ export function worldCode(world: GeneratedWorld): string {
     const { map } = world;
     const tileset = world.kind === "town" ? "townTileset" : "houseTileset";
     const lines = (items: readonly unknown[]) => items.map((item) => `  ${literal(item)}`).join(",\n");
-    const parts = [`[\n${map.rows.map((row) => `  ${JSON.stringify(row)}`).join(",\n")}\n]`, `[\n${lines(map.objects)}\n]`];
-    if (map.buildings.length) parts.push(`[\n${lines(map.buildings.map(({ config, x, y }) => ({ config: Object.fromEntries(Object.entries(config ?? {}).filter(([k, v]) => v !== (defaultBuildingConfig as Record<string, unknown>)[k])), x, y })))}\n]`);
+    const list = (items: readonly unknown[]) => (items.length ? `[\n${lines(items)}\n]` : "[]");
+    const parts = [`[\n${map.rows.map((row) => `  ${JSON.stringify(row)}`).join(",\n")}\n]`, list(map.objects)];
+    if (map.buildings.length) parts.push(list(map.buildings.map(({ config, x, y }) => ({ config: Object.fromEntries(Object.entries(config ?? {}).filter(([k, v]) => v !== (defaultBuildingConfig as Record<string, unknown>)[k])), x, y }))));
     return `import { defineMap, ${tileset} } from "@ragtechdev/pixel-sprites";
 
 const map = defineMap(${tileset}, ${parts.join(", ")});

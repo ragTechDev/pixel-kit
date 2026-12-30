@@ -54,7 +54,7 @@ export function WorldsPage({ route }: { route: Route }) {
     const pixelSize = (zoom ?? fitted) * coarseness;
     const overflows = pixelSize * raster.width > stageWidth && stageWidth > 0;
     const make = (next: { name?: string; kind?: WorldKind; size?: WorldSize }) => {
-        const seedName = cleanName(next.name ?? settings?.name ?? "") || freshName();
+        const seedName = cleanName(next.name ?? (typed || settings?.name) ?? "") || freshName();
         const chosen = { kind: next.kind ?? kind, size: next.size ?? span };
         setDraft(chosen);
         setQuery(route, worldQuery({ name: seedName, ...chosen }));
@@ -72,7 +72,7 @@ export function WorldsPage({ route }: { route: Route }) {
             </div>
             <div>
                 <div className="tools" style={{ marginBottom: 8 }}>
-                    <Chips label="Map" value={generated ? undefined : name} options={Object.keys(worlds) as WorldName[]} onPick={(n) => { if (!n) return; setName(n); if (settings) setDraft({ kind: settings.kind, size: settings.size }); if (worldKeys.some((k) => route.query.has(k))) setQuery(route, { world: undefined, kind: undefined, span: undefined }); }} nativeLabel={false} />
+                    <Chips label="Map" value={generated ? undefined : name} options={Object.keys(worlds) as WorldName[]} onPick={(n) => { if (!n) return; setName(n); setTyped(""); if (settings) setDraft({ kind: settings.kind, size: settings.size }); if (worldKeys.some((k) => route.query.has(k))) setQuery(route, { world: undefined, kind: undefined, span: undefined }); }} nativeLabel={false} />
                 </div>
                 <div className="tools" style={{ marginBottom: 8 }}>
                     <Chips label="Kind" value={kind} options={worldKinds} show={(k) => kindLabels[k]} onPick={(k) => { if (!k) return; if (settings) make({ kind: k }); else setDraft({ ...draft, kind: k }); }} nativeLabel={false} />
