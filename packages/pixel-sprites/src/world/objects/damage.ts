@@ -337,10 +337,12 @@ const recipes: Record<ObjectId, Recipe> = {
     rock_heap: smallRecipe,
     // The camp: cloth and small things like fruit, what stands like a door, a plant like a door too (bitten, then a stump).
     ...(Object.fromEntries(["mattress", "prayer_mat", "cup", "bowl", "plate", "tray", "burger", "pizza", "noodles", "salad", "cake", "bread", "laundry", "clothesline", "jerrycan", "lantern", "cooking_pot", "teapot", "laptop", "jar", "can", "packet", "tools", "circuit_board", "sack", "washing_tub", "pail", "water_jug", "stool", "wash_basin", "gas_hob", "rice_cooker", "slipper_rack"].map((id) => [id, smallRecipe])) as unknown as Record<FamilyId, Recipe>),
-    ...(Object.fromEntries(["gas_cylinder", "camp_table", "crate", "brick_stove", "ofuro", "low_sink", "shoe_cabinet", ...Object.keys(plantFamilies)].map((id) => [id, base.door])) as unknown as Record<FamilyId, Recipe>),
+    ...(Object.fromEntries(["gas_cylinder", "camp_table", "crate", "brick_stove", "low_sink", "shoe_cabinet", ...Object.keys(plantFamilies)].map((id) => [id, base.door])) as unknown as Record<FamilyId, Recipe>),
     // A desk breaks like a counter, a shelf like the old bookshelf (its goods come off it).
     desk: base.counter,
-    shelf: base.shelf
+    shelf: base.shelf,
+    // A bath two tiles wide breaks like a counter.
+    ofuro: base.counter
 };
 
 /**
@@ -378,7 +380,7 @@ function keepConnected(c: Canvas, root: number) {
 const plain = (id: ObjectId, level: Level) => (id === "tree" || id === "fruit_tree") && level === "half";
 
 /** The ground objects scorch where they are, with no broken top, so they get no edges of lit stone. */
-const ground = new Set<ObjectId>(["rug", "flower", ...fruitIds, ...vegIds, "mattress", "prayer_mat", "cup", "bowl", "plate", "tray", "tools", "circuit_board", "burger", "pizza", "noodles", "salad", "cake", "bread"]);
+const ground = new Set<ObjectId>(["rug", "flower", ...fruitIds, ...vegIds, "mattress", "prayer_mat", "cup", "bowl", "plate", "tray", "tools", "circuit_board", "burger", "pizza", "noodles", "salad", "cake", "bread", "wash_basin"]);
 
 /**
  * Returns the object's picture, damaged. `key` is the object's cache key, which seeds every choice, and `raster` is the object

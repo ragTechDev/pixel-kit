@@ -30,7 +30,7 @@ const ofuro: Family = {
     }
 };
 
-/** A shallow plastic basin with a little water in it, for rinsing before the bath. */
+/** A shallow plastic basin with a little water in it, for rinsing before the bath. It borrows the yellow of the lemon ramp for its plastic. */
 const washBasin: Family = {
     params: {},
     info: () => ground(1, 1),
@@ -68,11 +68,11 @@ const riceCooker: Family = {
     info: () => standing(1, 1, ["#"], LOW),
     color: { names: bodyColors, ramps: () => ["plastic_white"] },
     parts: () => [
-        solid(board(2, 4).rect(0, 0, 2, 4), "cast_iron", 0, 9),
-        solid(board(2, 4).rect(0, 0, 2, 4), "cast_iron", 14, 9),
-        solid(board(12, 9).soft(0, 0, 12, 9), "plastic_white", 2, 6),
-        flat(board(12, 1).rect(0, 0, 12, 1), "plastic_white", "shadow", 2, 10),
-        solid(board(10, 4).oval(0, 0, 10, 4), "steel", 3, 4),
+        solid(board(2, 4).rect(0, 0, 2, 4), "cast_iron", 1, 9),
+        solid(board(2, 4).rect(0, 0, 2, 4), "cast_iron", 13, 9),
+        solid(board(10, 9).soft(0, 0, 10, 9), "plastic_white", 3, 6),
+        flat(board(10, 1).rect(0, 0, 10, 1), "plastic_white", "shadow", 3, 10),
+        solid(board(8, 4).oval(0, 0, 8, 4), "steel", 4, 4),
         solid(board(4, 2).rect(0, 0, 4, 2), "cast_iron", 6, 2),
         flat(board(2, 1).rect(0, 0, 2, 1), "flame", "highlight", 7, 12)
     ]
@@ -81,7 +81,7 @@ const riceCooker: Family = {
 /** A low sink on short legs, with a steel basin and a tap that arches over it. */
 const lowSink: Family = {
     params: {},
-    info: () => standing(1, 1, ["#"]),
+    info: () => standing(1, 1, ["#"], LOW),
     parts: () => [
         solid(board(2, 4).rect(0, 0, 2, 4), "wood_light", 2, 11),
         solid(board(2, 4).rect(0, 0, 2, 4), "wood_light", 12, 11),
@@ -115,17 +115,17 @@ const shoeCabinet: Family = {
     params: {},
     info: () => standing(1, 2, [".", "#"]),
     parts: () => {
-        const slits = board(12, 12);
-        for (const y of [1, 4, 7]) slits.rect(0, y, 4, 1).rect(8, y, 4, 1);
+        const slits = board(10, 8);
+        for (const y of [0, 3, 6]) slits.rect(0, y, 3, 1).rect(7, y, 3, 1);
         return [
-            solid(board(14, 27).rect(0, 0, 14, 27), "wood_light", 1, 5),
-            solid(board(16, 3).rect(0, 0, 16, 3), "wood", 0, 2),
-            flat(board(1, 22).rect(0, 0, 1, 22), "wood_light", "shadow", 8, 7),
-            flat(slits, "wood_light", "shadow", 2, 8),
-            flat(board(12, 1).rect(0, 0, 12, 1), "wood_light", "shadow", 2, 21),
-            solid(board(1, 3).rect(0, 0, 1, 3), "cast_iron", 6, 24),
-            solid(board(1, 3).rect(0, 0, 1, 3), "cast_iron", 10, 24),
-            flat(board(14, 2).rect(0, 0, 14, 2), "wood_light", "shadow", 1, 30)
+            solid(board(12, 26).rect(0, 0, 12, 26), "wood_light", 2, 5),
+            solid(board(14, 3).rect(0, 0, 14, 3), "wood", 1, 2),
+            flat(board(1, 22).rect(0, 0, 1, 22), "wood_light", "shadow", 7, 7),
+            flat(slits, "wood_light", "shadow", 3, 8),
+            flat(board(10, 1).rect(0, 0, 10, 1), "wood_light", "shadow", 3, 21),
+            solid(board(1, 3).rect(0, 0, 1, 3), "cast_iron", 5, 24),
+            solid(board(1, 3).rect(0, 0, 1, 3), "cast_iron", 9, 24),
+            flat(board(12, 2).rect(0, 0, 12, 2), "wood_light", "shadow", 2, 29)
         ];
     }
 };
