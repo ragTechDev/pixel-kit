@@ -32,8 +32,9 @@
      shown or heard, attach the real artifact. See .claude/skills/create-pr/reference/attach-evidence.md.
        - Screen change: before and after PNGs at the widths that matter (`node scripts/studio-shot.mjs`).
        - Motion: a GIF with the clip time stamped on it.
-       - Sound: the agent cannot hear. Say what was checked in code (the nodes created, the gains, the
-         frequencies) and leave the listening to the human section below.
+       - Sound: an mp4 clip of the real output (rendered offline, with the order and times listed beside it), so
+         the reviewer presses play instead of building. The agent cannot hear it: say what was checked in code (the
+         nodes created, the gains, the frequencies) and leave the listening to the human section below.
      "Nothing should look different" is a valid line for a refactor; show the same screen before and after. -->
 
 ## Test plan

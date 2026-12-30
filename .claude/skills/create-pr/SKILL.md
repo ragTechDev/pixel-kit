@@ -48,13 +48,13 @@ A new dependency needs its gzipped size and licence here, or the PR does not ope
 
 ### Evidence
 
-If the change alters what is drawn, shown or heard, attach the real artifact. Follow [attach-evidence](reference/attach-evidence.md): `node scripts/studio-shot.mjs` for screens, a stamped GIF for motion, a table of before and after at the widths that matter. A refactor says "Nothing should look different" and shows the same screen before and after.
+If the change alters what is drawn, shown or heard, attach the real artifact. Follow [attach-evidence](reference/attach-evidence.md): `node scripts/studio-shot.mjs` for screens, a stamped GIF for motion, an mp4 clip for sound, a table of before and after at the widths that matter. A refactor says "Nothing should look different" and shows the same screen before and after.
 
 ### Already verified by the agent
 
 Every automated check you ran in this session, checked, with the command and the real result: counts, byte sizes, a `PASS` line. An unchecked box here says what stopped you. Never claim a check you did not run, and never leave a check here for the reviewer to repeat.
 
-For a change the agent cannot hear (sound), put the code-level proof here: with a mocked `AudioContext`, the nodes, frequencies and gains a sound produced, from a test that ran.
+For a change the agent cannot hear (sound), put the code-level proof here: with a mocked `AudioContext`, the nodes, frequencies and gains a sound produced, from a test that ran. Attach the real output as a short mp4 clip under Evidence (see [attach-evidence](reference/attach-evidence.md#sound)); the reviewer's "Listen to ..." box cites a time in it.
 
 ### Still needs a human reviewer
 

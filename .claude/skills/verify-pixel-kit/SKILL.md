@@ -49,7 +49,7 @@ Check layouts at the exact width with a borderless iframe when the page depends 
 
 | Thing | Why | What to do |
 |---|---|---|
-| How a sound sounds | An agent cannot hear | Prove the code did the right thing with a mocked `AudioContext` (nodes, frequencies, gains, stop times) and write a "Listen to ..." box with what to hear and what a failure sounds like. |
+| How a sound sounds | An agent cannot hear | Prove the code did the right thing with a mocked `AudioContext` (nodes, frequencies, gains, stop times), render the real output to a short mp4 clip (see create-pr's attach-evidence), and write a "Listen to ..." box that cites a time in the clip, what to hear and what a failure sounds like. |
 | A touch screen, a phone's browser, iOS Safari | No device | A box with `Blocked by:` naming what you tried. |
 | Whether motion feels right | Judgment | Attach a stamped GIF and write the criteria as boxes. |
 
