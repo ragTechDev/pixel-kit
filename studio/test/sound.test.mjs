@@ -33,7 +33,9 @@ function stub({ supported = true, unlockFails = false, stuck = false } = {}) {
             if (unlockFails) throw new Error("not allowed");
             if (!stuck) context.state = "running";
         },
-        play: (name, options) => log.played.push([name, options])
+        play: (name, options) => { log.played.push([name, options]); audio.playing = true; },
+        playing: false,
+        stop: () => { log.music.push(["effects-stop"]); audio.playing = false; }
     };
     const music = { playing: false, volume: 1, play: (track) => log.music.push(["play", track]), stop: () => log.music.push(["stop"]) };
     const deps = {
@@ -75,8 +77,9 @@ test("turning it on is the gesture: it starts the audio and the world then plays
     assert.equal(sound.state(), "on");
     assert.ok(told >= 1);
     assert.equal(log.unlocked, 1);
+    assert.deepEqual(log.played.map(([name]) => name), ["click"], "a short click proves it to the player");
     sound.playEvent("step");
-    assert.deepEqual(log.played.map(([name]) => name), ["footstep"]);
+    assert.deepEqual(log.played.map(([name]) => name), ["click", "footstep"]);
 });
 
 test("left on from an earlier visit, it waits for a key, and a browser that leaves the audio suspended does not count as started", async () => {
@@ -100,6 +103,7 @@ test("a context the browser suspends again is started again by the next gesture"
     const { log, deps, context } = stub();
     const sound = createSoundSystem({ ...deps, storage: memory() });
     await sound.turnOn();
+    log.played.length = 0;
     context.state = "suspended";
     sound.playEvent("step");
     assert.deepEqual(log.played, [], "nothing is sent to a suspended context");
@@ -145,6 +149,7 @@ test("muting silences the world, is remembered, and does not stop a preview butt
     const { log, deps } = stub();
     const sound = createSoundSystem({ ...deps, storage });
     await sound.turnOn();
+    log.played.length = 0;
     let told = 0;
     sound.subscribe(() => (told += 1));
     sound.setMuted(true);
@@ -175,8 +180,7 @@ test("where the audio cannot be made or is unsupported, every call is a quiet no
     broken.playEvent("step");
     await broken.preview("pop");
     await broken.previewTrack({ tempo: 1, scale: [0], root: 60, patterns: [] });
-    broken.setVolume(0.5);
-    assert.equal(broken.volume(), 1);
+    assert.equal(broken.isPlaying(), false);
     const none = stub({ supported: false });
     const quiet = createSoundSystem(none.deps);
     assert.equal(await quiet.gesture({ type: "pointerdown" }), false);
@@ -201,4 +205,59 @@ test("the buttons over a full-screen game sit above its screen in every orientat
     assert.ok(rule, "a .gb-over .gb-top rule outside every media query");
     assert.match(rule[1], /position:\s*absolute/);
     assert.match(rule[1], /z-index:\s*[1-9]/);
+});
+
+test("a preview stops what was playing first, so only one sound sounds at a time", async () => {
+    const { log, deps } = stub();
+    const sound = createSoundSystem(deps);
+    assert.equal(await sound.preview("coin"), true);
+    assert.equal(sound.isPlaying(), true);
+    assert.equal(await sound.preview("pop"), true);
+    assert.deepEqual(log.music.slice(0, 2).map((m) => m[0]), ["effects-stop", "stop"]);
+    assert.deepEqual(log.played.map((p) => p[0]), ["coin", "pop"]);
+    // A tune stops the effect too, and an effect stops the tune.
+    await sound.previewTrack({ tempo: 100 });
+    assert.equal(log.music.at(-1)[0], "play");
+    assert.equal(log.music.at(-2)[0], "stop");
+    await sound.preview("jump");
+    assert.equal(log.music.at(-1)[0], "stop");
+});
+
+test("a preview still waiting for the audio gives way to a newer one", async () => {
+    const { log, deps } = stub();
+    const sound = createSoundSystem(deps);
+    const first = sound.preview("coin");
+    const second = sound.preview("pop");
+    assert.equal(await first, false);
+    assert.equal(await second, true);
+    assert.deepEqual(log.played.map((p) => p[0]), ["pop"]);
+});
+
+test("a preview reports false when the browser leaves the audio suspended", async () => {
+    const { log, deps } = stub({ stuck: true });
+    const sound = createSoundSystem(deps);
+    assert.equal(await sound.preview("coin"), false);
+    assert.equal(log.played.length, 0);
+});
+
+test("turning the sound on plays one short click, and only when the audio runs", async () => {
+    const ok = stub();
+    const on = createSoundSystem({ ...ok.deps, storage: memory() });
+    await on.turnOn();
+    assert.equal(on.state(), "on");
+    assert.deepEqual(ok.log.played.map((p) => p[0]), ["click"]);
+    const stuck = stub({ stuck: true });
+    const waiting = createSoundSystem({ ...stuck.deps, storage: memory() });
+    await waiting.turnOn();
+    assert.equal(waiting.state(), "waiting");
+    assert.equal(stuck.log.played.length, 0);
+});
+
+test("the switch says waiting again when the browser suspends a running context", async () => {
+    const { deps, context } = stub();
+    const sound = createSoundSystem({ ...deps, storage: memory() });
+    await sound.turnOn();
+    assert.equal(sound.state(), "on");
+    context.state = "suspended";
+    assert.equal(sound.state(), "waiting");
 });

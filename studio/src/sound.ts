@@ -16,9 +16,8 @@ export const soundSupported = system.supported;
 export const unlockSound = system.unlock;
 export const previewSound = (name: SoundName, options?: { pitch?: number; volume?: number }) => system.preview(name, options);
 export const previewTrack = system.previewTrack;
-export const isTrackPlaying = system.isTrackPlaying;
-export const setVolume = system.setVolume;
-export const volumeNow = system.volume;
+/** Whether a previewed effect or tune is sounding now. */
+export const isPlaying = system.isPlaying;
 export const setMuted = system.setMuted;
 export const turnSoundOn = system.turnOn;
 /** Pass this as `onSound` to `createPlay`. */

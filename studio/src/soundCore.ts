@@ -40,6 +40,11 @@ export function createSoundSystem(deps: SoundDeps) {
         if (!made && !failed) {
             try {
                 made = deps.create();
+                // A browser can suspend the audio again (a background tab, a phone call): the switch has to notice and say so.
+                made.audio.context?.addEventListener?.("statechange", () => {
+                    if (!running()) unlocked = false;
+                    changed();
+                });
             } catch {
                 failed = true;
             }
@@ -65,6 +70,18 @@ export function createSoundSystem(deps: SoundDeps) {
         }
     }
 
+    // Each preview takes a number, so one that is still waiting for the audio to start gives way to a newer one.
+    let latest = 0;
+    /** Silences the last preview, effect or tune, so only one sounds at a time. */
+    const silence = () => {
+        try {
+            made?.audio.stop?.();
+            made?.music.stop();
+        } catch {
+            // Quiet.
+        }
+    };
+
     const sounds: Record<PlayEvent, () => [SoundName, { pitch?: number; volume?: number }?]> = {
         step: () => ["footstep", { pitch: 0.9 + Math.random() * 0.2, volume: 0.8 }],
         door: () => ["thud"],
@@ -74,37 +91,44 @@ export function createSoundSystem(deps: SoundDeps) {
     return {
         /** Whether sound is possible here. Does not make the audio. */
         supported: () => deps.available(),
-        /** Plays a sound for a preview button: the player asked, so the world's mute switch does not apply. */
-        async preview(name: SoundName, options?: { pitch?: number; volume?: number }) {
-            await unlock();
+        /**
+         * Plays a sound for a preview button: the player asked, so the world's mute switch does not apply. Whatever was playing stops first, so only
+         * one sound sounds at a time. Resolves true once it has started.
+         */
+        async preview(name: SoundName, options?: { pitch?: number; volume?: number }): Promise<boolean> {
+            const mine = ++latest;
+            silence();
+            const ready = await unlock();
+            if (mine !== latest || !ready) return false;
             try {
                 get()?.audio.play(name, options);
-            } catch {
-                // Quiet.
-            }
-        },
-        /** Plays a track, or stops the one playing (`undefined`; stopping needs no unlock). */
-        async previewTrack(track: Track | undefined) {
-            if (track) await unlock();
-            try {
-                if (track) get()?.music.play(track);
-                else made?.music.stop();
-            } catch {
-                // Quiet.
-            }
-        },
-        isTrackPlaying() {
-            try {
-                return made?.music.playing ?? false;
+                return true;
             } catch {
                 return false;
             }
         },
-        setVolume(volume: number) {
-            const sound = get();
-            if (sound) sound.audio.volume = volume;
+        /** Plays a track and stops what was playing, or just stops (`undefined`; stopping needs no unlock). Resolves true once it has started. */
+        async previewTrack(track: Track | undefined): Promise<boolean> {
+            const mine = ++latest;
+            silence();
+            if (!track) return false;
+            const ready = await unlock();
+            if (mine !== latest || !ready) return false;
+            try {
+                get()?.music.play(track);
+                return true;
+            } catch {
+                return false;
+            }
         },
-        volume: () => get()?.audio.volume ?? 1,
+        /** Whether a previewed effect or tune is sounding now. */
+        isPlaying() {
+            try {
+                return Boolean(made?.audio.playing || made?.music.playing);
+            } catch {
+                return false;
+            }
+        },
         unlock,
         muted: () => muted,
         setMuted(next: boolean) {
@@ -125,11 +149,19 @@ export function createSoundSystem(deps: SoundDeps) {
                 // Private browsing.
             }
             changed();
+            // The audio starts inside this click. A short click then proves it to the player at once.
             unlocked = await unlock();
             changed();
+            if (unlocked) {
+                try {
+                    get()?.audio.play("click");
+                } catch {
+                    // Quiet.
+                }
+            }
         },
         /** What the sound switch should say: "off", "waiting" (on, but the browser needs a key or a tap first) or "on". */
-        state: (): "off" | "waiting" | "on" => (muted ? "off" : unlocked ? "on" : "waiting"),
+        state: (): "off" | "waiting" | "on" => (muted ? "off" : unlocked && running() ? "on" : "waiting"),
         subscribe(listener: () => void) {
             listeners.add(listener);
             return () => void listeners.delete(listener);
