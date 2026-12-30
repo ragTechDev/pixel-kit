@@ -20,6 +20,7 @@ export const isTrackPlaying = system.isTrackPlaying;
 export const setVolume = system.setVolume;
 export const volumeNow = system.volume;
 export const setMuted = system.setMuted;
+export const turnSoundOn = system.turnOn;
 /** Pass this as `onSound` to `createPlay`. */
 export const playEvent = (event: PlayEvent) => system.playEvent(event);
 
@@ -27,24 +28,27 @@ export const trackNames = () => Object.keys(tracks ?? {}) as Array<keyof typeof 
 export const trackOf = (name: string): Track | undefined => (tracks as Record<string, Track | undefined>)[name];
 
 export function useMuted(): boolean {
-    return useSyncExternalStore(system.subscribe, system.muted, () => false);
+    return useSyncExternalStore(system.subscribe, system.muted, () => true);
+}
+
+/** What the sound switch says: "off", "waiting" (on, but a browser needs a key or a tap before it can play) or "on". */
+export function useSoundState(): "off" | "waiting" | "on" {
+    return useSyncExternalStore(system.subscribe, system.state, () => "off");
 }
 
 /**
- * Starts the sound on the first key, click or touch anywhere on the page while the caller is mounted: a browser will not start audio before one,
- * and until then the world is silent. A bare Shift or Ctrl does not count, and the listeners stay until a gesture has really started the audio.
+ * Starts the sound on a key, click or touch anywhere on the page while the caller is mounted: a browser will not start audio before one, and
+ * until then the world is silent. A bare Shift or Ctrl does not count. The listeners stay for as long as the page is mounted, because a browser
+ * can suspend the audio again (a background tab, an interruption on a phone) and the next gesture has to start it once more.
  */
 export function useUnlockOnGesture(active = true) {
     useEffect(() => {
-        if (!active || system.unlocked()) return;
-        const events = ["pointerdown", "keydown", "touchstart"] as const;
-        const remove = () => events.forEach((e) => window.removeEventListener(e, onGesture, true));
+        if (!active) return;
+        const events = ["pointerdown", "keydown", "touchstart", "click"] as const;
         const onGesture = (event: Event) => {
-            void system.gesture({ type: event.type, key: (event as KeyboardEvent).key }).then((done) => {
-                if (done) remove();
-            });
+            void system.gesture({ type: event.type, key: (event as KeyboardEvent).key });
         };
         events.forEach((e) => window.addEventListener(e, onGesture, true));
-        return remove;
+        return () => events.forEach((e) => window.removeEventListener(e, onGesture, true));
     }, [active]);
 }

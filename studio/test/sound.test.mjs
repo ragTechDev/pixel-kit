@@ -19,15 +19,19 @@ before(async () => {
 });
 
 /** A stub of the engine's audio and music, recording what it is asked. */
-function stub({ supported = true, unlockFails = false } = {}) {
+function stub({ supported = true, unlockFails = false, stuck = false } = {}) {
     const log = { created: 0, unlocked: 0, played: [], music: [] };
+    // `stuck` is a browser that accepts the call but leaves the context suspended, as one does without a real user activation.
+    const context = { state: "suspended" };
     const audio = {
         supported,
         volume: 1,
         muted: false,
+        context,
         async unlock() {
             log.unlocked += 1;
             if (unlockFails) throw new Error("not allowed");
+            if (!stuck) context.state = "running";
         },
         play: (name, options) => log.played.push([name, options])
     };
@@ -39,7 +43,7 @@ function stub({ supported = true, unlockFails = false } = {}) {
         },
         available: () => true
     };
-    return { log, deps };
+    return { log, deps, context };
 }
 const memory = () => {
     const data = new Map();
@@ -53,9 +57,63 @@ test("nothing is made until it is asked for: not at creation, not when asking wh
     assert.equal(log.created, 0);
 });
 
+test("the sound starts off, so the switch never says on while nothing can play", async () => {
+    const { deps } = stub();
+    const sound = createSoundSystem({ ...deps, storage: memory() });
+    assert.equal(sound.muted(), true);
+    assert.equal(sound.state(), "off");
+    await sound.gesture({ type: "pointerdown" });
+    assert.equal(sound.state(), "off", "a key does not turn it on");
+});
+
+test("turning it on is the gesture: it starts the audio and the world then plays", async () => {
+    const { log, deps } = stub();
+    const sound = createSoundSystem({ ...deps, storage: memory() });
+    let told = 0;
+    sound.subscribe(() => (told += 1));
+    await sound.turnOn();
+    assert.equal(sound.state(), "on");
+    assert.ok(told >= 1);
+    assert.equal(log.unlocked, 1);
+    sound.playEvent("step");
+    assert.deepEqual(log.played.map(([name]) => name), ["footstep"]);
+});
+
+test("left on from an earlier visit, it waits for a key, and a browser that leaves the audio suspended does not count as started", async () => {
+    const storage = memory();
+    storage.setItem("pixel-kit-muted", "0");
+    const { log, deps, context } = stub({ stuck: true });
+    const sound = createSoundSystem({ ...deps, storage });
+    assert.equal(sound.state(), "waiting");
+    assert.equal(await sound.gesture({ type: "pointerdown" }), false, "the context is still suspended");
+    sound.playEvent("step");
+    assert.deepEqual(log.played, [], "silent, not pretending");
+    assert.equal(sound.state(), "waiting");
+    context.state = "running";
+    assert.equal(await sound.gesture({ type: "keydown", key: "ArrowUp" }), true);
+    assert.equal(sound.state(), "on");
+    sound.playEvent("step");
+    assert.equal(log.played.length, 1);
+});
+
+test("a context the browser suspends again is started again by the next gesture", async () => {
+    const { log, deps, context } = stub();
+    const sound = createSoundSystem({ ...deps, storage: memory() });
+    await sound.turnOn();
+    context.state = "suspended";
+    sound.playEvent("step");
+    assert.deepEqual(log.played, [], "nothing is sent to a suspended context");
+    assert.equal(await sound.gesture({ type: "keydown", key: "ArrowUp" }), true);
+    assert.equal(log.unlocked, 2);
+    sound.playEvent("step");
+    assert.equal(log.played.length, 1);
+});
+
 test("the world is silent before a gesture, then plays footsteps, doors and the season change", async () => {
     const { log, deps } = stub();
-    const sound = createSoundSystem(deps);
+    const storage = memory();
+    storage.setItem("pixel-kit-muted", "0");
+    const sound = createSoundSystem({ ...deps, storage });
     sound.playEvent("step");
     assert.deepEqual(log.played, [], "silent before a gesture");
     assert.equal(await sound.gesture({ type: "pointerdown" }), true);
@@ -86,7 +144,7 @@ test("muting silences the world, is remembered, and does not stop a preview butt
     const storage = memory();
     const { log, deps } = stub();
     const sound = createSoundSystem({ ...deps, storage });
-    await sound.gesture({ type: "pointerdown" });
+    await sound.turnOn();
     let told = 0;
     sound.subscribe(() => (told += 1));
     sound.setMuted(true);
@@ -95,6 +153,7 @@ test("muting silences the world, is remembered, and does not stop a preview butt
     assert.deepEqual(log.played, []);
     await sound.preview("coin", { pitch: 1.5 });
     assert.deepEqual(log.played, [["coin", { pitch: 1.5 }]], "the player asked for it");
+    assert.equal(storage.getItem("pixel-kit-muted"), "1");
     assert.equal(createSoundSystem({ ...deps, storage }).muted(), true, "the choice is kept");
 });
 
@@ -131,4 +190,15 @@ test("the front page demo is silent: only Play passes onSound", async () => {
     assert.ok(!/onSound/.test(read("pages/Home.tsx")));
     assert.match(read("pages/Play.tsx"), /onSound: playEvent/);
     assert.ok(!/from "react"|pixel-engine\/audio/.test(read("play/game.ts")), "game.ts stays free of React and audio");
+});
+
+test("the buttons over a full-screen game sit above its screen in every orientation, so the Sound button can be pressed", async () => {
+    const { readFileSync } = await import("node:fs");
+    const css = readFileSync(fileURLToPath(new URL("../src/studio.css", import.meta.url)), "utf8");
+    // The rule must not be inside a media query: the screen is positioned, so an unpositioned top bar is painted under it. The old rule lived only in the landscape query.
+    const outside = css.replace(/@media[^{]*\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/g, "");
+    const rule = outside.match(/\.gb-over \.gb-top\s*\{([^}]*)\}/);
+    assert.ok(rule, "a .gb-over .gb-top rule outside every media query");
+    assert.match(rule[1], /position:\s*absolute/);
+    assert.match(rule[1], /z-index:\s*[1-9]/);
 });

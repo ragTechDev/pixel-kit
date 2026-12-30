@@ -379,6 +379,8 @@ html:has(.play-handheld) { overscroll-behavior-y: none; }
 /* On its side the screen fills the window and the controls sit on it, transparent, so the whole window is the game. */
 .gb.gb-over { display: block; position: relative; min-height: 0; height: 100vh; height: 100dvh; padding: 0; overflow: hidden; background: #1e1e2e;
   --cross: 108px; --round-size: 48px; --pill: 52px; --key: rgba(20, 20, 32, 0.4); --key-lit: rgba(255, 255, 255, 0.35); --round: rgba(154, 47, 94, 0.5); --round-edge: rgba(255, 255, 255, 0.45); --bezel: #fff; }
+/* The top bar sits above the screen whichever way the window is held: without this the screen, which is positioned, covered the Sound and Full screen buttons in a window taller than wide. */
+.gb-over .gb-top { position: absolute; top: 8px; left: 8px; z-index: 2; }
 .gb-over-screen { position: absolute; inset: 0; display: flex; align-items: center; }
 .gb-over-screen .play { width: 100%; }
 .gb-over-screen .play-screen { border: 0; box-shadow: none; }

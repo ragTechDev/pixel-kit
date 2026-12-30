@@ -25,12 +25,16 @@ export function createSoundSystem(deps: SoundDeps) {
     let failed = false;
     let unlocked = false;
     const listeners = new Set<() => void>();
-    let muted = false;
+    // Sound starts off and stays off until the player turns it on (the choice is then kept), so the button never says "on" while nothing can play.
+    let muted = true;
     try {
-        muted = deps.storage?.getItem(KEY) === "1";
+        muted = deps.storage?.getItem(KEY) !== "0";
     } catch {
         // Storage can be blocked.
     }
+    const changed = () => {
+        for (const listener of listeners) listener();
+    };
 
     const get = () => {
         if (!made && !failed) {
@@ -43,20 +47,26 @@ export function createSoundSystem(deps: SoundDeps) {
         return made && made.audio.supported ? made : undefined;
     };
 
-    /** Starts the audio context. Call it from a gesture handler. Resolves true when it started. */
+    /** Whether the audio context is really running: a browser can refuse to start it, or suspend it again later. */
+    const running = () => {
+        const context = made?.audio.context;
+        return context ? context.state === "running" : made !== undefined;
+    };
+
+    /** Starts the audio context. Call it from a gesture handler. Resolves true only when it is running. */
     async function unlock(): Promise<boolean> {
         try {
             const sound = get();
             if (!sound) return false;
             await sound.audio.unlock();
-            return true;
+            return running();
         } catch {
             return false;
         }
     }
 
     const sounds: Record<PlayEvent, () => [SoundName, { pitch?: number; volume?: number }?]> = {
-        step: () => ["footstep", { pitch: 0.9 + Math.random() * 0.2, volume: 0.5 }],
+        step: () => ["footstep", { pitch: 0.9 + Math.random() * 0.2, volume: 0.8 }],
         door: () => ["thud"],
         season: () => ["whoosh"]
     };
@@ -104,26 +114,43 @@ export function createSoundSystem(deps: SoundDeps) {
             } catch {
                 // Private browsing: the choice lasts until the page closes.
             }
-            for (const listener of listeners) listener();
+            changed();
         },
+        /** Turns the world's sound on. Call it from the click that asks for it: that click is the gesture that starts the audio. */
+        async turnOn() {
+            muted = false;
+            try {
+                deps.storage?.setItem(KEY, "0");
+            } catch {
+                // Private browsing.
+            }
+            changed();
+            unlocked = await unlock();
+            changed();
+        },
+        /** What the sound switch should say: "off", "waiting" (on, but the browser needs a key or a tap first) or "on". */
+        state: (): "off" | "waiting" | "on" => (muted ? "off" : unlocked ? "on" : "waiting"),
         subscribe(listener: () => void) {
             listeners.add(listener);
             return () => void listeners.delete(listener);
         },
         unlocked: () => unlocked,
+        running,
         /**
          * Handles a key, click or touch. A bare modifier is not a gesture a browser accepts, so it is ignored. Resolves true once the audio has
          * started, and only then does the world make sound; until then the caller keeps listening.
          */
         async gesture(event: { type: string; key?: string }): Promise<boolean> {
-            if (unlocked) return true;
+            if (unlocked && running()) return true;
             if (event.type === "keydown" && event.key !== undefined && NOT_A_GESTURE.has(event.key)) return false;
+            const was = unlocked;
             unlocked = await unlock();
+            if (unlocked !== was) changed();
             return unlocked;
         },
         /** Plays what the world reports. Silent while muted and before a gesture has started the audio. */
         playEvent(event: PlayEvent) {
-            if (muted || !unlocked) return;
+            if (muted || !unlocked || !running()) return;
             try {
                 const [name, options] = sounds[event]();
                 get()?.audio.play(name, options);
