@@ -62,3 +62,14 @@ test("an invalid colour is refused and the item is drawn in its default colours,
     // An item with no colour option ignores a colour, valid or not.
     assert.ok(same(buildObject("shoe_cabinet", undefined, "#2a6f97"), buildObject("shoe_cabinet")));
 });
+
+test("every item breaks in its own way when it is damaged", () => {
+    for (const id of items) {
+        const plain = buildObject(id);
+        const half = buildObject(id, undefined, undefined, "half");
+        const ruin = buildObject(id, undefined, undefined, "ruin");
+        assert.notDeepEqual(half.px, plain.px, `${id} half`);
+        assert.notDeepEqual(ruin.px, plain.px, `${id} ruin`);
+        assert.notDeepEqual(ruin.px, half.px, `${id} ruin differs from half`);
+    }
+});

@@ -42,7 +42,7 @@ const washBasin: Family = {
     ]
 };
 
-/** A two-burner hob that stands on the counter, with its knobs along the front. `flame` lights both burners. */
+/** A two-burner gas hob with its knobs along the front. `flame` puts a flame on each burner. */
 const gasHob: Family = {
     params: { flame: ["off", "lit"] },
     info: () => standing(1, 1, ["#"], LOW),
@@ -55,8 +55,8 @@ const gasHob: Family = {
         solid(board(2, 2).rect(0, 0, 2, 2), "cast_iron", 10, 11),
         ...(p.flame === "lit"
             ? [
-                solid(board(3, 3).polygon([[1.5, 0], [3, 3], [0, 3]]), "flame", 3, 3),
-                solid(board(3, 3).polygon([[1.5, 0], [3, 3], [0, 3]]), "flame", 10, 3)
+                solid(board(3, 3).polygon([[1.5, 0], [3, 3], [0, 3]]), "flame", 3, 4),
+                solid(board(3, 3).polygon([[1.5, 0], [3, 3], [0, 3]]), "flame", 10, 4)
             ]
             : [])
     ])
@@ -110,21 +110,20 @@ const slipperRack: Family = {
     ]
 };
 
-/** A tall cabinet for shoes, in two tiles: slatted doors, a handle on each and a top ledge. */
+/** A tall cabinet for shoes, in two tiles: slatted doors with a handle on each at mid-height and a top ledge. */
 const shoeCabinet: Family = {
     params: {},
     info: () => standing(1, 2, [".", "#"]),
     parts: () => {
-        const slits = board(10, 8);
-        for (const y of [0, 3, 6]) slits.rect(0, y, 3, 1).rect(7, y, 3, 1);
+        const slits = board(10, 19);
+        for (const y of [0, 3, 6, 15, 18]) slits.rect(0, y, 3, 1).rect(7, y, 3, 1);
         return [
             solid(board(12, 26).rect(0, 0, 12, 26), "wood_light", 2, 5),
             solid(board(14, 3).rect(0, 0, 14, 3), "wood", 1, 2),
             flat(board(1, 22).rect(0, 0, 1, 22), "wood_light", "shadow", 7, 7),
             flat(slits, "wood_light", "shadow", 3, 8),
-            flat(board(10, 1).rect(0, 0, 10, 1), "wood_light", "shadow", 3, 21),
-            solid(board(1, 3).rect(0, 0, 1, 3), "cast_iron", 5, 24),
-            solid(board(1, 3).rect(0, 0, 1, 3), "cast_iron", 9, 24),
+            solid(board(1, 3).rect(0, 0, 1, 3), "cast_iron", 5, 19),
+            solid(board(1, 3).rect(0, 0, 1, 3), "cast_iron", 9, 19),
             flat(board(12, 2).rect(0, 0, 12, 2), "wood_light", "shadow", 2, 29)
         ];
     }
