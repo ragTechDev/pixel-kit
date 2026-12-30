@@ -29,7 +29,7 @@ or an exact-width iframe, and the human box says so.
 An agent cannot hear, but it can hand the reviewer the real output to press play on. Attach a clip, and keep the
 judgment as a human box.
 
-1. **Render it.** Run the same call the PR adds on an `OfflineAudioContext` (in headless Chrome, with the built
+1. **Render it.** Run the same call the PR adds on an `OfflineAudioContext` (`createAudio()` needs a stubbed context: see `.agents/skills/make-sound-effect/SKILL.md`; in headless Chrome, with the built
    `/audio` entry), and write the result to a mono 44.1 kHz WAV. Put several sounds in one clip, in a fixed order with
    about half a second of silence between them, and list that order under the clip ("0.0 s whoosh, 0.9 s pop ...") so
    a box can cite a time. Keep a clip under 10 s.
