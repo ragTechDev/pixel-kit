@@ -1,7 +1,7 @@
 // A random world from a seed name. It is the Worlds page's counterpart of the track generator: pure, seeded, and built only from the library's
 // own tilesets, objects and buildings through `defineMap`, so a map it makes is a map anyone could have written by hand. The same name, kind
 // and size always give the same map. A name, a kind and a size are all the settings there are, and all of them are checked before they are used.
-import { buildingBox, buildingColors, defaultBuildingConfig, defineMap, houseTileset, objectInfoOf, queryCell, townTileset, type BuildingConfig, type PlacedBuilding, type PlacedObject, type TileMap } from "@ragtechdev/pixel-sprites";
+import { buildingBox, buildingColors, defaultBuildingConfig, defineMap, houseTileset, mapTileSize, objectInfoOf, queryCell, townTileset, type BuildingConfig, type PlacedBuilding, type PlacedObject, type TileMap } from "@ragtechdev/pixel-sprites";
 import { cleanName, seedFromName } from "./seedName";
 import { random } from "./trackGenerator";
 
@@ -63,8 +63,8 @@ function randomBuilding(next: () => number, simple: boolean): BuildingConfig {
     };
     if (next() < 0.5) config.wallColor = pick(next, buildingColors);
     if (next() < 0.5) config.roofColor = pick(next, buildingColors);
-    // A taller building is only for a roof that is not flat, and only when there is room above the street for it.
-    if (!simple && next() < 0.35) config.storeys = 2;
+    // A second storey is for a roof that is not flat, and only when there is room above the street for it.
+    if (!simple && roof !== "flat" && next() < 0.35) config.storeys = 2;
     if (!simple && next() < 0.3) config.pitch = "steep";
     if (!simple && next() < 0.3) config.depth = "medium";
     if (next() < 0.25) config.props = pick(next, ["barrels", "planters"] as const);
@@ -147,7 +147,9 @@ function makeTown(next: () => number, size: WorldSize): GeneratedWorld {
 
     const rows = grid.map((row) => row.join(""));
     const start = { x: Math.floor(w / 2), y: streetY + 1 };
-    const map = clearPockets((list) => defineMap(townTileset, rows, list, buildings), objects, start);
+    let map = clearPockets((list) => defineMap(townTileset, rows, list, buildings), objects, start);
+    // Water or a building can still shut a patch in: then the pond goes, so the walker can always reach all the open ground.
+    if (hasPockets(map, start)) map = clearPockets((list) => defineMap(townTileset, rows.map((row) => row.replace(/[sw]/g, "g")), list, buildings), objects, start);
     return { map, start, kind: "town" };
 }
 
@@ -214,6 +216,14 @@ function clearPockets(make: (objects: PlacedObject[]) => TileMap, objects: Place
         map = make(objects);
     }
     return map;
+}
+
+/** Whether some open ground cannot be reached from `start`. */
+function hasPockets(map: TileMap, start: { x: number; y: number }): boolean {
+    const { width, height } = mapTileSize(map);
+    let open = 0;
+    for (let y = 0; y < height; y += 1) for (let x = 0; x < width; x += 1) if (queryCell(map, x, y)?.solid === false) open += 1;
+    return reachable(map, start).size < open;
 }
 
 // ---- the whole generator ----------------------------------------------------------------------------------------------------------------

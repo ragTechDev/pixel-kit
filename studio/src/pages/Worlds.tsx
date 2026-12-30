@@ -1,8 +1,8 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { PixelImage } from "@ragtechdev/pixel-sprites/react";
 import { TILE_SIZE, defaultTileTheme, tileEdges, type TileEdges, buildMap, defineMap, mapTileSize, toMapVariant } from "@ragtechdev/pixel-sprites";
 import { useWidth } from "../hooks";
-import { damageOf, setQuery, themeOf, tileColorsOf, variantOf, type Route } from "../router";
+import { damageOf, setQuery, worldKeys, themeOf, tileColorsOf, variantOf, type Route } from "../router";
 import { cleanName, freshName } from "../seedName";
 import { defaultKind, defaultSize, generateWorld, kindLabels, sizeLabels, worldCode, worldFromQuery, worldKinds, worldQuery, worldSizes, type WorldKind, type WorldSize } from "../worldGenerator";
 import { CustomColours } from "../CustomColours";
@@ -40,6 +40,9 @@ export function WorldsPage({ route }: { route: Route }) {
     const mapped = toMapVariant(full, variant);
     // These pickers recolour the picture and what you save; the code above only has the tile colours and seasons.
     const [custom, setCustom] = useState<ColorMap>({});
+    // Single-colour edits belong to the map they were made on, however the map changed (a button, Back or a new link).
+    const mapKey = generated ? `${settings!.name}/${settings!.kind}/${settings!.size}` : name;
+    useEffect(() => setCustom({}), [mapKey]);
     const raster = recolor(mapped, custom);
     const tiles = mapTileSize(map);
 
@@ -53,7 +56,6 @@ export function WorldsPage({ route }: { route: Route }) {
         const name = cleanName(next.name ?? settings?.name ?? "") || freshName();
         setQuery(route, worldQuery({ name, kind: next.kind ?? kind, size: next.size ?? span }));
         if (next.name !== undefined) setTyped("");
-        setCustom({});
     };
     const options = [edges !== "hard" && `edges="${edges}"`, variant.size && `size={${variant.size}}`, variant.bits && `bits={${variant.bits}}`, variant.palette && `palette="${variant.palette}"`].filter(Boolean) as string[];
 
@@ -67,7 +69,7 @@ export function WorldsPage({ route }: { route: Route }) {
             </div>
             <div>
                 <div className="tools" style={{ marginBottom: 8 }}>
-                    <Chips label="Map" value={generated ? undefined : name} options={Object.keys(worlds) as WorldName[]} onPick={(n) => { if (!n) return; setName(n); setCustom({}); if (["world", "kind", "span"].some((k) => route.query.has(k))) setQuery(route, { world: undefined, kind: undefined, span: undefined }); }} nativeLabel={false} />
+                    <Chips label="Map" value={generated ? undefined : name} options={Object.keys(worlds) as WorldName[]} onPick={(n) => { if (!n) return; setName(n); if (worldKeys.some((k) => route.query.has(k))) setQuery(route, { world: undefined, kind: undefined, span: undefined }); }} nativeLabel={false} />
                 </div>
                 <div className="tools" style={{ marginBottom: 8 }}>
                     <Chips label="Kind" value={kind} options={worldKinds} show={(k) => kindLabels[k]} onPick={(k) => { if (!k) return; if (settings) make({ kind: k }); else setDraft({ ...draft, kind: k }); }} nativeLabel={false} />
@@ -79,6 +81,7 @@ export function WorldsPage({ route }: { route: Route }) {
                         <input className="search" style={{ width: 240 }} type="text" maxLength={40} placeholder={settings?.name ?? "amber-fox-lantern"} aria-label="Seed name" value={typed} onChange={(e) => setTyped(e.target.value)} />
                         {typed && !cleanName(typed) && <span className="muted"> Use letters or digits.</span>}
                     </label>
+                    {!settings && <span className="muted">Kind and Size apply to the next world you generate.</span>}
                 </form>
                 <VariantBar route={route} themes damage={!generated} native={{ width: 16, height: 16 }} sizeLabel="Pixels per tile" />
                 <div className="tools" style={{ marginBottom: 8 }}>
