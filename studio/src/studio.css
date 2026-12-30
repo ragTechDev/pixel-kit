@@ -475,3 +475,8 @@ html:has(.play-handheld) { overscroll-behavior-y: none; }
 
 /* An example scene: a few items stacked at pixel positions over ground tiles. */
 .scene { position: relative; overflow: hidden; image-rendering: pixelated; border: 1px solid var(--line, rgba(0, 0, 0, 0.2)); }
+
+/* The Sound switch: greyed out and dimmed while off (still readable), normal while on, dashed while it waits for a key. It is the same class on the
+   Play page, the handheld and over the full-screen world. */
+.sound-toggle[data-sound="off"] { opacity: 0.6; filter: grayscale(1); box-shadow: none; }
+.sound-toggle[data-sound="waiting"] { border-style: dashed; }

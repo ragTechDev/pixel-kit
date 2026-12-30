@@ -11,7 +11,8 @@ export function SoundToggle({ className = "gb-exit" }: { className?: string }) {
     return (
         <button
             type="button"
-            className={className}
+            className={`${className} sound-toggle`}
+            data-sound={state}
             aria-pressed={state !== "off"}
             aria-label="Sound"
             title={state === "waiting" ? "Press a key or tap the game to start the sound" : undefined}
