@@ -11,7 +11,7 @@ All commands run from the repository root. Read `packages/pixel-engine/AGENTS.md
 
 Say every sound as a list of voices. For each voice name:
 
-- **Source:** sine, triangle, square, or noise. Noise has no pitch of its own; its colour comes from a filter. The engine's noise is one 0.5 s buffer that does not loop, so a noise voice goes silent at 0.5 s however long its envelope runs, and the buffer is cached for the life of one `createAudio()` and made at its first context's sample rate.
+- **Source:** sine, triangle, square, or noise. Noise has no pitch of its own; its colour comes from a filter. The engine's noise is one 0.5 s buffer that does not loop, so a noise voice goes silent at 0.5 s however long its envelope runs, and the buffer is cached for the life of one `createAudio()` and made at the context's sample rate when first needed (44100 in a render, 8000 in the test mock).
 - **Pitch:** a start and end in Hz. A flat pitch is a tone; an exponential fall is the article's pop (the shipped `pop` rises instead, by choice; `thud` is filtered noise); a rise reads as a lift.
 - **Filter:** low-pass (darkens), high-pass (thins, leaves air), band-pass (a coloured hiss). Say the cutoff or centre in Hz, whether it sweeps, and its Q. The slope is fixed (one biquad: 12 dB per octave for low-pass and high-pass, 6 dB per octave each side for band-pass): a steeper filter needs a new engine option, which is an API and size change (step 3), and a stacking `stages` option was tried and removed in `dcf5cba`.
 - **Envelope:** a short attack (a few ms, or longer for a breath), then an exponential fall. Say how long until it is silent.
@@ -19,7 +19,7 @@ Say every sound as a list of voices. For each voice name:
 - **Level:** the peak of each voice, and the sum for voices that sound together.
   - Count voices that start at the same time, such as a note and its octave overtone, as together; notes that follow one another, as in `success`, are not.
   - For tonal or unfiltered layers keep that sum under the ceiling the explosion test uses (1.5; a limit the repo picked, not a measured clipping point).
-  - Filtered noise is much quieter than its gain says. The shipped whoosh and footstep sum past 1.5 on purpose: the probe read them near -23 and -26 dB before `df1e7ab` raised their gain. Judge them from the rendered peak sample, not the summed gain.
+  - Filtered noise is much quieter than its gain says. Only the explosion test enforces 1.5; the shipped whoosh (2.2 summed) and footstep (1.8, one voice) exceed it with no test, on purpose: the probe read them near -23 and -26 dB before `df1e7ab` raised their gain. Judge them from the rendered peak sample, not the summed gain.
   - Overlap across sounds is what clipped afterwards: a walk plus a door thud peaked at +0.2 dB (fixed in `ebdcd9a`), so check sounds that play together too.
 
 Match a complaint to a part before you change anything:
@@ -47,7 +47,9 @@ Music tracks are out of scope here (use the studio track editor and `pnpm new:tr
 
 ## 4. Prove what the code did
 
-Test against the mocked `AudioContext` in `packages/pixel-engine/test/audio.test.mjs`: the oscillator types, frequencies, filter settings, peak gains, start offsets and stop times each voice created, and, for a multi-voice tonal sound, add an assertion like the explosion test's on the summed peaks; the existing tests do not cover a new sound. The sum is a conservative proxy, not proof of no clipping (filters with a high Q can add gain); check the peak sample of the rendered clip too. Report real output from the run. The mock does not reject what a real context rejects: an exponential ramp to a target of 0 or less throws, `play()` swallows it, and that voice and every later voice in the preset are dropped. Keep pitch and filter values above 0 at both ends (a ramp that starts at 0 does not throw, it just stays at 0; a filtered voice must set both `f0` and `f1`) and check that the rendered clip is not silent. This proves the sound matches the description, not that it sounds good.
+Run the repo's checks with `verify-pixel-kit` and open the PR with `create-pr`.
+
+Test against the mocked `AudioContext` in `packages/pixel-engine/test/audio.test.mjs`: the oscillator types, frequencies, filter settings, peak gains, start offsets and stop times each voice created, and, for a multi-voice tonal sound, add an assertion like the explosion test's on the summed peaks; the existing tests do not cover a new sound. The sum is a conservative proxy, not proof of no clipping (filters with a high Q can add gain); check the peak sample of the rendered clip too. Report real output from the run. The mock does not reject what a real context rejects: an exponential ramp to a target of 0 throws, `play()` swallows it, and that voice and every later voice in the preset are dropped. Keep pitch and filter values above 0 at both ends (a ramp that starts at 0 does not throw, it just stays at 0; a filtered voice must set both `f0` and `f1`) and check that the rendered clip (step 5) is not silent: take max(abs(sample)) from the rendered buffer and fail on 0 or above 1. This proves the sound matches the description, not that it sounds good.
 
 ## 5. Give a person something to hear
 
