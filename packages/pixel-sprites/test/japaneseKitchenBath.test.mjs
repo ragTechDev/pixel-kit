@@ -20,8 +20,8 @@ test("the Japanese kitchen and bath objects are in the library, sized to their f
         assert.ok(raster.px.some((p) => p !== 0), `${id} is empty`);
         for (const color of used(raster)) assert.ok(rampColors.has(color), `${id}: ${color}`);
     }
-    assert.deepEqual(objectParams.gas_hob.flame, ["off", "lit"]);
-    assert.notDeepEqual(buildObject("gas_hob", undefined, undefined, undefined, undefined, { flame: "lit" }).px, buildObject("gas_hob").px);
+    assert.deepEqual(objectParams.gas_hob.fire, ["none", "lit"]);
+    assert.notDeepEqual(buildObject("gas_hob", undefined, undefined, undefined, undefined, { fire: "lit" }).px, buildObject("gas_hob").px);
 });
 
 test("only the ofuro and the rice cooker take a colour", () => {

@@ -10,10 +10,10 @@ To draft the next entry from the commit history, run `pnpm changelog pixel-sprit
 
 <!-- next-release -->
 
-## Unreleased
+## [0.35.0] - unreleased
 
 ### Added
-- **A small Japanese kitchen and bathroom**, seven new objects: `ofuro` (a deep wooden bath, 2 by 1 tiles), `wash_basin`, `gas_hob` (`flame`: off, lit), `rice_cooker`, `low_sink`, `slipper_rack` and `shoe_cabinet` (1 by 2 tiles). The `ofuro` and the `rice_cooker` take a `color` (a common colour or a valid hex colour): the body is recoloured with its shading derived from the colour, and the water, lid, handle and lamp keep their own tones. An invalid colour is ignored and the item is drawn in its defaults.
+- **A small Japanese kitchen and bathroom**, seven new objects: `ofuro` (a deep wooden bath, 2 by 1 tiles), `wash_basin`, `gas_hob` (`fire`: none, lit), `rice_cooker`, `low_sink`, `slipper_rack` and `shoe_cabinet` (1 by 2 tiles). The `ofuro` and the `rice_cooker` take a `color` (a common colour or a valid hex colour): the body is recoloured with its shading derived from the colour, and the water, lid, handle and lamp keep their own tones. An invalid colour is ignored and the item is drawn in its defaults.
 
 ## [0.34.0] - 2026-12-29
 

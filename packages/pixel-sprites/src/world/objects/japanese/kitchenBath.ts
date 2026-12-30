@@ -42,9 +42,9 @@ const washBasin: Family = {
     ]
 };
 
-/** A two-burner gas hob with its knobs along the front. `flame` puts a flame on each burner. */
+/** A two-burner gas hob with its knobs along the front. `fire` puts a flame on each burner (`lit`), like the brick stove and the lantern. */
 const gasHob: Family = {
-    params: { flame: ["off", "lit"] },
+    params: { fire: ["none", "lit"] },
     info: () => standing(1, 1, ["#"], LOW),
     parts: byParams((p) => [
         solid(board(14, 9).soft(0, 0, 14, 9), "steel", 1, 5),
@@ -53,7 +53,7 @@ const gasHob: Family = {
         solid(board(5, 3).oval(0, 0, 5, 3), "cast_iron", 9, 6),
         solid(board(2, 2).rect(0, 0, 2, 2), "cast_iron", 4, 11),
         solid(board(2, 2).rect(0, 0, 2, 2), "cast_iron", 10, 11),
-        ...(p.flame === "lit"
+        ...(p.fire === "lit"
             ? [
                 solid(board(3, 3).polygon([[1.5, 0], [3, 3], [0, 3]]), "flame", 3, 4),
                 solid(board(3, 3).polygon([[1.5, 0], [3, 3], [0, 3]]), "flame", 10, 4)
@@ -94,7 +94,7 @@ const lowSink: Family = {
     ]
 };
 
-/** A two-shelf rack by the door, with a pair of slippers on each shelf. */
+/** A two-shelf rack by the door, with a pair of slippers on each shelf. The slippers borrow the red cloth and blue book ramps. */
 const slipperRack: Family = {
     params: {},
     info: () => standing(1, 1, ["#"], LOW),
