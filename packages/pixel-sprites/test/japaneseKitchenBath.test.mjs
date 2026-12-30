@@ -73,3 +73,9 @@ test("every item breaks in its own way when it is damaged", () => {
         assert.notDeepEqual(ruin.px, half.px, `${id} ruin differs from half`);
     }
 });
+
+test("the basin and slippers borrow the lemon, red cloth and blue book ramps on purpose", () => {
+    const colors = (id) => used(buildObject(id));
+    assert.ok(colors("wash_basin").has(objectRamps.fruit_lemon.base));
+    for (const tone of [objectRamps.cloth_red.base, objectRamps.book_blue.base]) assert.ok(colors("slipper_rack").has(tone));
+});
