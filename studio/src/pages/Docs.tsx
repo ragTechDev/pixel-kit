@@ -750,7 +750,7 @@ audio.play("footstep", { pitch: 1.1, volume: 0.5 });`} />
             </ul>
             <h2>Music</h2>
             <p>
-                A track is plain data: a tempo, a scale and patterns of steps on three instruments (<code>square</code>, <code>triangle</code> and <code>noise</code>). Each step is a degree of the scale, or <code>null</code> for a rest.
+                A track is plain data: a tempo, a scale and patterns of steps on ten fixed instruments: the chip voices <code>square</code>, <code>pulse</code>, <code>triangle</code>, <code>noise</code> and <code>hat</code>, and the synthesised <code>flute</code>, <code>strings</code>, <code>piano</code>, <code>bell</code> and <code>pluck</code>. Each step is a degree of the scale, or <code>null</code> for a rest.
                 <code>createMusic</code> plays one track at a time through an audio. Three come with the kit: <code>town</code>, <code>house</code> and <code>jingle</code>, which plays once.
             </p>
             <CodeBlock code={`import { createAudio, createMusic, tracks } from "@ragtechdev/pixel-engine/audio";

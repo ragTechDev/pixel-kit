@@ -500,9 +500,11 @@ html:has(.play-handheld) { overscroll-behavior-y: none; }
 .te-cell:focus-visible { outline: 2px solid currentColor; outline-offset: 1px; }
 .te-scroll { max-height: calc(100vh - 36px); max-height: calc(100dvh - 36px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); overflow: auto; padding: 16px; display: flex; flex-direction: column; gap: 14px; }
 .te-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
-.te-generate { border: 2px solid var(--border); padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+.te-generate { min-width: 0; border: 2px solid var(--border); padding: 12px; display: flex; flex-direction: column; gap: 10px; }
 .te-generate legend { padding: 0 6px; font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
 .te-generate .tools { margin-bottom: 0; }
+.te-part { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; }
+.te-part select { max-width: 100%; }
 /* Following playback: the column sounding now is tinted, and a note in it lights up. Colour is not the only cue: a lit note is also inset and outlined. */
 .te-cell.now { background: rgba(180, 95, 6, 0.22); }
 .te-cell.hit { background: #ffe08a; border-color: var(--ink); box-shadow: inset 0 0 0 2px var(--ink), 0 0 0 2px var(--accent); position: relative; z-index: 1; }

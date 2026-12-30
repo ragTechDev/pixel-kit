@@ -4,11 +4,11 @@ import { isPlaying, previewTrack, soundSupported, trackNames, trackOf } from "..
 import { useRoute } from "../router";
 import { CodeBlock, Popover } from "../ui";
 import {
-    blankTrack, decodeTrack, encodeTrack, fitToScale, instruments, lengths, limits, loopGaps, newPattern, scalePresets, setLength, setStep,
+    blankTrack, decodeTrack, encodeTrack, fitToScale, instruments, isDrum, lengths, limits, loopGaps, newPattern, scalePresets, setLength, setStep,
     shorten, stepAt, toKitEntry, toStandalone, topDegree, trackName, type EditorTrack
 } from "../trackEditor";
 import { cleanName, freshName, seedFromName, shareQuery, startFromQuery, trackFromMade, type Made } from "../seedName";
-import { defaultParts, feelIds, feels, generateTrack, styleIds, styles, type FeelId, type Parts, type StyleId } from "../trackGenerator";
+import { defaultParts, defaultVoices, feelIds, feels, generateTrack, styleIds, styles, voiceChoices, type FeelId, type Parts, type StyleId, type Voices } from "../trackGenerator";
 
 const scaleNames = Object.keys(scalePresets) as (keyof typeof scalePresets)[];
 const sameScale = (a: number[], b: number[]) => a.length === b.length && a.every((v, i) => v === b[i]);
@@ -19,7 +19,7 @@ const fromBuiltIn = (name: string): EditorTrack | undefined => {
     return t ? { loop: true, ...t, scale: [...t.scale], patterns: t.patterns.map((p) => ({ ...p, volume: p.volume ?? 1, steps: [...p.steps] })) } : undefined;
 };
 
-const partLabels: Record<keyof Parts, string> = { lead: "Lead (square)", arp: "Arpeggio (square)", bass: "Bass (triangle)", drums: "Drums (noise)" };
+const partLabels: Record<keyof Parts, string> = { lead: "Lead", arp: "Arpeggio", bass: "Bass", drums: "Drums" };
 
 /** The track editor in a popover over the Sounds page: it closes with the button, Escape or a click outside, and silences what it was playing. */
 export function TrackEditorPopover({ onClose }: { onClose: () => void }) {
@@ -63,6 +63,7 @@ export function TrackEditor() {
     const [feel, setFeel] = useState<FeelId>(start?.made?.feel ?? "happy");
     const [style, setStyle] = useState<StyleId>(start?.made?.style ?? "platformer");
     const [parts, setParts] = useState<Parts>(start?.made?.parts ?? defaultParts);
+    const [voices, setVoices] = useState<Voices>({ ...defaultVoices, ...start?.made?.voices });
     // The seed's name. What is typed is used once, by the next Generate; after that the box shows the name that made the track and the next Generate draws a new one.
     const [seedName, setSeedName] = useState(start?.made?.name ?? "");
     const [typed, setTyped] = useState(false);
@@ -133,7 +134,7 @@ export function TrackEditor() {
     const generate = async () => {
         const fromTyped = typed ? seedFromName(seedName) : undefined;
         const name = fromTyped === undefined ? freshName() : cleanName(seedName);
-        const source: Made = { name, feel, style, parts };
+        const source: Made = { name, feel, style, parts, voices };
         const built = trackFromMade(source);
         setSeedName(name);
         setTyped(false);
@@ -151,7 +152,7 @@ export function TrackEditor() {
     const here = now === undefined ? undefined : now % pattern.steps.length;
 
     const click = (step: number, degree: number) => update(setStep(track, current, step, pattern.steps[step] === degree ? null : degree));
-    const rows = pattern.instrument === "noise" ? [0] : Array.from({ length: top + 1 }, (_, i) => top - i);
+    const rows = isDrum(pattern.instrument) ? [0] : Array.from({ length: top + 1 }, (_, i) => top - i);
     const scaleName = scaleNames.find((n) => sameScale(scalePresets[n], track.scale));
     const setScale = (n: keyof typeof scalePresets) => update(fitToScale(track, [...scalePresets[n]]));
     const loadBuiltIn = (n: string) => {
@@ -194,7 +195,12 @@ export function TrackEditor() {
                 </div>
                 <div className="tools" role="group" aria-label="Parts to write">
                     {(Object.keys(partLabels) as (keyof Parts)[]).map((k) => (
-                        <label key={k}><input type="checkbox" checked={parts[k]} onChange={(e) => setParts({ ...parts, [k]: e.target.checked })} /> {partLabels[k]}</label>
+                        <span key={k} className="te-part">
+                            <label><input type="checkbox" checked={parts[k]} onChange={(e) => setParts({ ...parts, [k]: e.target.checked })} /> {partLabels[k]}</label>
+                            <select value={voices[k]} aria-label={`Instrument for the ${partLabels[k].toLowerCase()}`} onChange={(e) => setVoices({ ...voices, [k]: e.target.value as Voices[typeof k] })}>
+                                {voiceChoices[k].map((i) => <option key={i} value={i}>{i}</option>)}
+                            </select>
+                        </span>
                     ))}
                 </div>
                 <p className="muted">{chosen.note} The tempo is picked from {chosen.bpm[0]} to {chosen.bpm[1]} BPM.</p>
@@ -225,7 +231,7 @@ export function TrackEditor() {
             </fieldset>
             <p className="muted" style={{ maxWidth: 720 }}>
                 Click cells to place notes: each column is a sixteenth note and each row a degree of the scale, with the root at the bottom. Click a filled cell to clear it.
-                Add up to {limits.patterns} patterns on the square, triangle and noise instruments, press Play to hear it, then copy the code below. The link in the address keeps your track.
+                Add up to {limits.patterns} patterns on ten instruments: chip voices (square, pulse, triangle, noise, hat) and synth stand-ins (flute, strings, piano, bell, pluck), press Play to hear it, then copy the code below. The link in the address keeps your track.
             </p>
             {!supported && <p role="status">This browser cannot make sound, so Play does nothing.</p>}
             <div className="tools">
@@ -291,13 +297,13 @@ export function TrackEditor() {
             <div className="te-grid" role="group" aria-label={`Pattern ${current + 1}, ${pattern.steps.length} steps`} style={{ gridTemplateColumns: `auto repeat(${pattern.steps.length}, minmax(14px, 1fr))` }}>
                 {rows.map((degree) => (
                     <div key={degree} className="te-row" style={{ display: "contents" }}>
-                        <span className="te-label" aria-hidden>{pattern.instrument === "noise" ? "hit" : degree}</span>
+                        <span className="te-label" aria-hidden>{isDrum(pattern.instrument) ? "hit" : degree}</span>
                         {pattern.steps.map((value, step) => (
                             <button
                                 key={step}
                                 type="button"
                                 className={`te-cell${value === degree ? " on" : ""}${step % 4 === 0 ? " beat" : ""}${step === here ? (value === degree ? " hit" : " now") : ""}`}
-                                aria-label={`Step ${step + 1}, ${pattern.instrument === "noise" ? "hit" : `degree ${degree}`}`}
+                                aria-label={`Step ${step + 1}, ${isDrum(pattern.instrument) ? "hit" : `degree ${degree}`}`}
                                 aria-pressed={value === degree}
                                 onClick={() => click(step, degree)}
                             />

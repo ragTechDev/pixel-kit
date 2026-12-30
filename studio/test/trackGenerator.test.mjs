@@ -173,3 +173,17 @@ test("the generator is rules and seeded dice only: it reaches nothing outside it
         for (const [, from] of code.matchAll(/from\s+"([^"]+)"/g)) assert.match(from, /^(\.\/|@ragtechdev\/pixel-engine\/audio$)/, `${file} imports ${from}`);
     }
 });
+
+test("a part can be played on another instrument without changing a single note", () => {
+    const plain = make();
+    const voiced = make({ voices: { lead: "flute", arp: "bell", bass: "piano", drums: "hat" } });
+    assert.deepEqual(voiced.patterns.map((p) => p.instrument), ["flute", "bell", "piano", "hat"]);
+    assert.deepEqual(voiced.patterns.map((p) => p.steps), plain.patterns.map((p) => p.steps));
+    assert.equal(voiced.tempo, plain.tempo);
+});
+
+test("a choice a part does not offer is ignored, and every choice is a real instrument", () => {
+    assert.deepEqual(make({ voices: { drums: "flute", bass: "bell" } }).patterns.map((p) => p.instrument), ["square", "square", "triangle", "noise"]);
+    for (const part of Object.keys(gen.voiceChoices)) for (const i of gen.voiceChoices[part]) assert.ok(["square", "triangle", "noise", "pulse", "flute", "strings", "piano", "bell", "pluck", "hat"].includes(i), i);
+    for (const part of Object.keys(gen.defaultVoices)) assert.ok(gen.voiceChoices[part].includes(gen.defaultVoices[part]));
+});

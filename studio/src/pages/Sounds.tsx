@@ -206,7 +206,7 @@ export function SoundsPage() {
                 <section className="stack">
                     <h2 className="h" style={{ fontSize: 16 }}>Music</h2>
                     <p className="muted" style={{ maxWidth: 720 }}>
-                        A track is plain data: a tempo, a scale and a few patterns of notes on a fixed set of instruments (square, triangle and noise).
+                        A track is plain data: a tempo, a scale and a few patterns of notes on a fixed set of instruments (square, pulse, triangle, noise and hat, plus flute, strings, piano, bell and pluck, which are synthesised, not recorded).
                     </p>
                     {list(trackCards)}
                     {names.length === 0 && <p className="muted">The built-in tracks are not available in this build.</p>}
