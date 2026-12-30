@@ -36,9 +36,13 @@ export const tileGroupNames = Object.keys(tileColorGroups) as TileColorGroup[];
 export const paramNames = [...new Set(Object.values(objectParams).flatMap((p) => Object.keys(p)))];
 const KEPT = [...paramNames.map((n) => `p-${n}`), "size", "bits", "palette", "theme", "idle", "color", "damage", "world", "kind", "span", "stage", "bearing", "crop", "count", ...tileGroupNames.map((g) => `tile-${g}`)] as const;
 
+const worldKeys: readonly string[] = ["world", "kind", "span"];
+
 export function href(path: string[], from: Route, extra: Record<string, string | undefined> = {}): string {
     const query = new URLSearchParams();
     for (const key of KEPT) {
+        // A world's name, kind and size mean something only on the Worlds page.
+        if (worldKeys.includes(key) && path[0] !== "worlds") continue;
         const value = key in extra ? extra[key] : from.query.get(key);
         if (value) query.set(key, value);
     }

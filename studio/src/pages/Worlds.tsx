@@ -23,9 +23,8 @@ export function WorldsPage({ route }: { route: Route }) {
     // A world made from a seed name in the address. A bad name, kind or size in a link gives no world, so the page shows the sample map.
     const settings = worldFromQuery(route.query);
     const generated = useMemo(() => settings && generateWorld(settings), [settings?.name, settings?.kind, settings?.size]);
-    const [draft, setDraft] = useState<{ kind: WorldKind; size: WorldSize }>({ kind: defaultKind, size: defaultSize });
-    const kind = generated?.kind ?? draft.kind;
-    const span = settings?.size ?? draft.size;
+    const kind = generated?.kind;
+    const span = settings?.size;
     const [typed, setTyped] = useState("");
     // The generated worlds have no damage to show: the sample maps do.
     const damage = generated ? undefined : damageOf(route);
@@ -51,7 +50,7 @@ export function WorldsPage({ route }: { route: Route }) {
     const overflows = pixelSize * raster.width > stageWidth && stageWidth > 0;
     const make = (next: { name?: string; kind?: WorldKind; size?: WorldSize }) => {
         const name = cleanName(next.name ?? settings?.name ?? "") || freshName();
-        setQuery(route, worldQuery({ name, kind: next.kind ?? kind, size: next.size ?? span }));
+        setQuery(route, worldQuery({ name, kind: next.kind ?? kind ?? defaultKind, size: next.size ?? span ?? defaultSize }));
         setTyped("");
     };
     const options = [edges !== "hard" && `edges="${edges}"`, variant.size && `size={${variant.size}}`, variant.bits && `bits={${variant.bits}}`, variant.palette && `palette="${variant.palette}"`].filter(Boolean) as string[];
@@ -69,16 +68,17 @@ export function WorldsPage({ route }: { route: Route }) {
                     <Chips label="Map" value={generated ? undefined : name} options={Object.keys(worlds) as WorldName[]} onPick={(n) => { if (!n) return; setName(n); if (settings) setQuery(route, { world: undefined, kind: undefined, span: undefined }); }} nativeLabel={false} />
                 </div>
                 <div className="tools" style={{ marginBottom: 8 }}>
-                    <Chips label="Kind" value={kind} options={worldKinds} show={(k) => kindLabels[k]} onPick={(k) => { if (!k) return; if (settings) make({ kind: k }); else setDraft({ ...draft, kind: k }); }} nativeLabel={false} />
-                    <Chips label="Size" value={span} options={worldSizes} show={(z) => sizeLabels[z]} onPick={(z) => { if (!z) return; if (settings) make({ size: z }); else setDraft({ ...draft, size: z }); }} nativeLabel={false} />
+                    <Chips label="Kind" value={kind}  options={worldKinds} show={(k) => kindLabels[k]} onPick={(k) => k && make({ kind: k })} nativeLabel={false} />
+                    <Chips label="Size" value={span} options={worldSizes} show={(z) => sizeLabels[z]} onPick={(z) => z && make({ size: z })} nativeLabel={false} />
                 </div>
-                <form className="tools" style={{ marginBottom: 8 }} onSubmit={(e) => { e.preventDefault(); make({ name: typed || undefined }); }}>
-                    <button type="button" className="btn primary" onClick={() => make({ name: freshName() })}>Generate world</button>
+                <form className="tools" style={{ marginBottom: 8 }} onSubmit={(e) => { e.preventDefault(); if (!typed || cleanName(typed)) make({ name: typed || undefined }); }}>
+                    <button type="button" className="btn primary" onClick={() => make({ name: cleanName(typed) || freshName() })}>Generate world</button>
                     <label>Seed name
-                        <input className="search" style={{ width: 240 }} type="text" maxLength={80} placeholder={settings?.name ?? "amber-fox-lantern"} aria-label="Seed name" value={typed} onChange={(e) => setTyped(e.target.value)} onBlur={() => { if (cleanName(typed)) make({ name: typed }); }} />
+                        <input className="search" style={{ width: 240 }} type="text" maxLength={80} placeholder={settings?.name ?? "amber-fox-lantern"} aria-label="Seed name" value={typed} onChange={(e) => setTyped(e.target.value)} />
+                        {typed && !cleanName(typed) && <span className="muted"> Use letters or digits.</span>}
                     </label>
                 </form>
-                <VariantBar route={route} themes damage native={{ width: 16, height: 16 }} sizeLabel="Pixels per tile" />
+                <VariantBar route={route} themes damage={!generated} native={{ width: 16, height: 16 }} sizeLabel="Pixels per tile" />
                 <div className="tools" style={{ marginBottom: 8 }}>
                     <Chips label="Borders" value={edges === "hard" ? undefined : edges} options={tileEdges.filter((e) => e !== "hard")} onPick={(e) => setEdges(e ?? "hard")} nativeLabel="Hard" />
                 </div>

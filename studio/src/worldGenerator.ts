@@ -1,7 +1,7 @@
 // A random world from a seed name. It is the Worlds page's counterpart of the track generator: pure, seeded, and built only from the library's
 // own tilesets, objects and buildings through `defineMap`, so a map it makes is a map anyone could have written by hand. The same name, kind
 // and size always give the same map. A name, a kind and a size are all the settings there are, and all of them are checked before they are used.
-import { buildingBox, buildingColors, defineMap, houseTileset, queryCell, townTileset, type BuildingConfig, type PlacedBuilding, type PlacedObject, type TileMap } from "@ragtechdev/pixel-sprites";
+import { buildingBox, buildingColors, defineMap, houseTileset, objectInfoOf, queryCell, townTileset, type BuildingConfig, type PlacedBuilding, type PlacedObject, type TileMap } from "@ragtechdev/pixel-sprites";
 import { cleanName, seedFromName } from "./seedName";
 import { random } from "./trackGenerator";
 
@@ -145,8 +145,10 @@ function makeTown(next: () => number, size: WorldSize): GeneratedWorld {
         taken.add(key(x, y));
     }
 
-    const map = defineMap(townTileset, grid.map((row) => row.join("")), objects, buildings);
-    return { map, start: { x: Math.floor(w / 2), y: streetY + 1 }, kind: "town" };
+    const rows = grid.map((row) => row.join(""));
+    const start = { x: Math.floor(w / 2), y: streetY + 1 };
+    const map = clearPockets((list) => defineMap(townTileset, rows, list, buildings), objects, start);
+    return { map, start, kind: "town" };
 }
 
 // ---- a room ------------------------------------------------------------------------------------------------------------------------------
@@ -184,8 +186,34 @@ function makeHouse(next: () => number, size: WorldSize): GeneratedWorld {
     const rugY = between(next, Math.min(floorBottom - 2, bh >= 5 ? 5 : 4), floorBottom - 2);
     place("rug", between(next, 2, w - 4), rugY, 2, 2);
 
-    const map = defineMap(houseTileset, rows, objects);
-    return { map, start: { x: gap * 2, y: floorBottom }, kind: "house" };
+    const start = { x: gap * 2, y: floorBottom };
+    const map = clearPockets((list) => defineMap(houseTileset, rows, list), objects, start);
+    return { map, start, kind: "house" };
+}
+
+/**
+ * Objects can close off a patch of floor or grass. While there is open ground the walker cannot reach, take away a solid object that
+ * stands between it and the ground the walker can reach, and make the map again, so the map handed back has no such patch (except one
+ * shut in by water or a building, which no object stands in).
+ */
+function clearPockets(make: (objects: PlacedObject[]) => TileMap, objects: PlacedObject[], start: { x: number; y: number }): TileMap {
+    let map = make(objects);
+    const around = [[1, 0], [-1, 0], [0, 1], [0, -1]] as const;
+    for (let round = 0; round < 80; round += 1) {
+        const seen = reachable(map, start);
+        const free = (x: number, y: number) => queryCell(map, x, y)?.solid === false;
+        const standsBetween = (o: PlacedObject) => {
+            const { width, height } = objectInfoOf(o.id, o.params);
+            const edge: [number, number][] = [];
+            for (let dy = 0; dy < height; dy += 1) for (let dx = 0; dx < width; dx += 1) if (queryCell(map, o.x + dx, o.y + dy)?.solid) for (const [ax, ay] of around) edge.push([o.x + dx + ax, o.y + dy + ay]);
+            return edge.some(([x, y]) => free(x, y) && !seen.has(`${x},${y}`)) && edge.some(([x, y]) => seen.has(`${x},${y}`));
+        };
+        const at = objects.findIndex(standsBetween);
+        if (at < 0) break;
+        objects.splice(at, 1);
+        map = make(objects);
+    }
+    return map;
 }
 
 // ---- the whole generator ----------------------------------------------------------------------------------------------------------------

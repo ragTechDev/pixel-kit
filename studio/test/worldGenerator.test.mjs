@@ -75,8 +75,8 @@ test("the smallest and largest worlds are valid maps of the promised size, every
     assert.ok(gen.blocksOf.town.large.width * 2 * 16 > 360, "the largest town is wider than a phone, so the page pans it");
 });
 
-test("the walker starts on a free tile and can reach most of the open ground", () => {
-    for (const kind of gen.worldKinds) for (const size of gen.worldSizes) for (let i = 0; i < 60; i += 1) {
+test("the walker starts on a free tile and can reach nearly all of the open ground", () => {
+    for (const kind of gen.worldKinds) for (const size of gen.worldSizes) for (let i = 0; i < 300; i += 1) {
         const world = make(`seed-${i}`, kind, size);
         const { x, y } = world.start;
         const cell = lib.queryCell(world.map, x, y);
@@ -88,7 +88,7 @@ test("the walker starts on a free tile and can reach most of the open ground", (
         let open = 0;
         for (let ty = 0; ty < tiles.height; ty += 1) for (let tx = 0; tx < tiles.width; tx += 1) if (!lib.queryCell(world.map, tx, ty).solid) open += 1;
         const reached = gen.reachable(world.map, world.start).size;
-        assert.ok(reached >= open * 0.5, `${kind} ${size} ${i}: reaches ${reached} of ${open} open tiles`);
+        assert.ok(reached >= open * 0.95, `${kind} ${size} ${i}: reaches ${reached} of ${open} open tiles`);
     }
 });
 
