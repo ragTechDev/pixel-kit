@@ -35,35 +35,35 @@ const futon: Family = {
 const zabuton: Family = {
     params: {},
     info: () => ground(1, 1),
-    parts: () => {
+    parts: byParams(() => {
         const edge = board(12, 12).rect(1, 1, 10, 10).minus(board(12, 12).rect(2, 2, 8, 8));
         return [
             solid(board(12, 12).soft(0, 0, 12, 12), "cloth_red", 2, 2),
             flat(edge, "cloth_red", "highlight", 2, 2),
             flat(board(12, 12).rect(5, 5, 2, 2), "cloth_red", "shadow", 2, 2)
         ];
-    },
+    }),
     color: { names: clothColors, ramps: () => ["cloth_red"] }
 };
 
-/** A low table on four short legs, with a plain round-cornered top. */
+/** A low table on two short legs seen from the front, with a plain round-cornered top. */
 const chabudai: Family = {
     params: {},
     info: () => standing(2, 1, ["##"], 8),
-    parts: () => [
+    parts: byParams(() => [
         solid(board(2, 4).rect(0, 0, 2, 4), "wood", 5, 10),
         solid(board(2, 4).rect(0, 0, 2, 4), "wood", 25, 10),
         solid(board(30, 8).soft(0, 0, 30, 8), "wood_light", 1, 4),
         flat(board(24, 1).rect(0, 0, 24, 1), "wood_light", "highlight", 4, 5),
         flat(board(30, 1).rect(1, 0, 28, 1), "wood_light", "shadow", 1, 11)
-    ]
+    ])
 };
 
 /** A low table under a quilt that hangs to the floor on every side, so it can be warmed from below. */
 const kotatsu: Family = {
     params: {},
     info: () => standing(2, 1, ["##"], 10),
-    parts: () => {
+    parts: byParams(() => {
         const quilt = board(30, 10).polygon([[2, 0], [28, 0], [30, 10], [0, 10]]);
         const wave = board(30, 10);
         for (let x = 1; x < 29; x += 4) wave.rect(x, 7, 2, 1).rect(x + 2, 5, 2, 1);
@@ -72,9 +72,9 @@ const kotatsu: Family = {
             flat(wave.clip(quilt), "cloth_red", "shadow", 1, 5),
             solid(board(30, 5).soft(0, 0, 30, 5), "wood_light", 1, 2),
             flat(board(24, 1).rect(0, 0, 24, 1), "wood_light", "highlight", 4, 3),
-            flat(board(30, 1).rect(2, 0, 26, 1), "cloth_red", "highlight", 1, 6)
+            flat(board(30, 1).rect(2, 0, 26, 1), "cloth_red", "highlight", 1, 7)
         ];
-    },
+    }),
     color: { names: clothColors, ramps: () => ["cloth_red"] }
 };
 
@@ -82,7 +82,7 @@ const kotatsu: Family = {
 const tansu: Family = {
     params: {},
     info: () => standing(2, 1, ["##"]),
-    parts: () => {
+    parts: byParams(() => {
         const body = board(28, 13).rect(0, 0, 28, 13);
         const seams = board(28, 13).rect(0, 6, 28, 1).rect(13, 0, 2, 13);
         const pulls = board(28, 13);
@@ -95,7 +95,7 @@ const tansu: Family = {
             flat(pulls, "cast_iron", "highlight", 2, 3),
             flat(plates, "cast_iron", "highlight", 2, 3)
         ];
-    }
+    })
 };
 
 /**
@@ -105,7 +105,7 @@ const tansu: Family = {
 const tokonoma: Family = {
     params: {},
     info: () => standing(2, 2, ["..", "##"]),
-    parts: () => {
+    parts: byParams(() => {
         const stroke = board(6, 11);
         for (let y = 0; y < 9; y += 1) stroke.set(2 + (y % 4 < 2 ? 0 : 1), y);
         stroke.rect(1, 9, 4, 1);
@@ -124,7 +124,7 @@ const tokonoma: Family = {
             solid(board(3, 3).oval(0, 0, 3, 3), "bloom_pink", 20, 8),
             solid(board(3, 3).oval(0, 0, 3, 3), "bloom_pink", 23, 12)
         ];
-    }
+    })
 };
 
 /** The named colours a lit paper can be: the dull ones (brown, grey) would read as an unlit lantern. A hex colour is not filtered. */
@@ -134,7 +134,7 @@ const lanternColors = clothColors.filter((c) => c !== "brown" && c !== "grey");
 const paperLantern: Family = {
     params: {},
     info: () => standing(1, 1, ["#"], 12),
-    parts: () => {
+    parts: byParams(() => {
         const frame = board(10, 11).rect(0, 0, 10, 11).minus(board(10, 11).rect(1, 1, 8, 9));
         const bars = board(10, 11).rect(4, 0, 2, 11).rect(0, 5, 10, 1);
         return [
@@ -144,7 +144,7 @@ const paperLantern: Family = {
             solid(board(14, 3).soft(0, 0, 14, 3), "wood", 1, 1),
             solid(board(12, 2).rect(0, 0, 12, 2), "wood", 2, 14)
         ];
-    },
+    }),
     color: { names: lanternColors, ramps: () => ["gold"] }
 };
 

@@ -107,7 +107,7 @@ const campKeywords = {
 const japaneseKeywords = {
     futon: "bed sleep japanese bedding pillow quilt",
     zabuton: "cushion pillow seat sit floor japanese",
-    chabudai: "table low dining japanese round floor",
+    chabudai: "table low dining japanese floor",
     kotatsu: "table low heater warm quilt blanket japanese winter",
     tansu: "chest drawers dresser storage cabinet japanese wood",
     tokonoma: "alcove scroll vase flowers blossom decor wall japanese kakejiku ikebana",
