@@ -4,7 +4,7 @@
 // and no audio data or code is ever accepted.
 
 /** Fixed sound-effect names. No audio data is ever accepted. */
-export type SoundName = "whoosh" | "thud" | "pop" | "coin" | "jump" | "hit" | "footstep" | "click";
+export type SoundName = "whoosh" | "thud" | "pop" | "coin" | "jump" | "hit" | "footstep" | "click" | "success" | "fail" | "explosion";
 
 export interface PlayOptions {
   /** A multiplier on the sound's pitch, clamped to 0.5..2. Default 1. */
@@ -51,7 +51,28 @@ const PRESETS: Record<SoundName, Voice[]> = {
   jump: [["square", 220, 660, 0.18, 0.3]],
   hit: [["n", 0, 0, 0.16, 0.7, 0, "lowpass", 1500, 200], ["square", 160, 50, 0.16, 0.4]],
   footstep: [["n", 0, 0, 0.07, 0.5, 0, "lowpass", 500, 250]],
-  click: [["triangle", 1000, 350, 0.012, 0.35], ["n", 0, 0, 0.003, 0.25, 0, "bandpass", 3500, 3500, 9]]
+  // A dry UI tick: a fast-decaying sine with a tiny, even faster noise burst at the start.
+  click: [["sine", 2600, 2600, 0.065, 0.4], ["n", 0, 0, 0.004, 0.15]],
+  // An ascending jingle (C5 E5 G5 C6), each note with a quieter octave overtone; the last is held.
+  success: [
+    ["sine", 523.3, 523.3, 0.13, 0.3, 0], ["sine", 1046.6, 1046.6, 0.13, 0.09, 0],
+    ["sine", 659.3, 659.3, 0.13, 0.3, 0.13], ["sine", 1318.6, 1318.6, 0.13, 0.09, 0.13],
+    ["sine", 784, 784, 0.13, 0.3, 0.26], ["sine", 1568, 1568, 0.13, 0.09, 0.26],
+    ["sine", 1046.5, 1046.5, 0.3, 0.3, 0.39], ["sine", 2093, 2093, 0.3, 0.09, 0.39]
+  ],
+  // The opposite: a slower falling phrase (G4 E4 C4), the last held and fading.
+  fail: [
+    ["sine", 392, 392, 0.16, 0.3, 0], ["sine", 784, 784, 0.16, 0.09, 0],
+    ["sine", 329.6, 329.6, 0.16, 0.3, 0.16], ["sine", 659.2, 659.2, 0.16, 0.09, 0.16],
+    ["sine", 261.6, 261.6, 0.45, 0.3, 0.32], ["sine", 523.2, 523.2, 0.45, 0.09, 0.32]
+  ],
+  // A small explosion: a bright burst, a blast that darkens, and a falling rumble. The
+  // layer peaks sum to 1.4, under the 1.5 the test allows, so it does not clip.
+  explosion: [
+    ["n", 0, 0, 0.04, 0.4, 0, "bandpass", 1500, 1500],
+    ["n", 0, 0, 0.6, 0.5, 0, "lowpass", 2400, 200],
+    ["sine", 150, 44, 0.65, 0.5]
+  ]
 };
 
 const clamp = (v: unknown, lo: number, hi: number, fallback: number): number =>
