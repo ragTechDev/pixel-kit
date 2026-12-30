@@ -11,6 +11,11 @@ export interface SoundDeps {
     storage?: Pick<Storage, "getItem" | "setItem">;
     /** A clock in milliseconds, for the pause between repeats of one event. Defaults to `Date.now`; a test passes its own. */
     now?: () => number;
+    /**
+     * Called synchronously inside a gesture, before the audio is asked to resume: what a browser needs from the same gesture to let sound out
+     * (on an iPhone, the audio session and a silent sound). A quiet no-op by default.
+     */
+    prime?: (audio: Audio) => void;
     /** The built-in track of this name, for the world's music. Without it the world has no music. */
     track?: (name: MusicName) => Track | undefined;
 }
@@ -55,6 +60,84 @@ export const soundMap: Record<Exclude<PlayEvent, "place">, { sound: (detail?: Pl
 const NOT_A_GESTURE = new Set(["Shift", "Control", "Alt", "AltGraph", "Meta", "CapsLock", "Escape", "Tab", "OS", "Fn"]);
 
 const KEY = "pixel-kit-muted";
+
+/**
+ * The events a page listens to, on the window and in the capture phase, to start the audio. A browser lets a page start audio only inside an
+ * event it counts as a user activation: a key, a click, a mouse button or finger *released* (`pointerup`, `touchend`); iOS Safari counts
+ * `touchend` and `click` but not `touchstart` or `pointerdown`, which are still listed because other browsers accept them and trying early costs nothing.
+ */
+export const GESTURE_EVENTS = ["pointerdown", "pointerup", "touchstart", "touchend", "keydown", "click"] as const;
+
+/** A one-sample silent WAV as a data URL, made in code (no audio file), for an `<audio>` element that keeps iOS's audio session on "playback". */
+export function silentWavUrl(): string {
+    const bytes = new Uint8Array(46);
+    const view = new DataView(bytes.buffer);
+    const text = (at: number, value: string) => [...value].forEach((c, i) => view.setUint8(at + i, c.charCodeAt(0)));
+    text(0, "RIFF");
+    view.setUint32(4, 38, true);
+    text(8, "WAVEfmt ");
+    view.setUint32(16, 16, true);
+    view.setUint16(20, 1, true);
+    view.setUint16(22, 1, true);
+    view.setUint32(24, 8000, true);
+    view.setUint32(28, 16000, true);
+    view.setUint16(32, 2, true);
+    view.setUint16(34, 16, true);
+    text(36, "data");
+    view.setUint32(40, 2, true);
+    let binary = "";
+    bytes.forEach((b) => (binary += String.fromCharCode(b)));
+    return `data:audio/wav;base64,${btoa(binary)}`;
+}
+
+export interface PrimeEnv {
+    navigator?: { audioSession?: { type: string }; userAgent?: string; platform?: string; maxTouchPoints?: number };
+    /** The page's `Audio` element constructor. */
+    Audio?: new (src?: string) => { loop: boolean; volume: number; play(): Promise<void> | void };
+}
+
+let silentElement: { play(): unknown } | undefined;
+
+/**
+ * Makes sound audible on an iPhone, from inside a gesture (call it synchronously, before resuming the context). Web Audio is silenced by the
+ * ring/silent switch unless the page's audio session is "playback" (`navigator.audioSession`, Safari 16.4 and later; set only where it exists).
+ * Older iOS has no such setting, and there a short silent looping `<audio>` element started in the gesture puts the page in the playback category.
+ * Both are tried only where they apply, and a one-sample silent buffer is played through the context, the classic unlock.
+ */
+export function primeOutput(audio: Audio, env: PrimeEnv): void {
+    try {
+        const context = audio.context;
+        if (context) {
+            const source = context.createBufferSource();
+            source.buffer = context.createBuffer(1, 1, 22050);
+            source.connect(context.destination);
+            source.start(0);
+        }
+    } catch {
+        // Quiet.
+    }
+    try {
+        const nav = env.navigator;
+        if (!nav) return;
+        if (nav.audioSession) {
+            nav.audioSession.type = "playback";
+            return;
+        }
+        const ios = /iP(hone|ad|od)/.test(nav.userAgent ?? "") || (nav.platform === "MacIntel" && (nav.maxTouchPoints ?? 0) > 1);
+        if (ios && env.Audio) {
+            // One element, started again by every attempt: a start outside a real activation is refused and the next gesture tries again.
+            if (!silentElement) {
+                const element = new env.Audio(silentWavUrl());
+                element.loop = true;
+                element.volume = 0.01;
+                silentElement = element;
+            }
+            Promise.resolve(silentElement.play()).catch(() => undefined);
+        }
+    } catch {
+        // A browser that refuses stays as it was.
+    }
+}
 
 /**
  * The studio's one sound system. The audio is made the first time a handler asks for it, never at import or while a page renders, and where it
@@ -103,6 +186,8 @@ export function createSoundSystem(deps: SoundDeps) {
         try {
             const sound = get();
             if (!sound) return false;
+            // Both of these run now, inside the gesture, before anything is awaited: a browser lets the audio start only from within one.
+            if (!running()) deps.prime?.(sound.audio);
             await sound.audio.unlock();
             return running();
         } catch {
@@ -251,6 +336,13 @@ export function createSoundSystem(deps: SoundDeps) {
         },
         unlocked: () => unlocked,
         running,
+        /** The page became visible again, or the audio may have been stopped behind its back: if it is no longer running the switch says so. */
+        recheck() {
+            if (unlocked && !running()) {
+                unlocked = false;
+                changed();
+            }
+        },
         /**
          * Handles a key, click or touch. A bare modifier is not a gesture a browser accepts, so it is ignored. Resolves true once the audio has
          * started, and only then does the world make sound; until then the caller keeps listening.

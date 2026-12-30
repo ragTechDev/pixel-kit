@@ -8,6 +8,9 @@ let createSoundSystem;
 let soundMap;
 let musicFor;
 let MUSIC_LEVEL;
+let GESTURE_EVENTS;
+let primeOutput;
+let silentWavUrl;
 
 before(async () => {
     const bundle = await build({
@@ -18,7 +21,7 @@ before(async () => {
         platform: "node",
         logLevel: "silent"
     });
-    ({ createSoundSystem, soundMap, musicFor, MUSIC_LEVEL } = await import(`data:text/javascript;base64,${Buffer.from(bundle.outputFiles[0].text).toString("base64")}`));
+    ({ createSoundSystem, soundMap, musicFor, MUSIC_LEVEL, GESTURE_EVENTS, primeOutput, silentWavUrl } = await import(`data:text/javascript;base64,${Buffer.from(bundle.outputFiles[0].text).toString("base64")}`));
 });
 
 /** A stub of the engine's audio and music, recording what it is asked. */
@@ -398,4 +401,128 @@ test("the front page never starts the world's music", async () => {
     const read = (f) => readFileSync(fileURLToPath(new URL(`../src/${f}`, import.meta.url)), "utf8");
     assert.ok(!/useWorldMusic/.test(read("pages/Home.tsx")));
     assert.match(read("pages/Play.tsx"), /useWorldMusic\(\)/);
+});
+
+// An iPhone's Safari starts the audio only from inside the event, and only some events count: touchend, click and keydown do, touchstart and
+// pointerdown do not. The fake sets `ios.event` while the page's handler is running, so a resume that comes after an await finds no event at all.
+function iphone() {
+    const ios = { event: undefined, resumes: [], primed: [] };
+    const { log, deps, context, music } = stub();
+    const activating = new Set(["touchend", "click", "keydown"]);
+    const base = deps.create();
+    const unlock = async () => {
+        ios.resumes.push(ios.event);
+        if (context.state === "running") return;
+        if (ios.event && activating.has(ios.event)) context.state = "running";
+    };
+    base.audio.unlock = unlock;
+    return { ios, log, context, music, deps: { ...deps, create: () => base, prime: () => ios.primed.push(ios.event) } };
+}
+/** Delivers an event the way a browser does: the handler runs inside it, and what it awaits runs after it has finished. */
+const deliver = async (ios, sound, type, key) => {
+    ios.event = type;
+    const done = sound.gesture({ type, key });
+    ios.event = undefined;
+    return done;
+};
+
+test("on an iPhone the audio starts on touchend or click, not on touchstart or pointerdown", async () => {
+    const { ios, context, deps } = iphone();
+    const sound = createSoundSystem({ ...deps, storage: memory() });
+    assert.deepEqual([...GESTURE_EVENTS].sort(), ["click", "keydown", "pointerdown", "pointerup", "touchend", "touchstart"]);
+    sound.setMuted(false);
+    assert.equal(await deliver(ios, sound, "touchstart"), false, "touchstart is not an activation");
+    assert.equal(await deliver(ios, sound, "pointerdown"), false, "nor is pointerdown");
+    assert.equal(context.state, "suspended");
+    assert.equal(sound.state(), "waiting", "the switch says so");
+    assert.equal(await deliver(ios, sound, "touchend"), true, "a finger lifting is");
+    assert.equal(context.state, "running");
+    assert.equal(sound.state(), "on");
+});
+
+test("the audio is primed and resumed synchronously inside the gesture, before anything is awaited", async () => {
+    const { ios, deps } = iphone();
+    const sound = createSoundSystem({ ...deps, storage: memory() });
+    await deliver(ios, sound, "click");
+    assert.deepEqual(ios.primed, ["click"], "primed while the click was being handled");
+    assert.deepEqual(ios.resumes, ["click"], "resumed while the click was being handled");
+});
+
+test("pressing Sound on an iPhone starts the audio and plays the short click, and a lock or a call (interrupted) is started again by the next tap", async () => {
+    const { ios, log, context, deps } = iphone();
+    const sound = createSoundSystem({ ...deps, storage: memory() });
+    ios.event = "click";
+    const done = sound.turnOn();
+    ios.event = undefined;
+    await done;
+    assert.equal(sound.state(), "on");
+    assert.deepEqual(log.played.map((p) => p[0]), ["click"]);
+    context.state = "interrupted";
+    assert.equal(sound.state(), "waiting", "anything but running is waiting");
+    sound.playEvent("step");
+    assert.equal(log.played.length, 1, "nothing is scheduled on a context that is not running");
+    assert.equal(await deliver(ios, sound, "pointerdown"), false);
+    assert.equal(await deliver(ios, sound, "touchend"), true, "the next activating event starts it again");
+    assert.equal(sound.state(), "on");
+});
+
+test("a Sounds-page Play press starts the audio inside its click on an iPhone", async () => {
+    const { ios, log, deps } = iphone();
+    const sound = createSoundSystem({ ...deps, storage: memory() });
+    ios.event = "click";
+    const done = sound.preview("coin");
+    ios.event = undefined;
+    assert.equal(await done, true);
+    assert.deepEqual(log.played.map((p) => p[0]), ["coin"]);
+});
+
+test("coming back to the page after the audio was stopped makes the switch ask for a tap", async () => {
+    const { ios, context, deps } = iphone();
+    const sound = createSoundSystem({ ...deps, storage: memory() });
+    sound.setMuted(false);
+    await deliver(ios, sound, "touchend");
+    assert.equal(sound.state(), "on");
+    context.state = "suspended";
+    let told = 0;
+    sound.subscribe(() => (told += 1));
+    sound.recheck();
+    assert.equal(told, 1);
+    assert.equal(sound.state(), "waiting");
+});
+
+test("priming plays a silent sample, sets the playback audio session where it exists, and falls back to a silent element only on an iPhone", () => {
+    const calls = [];
+    const audio = {
+        context: {
+            destination: {},
+            createBuffer: (...args) => { calls.push(["buffer", ...args]); return {}; },
+            createBufferSource: () => ({ connect: () => calls.push(["connect"]), start: () => calls.push(["start"]) })
+        }
+    };
+    const made = [];
+    class FakeAudio {
+        constructor(src) { this.src = src; made.push(this); this.plays = 0; }
+        play() { this.plays += 1; return Promise.resolve(); }
+    }
+    const withSession = { audioSession: { type: "auto" }, userAgent: "iPhone" };
+    primeOutput(audio, { navigator: withSession, Audio: FakeAudio });
+    assert.equal(withSession.audioSession.type, "playback");
+    assert.deepEqual(calls.map((c) => c[0]), ["buffer", "connect", "start"], "one silent sample through the context");
+    assert.equal(made.length, 0, "no element where the audio session is set");
+    primeOutput(audio, { navigator: { userAgent: "Mozilla/5.0 (Windows NT 10.0) Chrome" }, Audio: FakeAudio });
+    assert.equal(made.length, 0, "a desktop browser gets no silent element");
+    const phone = { userAgent: "Mozilla/5.0 (iPhone; CPU iPhone OS 15_0 like Mac OS X) Safari" };
+    primeOutput(audio, { navigator: phone, Audio: FakeAudio });
+    primeOutput(audio, { navigator: phone, Audio: FakeAudio });
+    assert.equal(made.length, 1, "one element, started again by each attempt");
+    assert.equal(made[0].plays, 2);
+    assert.equal(made[0].loop, true);
+    assert.match(made[0].src, /^data:audio\/wav;base64,/);
+    // It is a real, tiny WAV made in code.
+    const bytes = Buffer.from(silentWavUrl().split(",")[1], "base64");
+    assert.equal(bytes.length, 46);
+    assert.equal(bytes.subarray(0, 4).toString(), "RIFF");
+    assert.equal(bytes.subarray(8, 12).toString(), "WAVE");
+    // A browser that throws is left as it was.
+    primeOutput({ context: { createBuffer() { throw new Error("no"); } } }, { navigator: { get audioSession() { throw new Error("no"); } } });
 });
