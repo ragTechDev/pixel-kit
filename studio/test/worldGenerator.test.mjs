@@ -14,7 +14,7 @@ let lib;
 before(async () => {
     const bundle = await build({
         stdin: {
-            contents: `export * from "./src/worldGenerator"; export { buildMap, tileThemes, queryCell, mapTileSize, defineMap, townTileset, houseTileset, buildingBox } from "@ragtechdev/pixel-sprites"; export { href } from "./src/router";`,
+            contents: `export * from "./src/worldGenerator"; export { buildMap, tileThemes, queryCell, mapTileSize } from "@ragtechdev/pixel-sprites"; export { href } from "./src/router";`,
             resolveDir: fileURLToPath(new URL("..", import.meta.url)),
             loader: "ts"
         },
@@ -75,7 +75,7 @@ test("the smallest and largest worlds are valid maps of the promised size, every
     assert.ok(gen.blocksOf.town.large.width * 2 * 16 > 360, "the largest town is wider than a phone, so the page pans it");
 });
 
-test("the walker starts on a free tile and can reach nearly all of the open ground", () => {
+test("the walker starts on a free tile and can reach all of the open ground", () => {
     for (const kind of gen.worldKinds) for (const size of gen.worldSizes) for (let i = 0; i < 300; i += 1) {
         const world = make(`seed-${i}`, kind, size);
         const { x, y } = world.start;
@@ -87,14 +87,14 @@ test("the walker starts on a free tile and can reach nearly all of the open grou
         const tiles = lib.mapTileSize(world.map);
         let open = 0;
         for (let ty = 0; ty < tiles.height; ty += 1) for (let tx = 0; tx < tiles.width; tx += 1) if (!lib.queryCell(world.map, tx, ty).solid) open += 1;
-        const reached = gen.reachable(world.map, world.start).size;
-        const seen = gen.reachable(world.map, world.start);
+                const seen = gen.reachable(world.map, world.start);
+        const reached = seen.size;
         for (const o of world.map.objects) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
             // No object may stand between the ground the walker can reach and a patch it cannot.
             const a = lib.queryCell(world.map, o.x + dx, o.y + dy);
             if (a && !a.solid && !seen.has(`${o.x + dx},${o.y + dy}`)) assert.ok(![[1, 0], [-1, 0], [0, 1], [0, -1]].some(([ex, ey]) => seen.has(`${o.x + ex},${o.y + ey}`)), `${kind} ${size} ${i}: ${o.id} at ${o.x},${o.y} shuts off ground`);
         }
-        assert.ok(reached >= open * 0.95, `${kind} ${size} ${i}: reaches ${reached} of ${open} open tiles`);
+        assert.ok(reached === open, `${kind} ${size} ${i}: reaches ${reached} of ${open} open tiles`);
     }
 });
 
