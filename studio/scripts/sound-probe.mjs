@@ -215,6 +215,7 @@ const step = async (name, run) => {
 };
 
 console.log(`Chrome ${version.Browser}, ${flag("autoplay") ? "autoplay allowed" : "normal autoplay rules"}, ${flag("muted-before") ? "mute stored as 1" : flag("sound-before") ? "sound stored as on" : "nothing stored"}`);
+console.log(`Page visibility: ${await evaluate("document.visibilityState + (document.hasFocus() ? \", focused\" : \", not focused\")")}`);
 console.log(`Sound button before anything: ${JSON.stringify(await state())}`);
 
 const toggle = await centre(`[...document.querySelectorAll("button")].find((e) => e.getAttribute("aria-label") === "Sound")`);

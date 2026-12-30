@@ -49,12 +49,12 @@ type Voice = [wave: "sine" | "square" | "triangle" | "n", from: number, to: numb
 
 const PRESETS: Record<SoundName, Voice[]> = {
   whoosh: [["n", 0, 0, 0.45, 1.6, 0, "bandpass", 500, 1800, 4, 0.1], ["n", 0, 0, 0.45, 0.6, 0, "bandpass", 1000, 3200, 4, 0.1]],
-  thud: [["n", 0, 0, 0.35, 1.3, 0, "bandpass", 300, 2400]],
+  thud: [["n", 0, 0, 0.35, 1.1, 0, "bandpass", 300, 2400]],
   pop: [["sine", 300, 900, 0.07, 0.6]],
   coin: [["square", 988, 988, 0.07, 0.3], ["square", 1319, 1319, 0.28, 0.3, 0.07]],
   jump: [["square", 220, 660, 0.18, 0.3]],
   hit: [["n", 0, 0, 0.16, 0.7, 0, "lowpass", 1500, 200], ["square", 160, 50, 0.16, 0.4]],
-  footstep: [["n", 0, 0, 0.07, 2.2, 0, "lowpass", 1100, 400]],
+  footstep: [["n", 0, 0, 0.07, 1.8, 0, "lowpass", 1100, 400]],
   // A light clink, like a fingertip on glass: a fast-decaying sine with a tiny noise burst at the start.
   clink: [["sine", 2600, 2600, 0.065, 0.4], ["n", 0, 0, 0.004, 0.15]],
   // A mouse-button click: a high tone (1050 Hz) and a lower one (630 Hz) that starts 11 ms later, so the two
