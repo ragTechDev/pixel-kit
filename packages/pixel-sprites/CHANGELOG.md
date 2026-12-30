@@ -10,7 +10,7 @@ To draft the next entry from the commit history, run `pnpm changelog pixel-sprit
 
 <!-- next-release -->
 
-## [0.35.0] - unreleased
+## [Unreleased]
 
 ### Added
 - **Tiles for a Japanese house**: `tatami`, `hallway_floor`, `genkan_stone`, `shoji_wall` and `fusuma_wall`, with blocks `t`, `w`, `n`, `j` and `u` in `houseTileset` (the two walls block movement like `h`). They use new palette names (`tatami*`, `timber*`, `stone*`, `paper*`, `lattice`, `fusuma*`) in every palette (the same in the four seasons, darker in `ash`), so `TileColor` and the keys of `tilePalettes` grow.

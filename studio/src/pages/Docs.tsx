@@ -117,7 +117,7 @@ buildTent({ style: "ridge", damage: "ruin" });
             </p>
             <Demo>{(["scorched_earth", "rubble", "cracked_road", "cracked_pavement", "broken_floor"] as const).map((id) => <Tile key={id} id={id} theme="ash" pixelSize={4} />)}</Demo>
             <p>
-                For a Japanese house, <code>houseTileset</code> also has <code>tatami</code> (<code>t</code>), <code>hallway_floor</code> (<code>w</code>), <code>genkan_stone</code> (<code>n</code>), <code>shoji_wall</code> (<code>j</code>) and <code>fusuma_wall</code> (<code>u</code>); the two walls block movement like <code>h</code>, and every tile repeats at its own size, so a room of them has no seam (the dark line between stacked tatami is the border of the mats).
+                For a Japanese house, <code>houseTileset</code> also has <code>tatami</code> (<code>t</code>), <code>hallway_floor</code> (<code>w</code>), <code>genkan_stone</code> (<code>n</code>), <code>shoji_wall</code> (<code>j</code>) and <code>fusuma_wall</code> (<code>u</code>); the two walls block movement like <code>h</code>, and every tile repeats at its own size, so a room of them has no seam (the dark line along the top of a tatami is the border of a mat).
             </p>
             <Demo>{(["tatami", "hallway_floor", "genkan_stone", "shoji_wall", "fusuma_wall"] as const).map((id) => <Tile key={id} id={id} pixelSize={4} />)}</Demo>
             <CodeBlock code={`import { buildMap, defineMap, tileSeasons, townTileset } from "@ragtechdev/pixel-sprites";
