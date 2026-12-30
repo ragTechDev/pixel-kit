@@ -88,6 +88,10 @@ Versions follow semver (before 1.0, a breaking change bumps the minor). Each pac
 
 Start by proposing a short plan (steps, API sketch, what breaks) and wait for approval before refactoring. Keep one logical change per commit, with a message in the form `type(scope): subject` (see Releases for breaking changes). Keep answers concise and ask at most one question at a time.
 
+## Pull requests
+
+Open every PR with the [`create-pr`](.claude/skills/create-pr/SKILL.md) skill, and prove a change with [`verify-pixel-kit`](.claude/skills/verify-pixel-kit/SKILL.md) first. The body follows `.github/PULL_REQUEST_TEMPLATE.md`: what and why, the public API and size change, evidence (real screenshots for anything drawn), what the agent already ran with the real result, and only the judgments a human must make, each with what to see or hear and what a failure is. `pnpm check:pr-body <file>` fails a body that hands the reviewer a step a script can run. `node scripts/studio-shot.mjs` screenshots a route of the built studio. [`review-pr`](.claude/skills/review-pr/SKILL.md) reviews a PR against its own claims.
+
 ## Definition of done
 
 Typecheck passes, the studio builds and runs, the build succeeds, gzipped sizes are reported against the baseline (the README table for `pixel-sprites`, the budgets in `scripts/size.mjs` for `pixel-engine`), tests exist for changed modules, and the package README matches the real API.
