@@ -8,6 +8,7 @@
 
 - [ ] Code (a package or the studio)
 - [ ] Art (masks, palettes, tiles, icons, objects)
+- [ ] Sound (effect presets, tracks; needs a listening check from a human)
 - [ ] Docs or tooling only
 - [ ] Draft or prototype (not for merging yet)
 
