@@ -480,3 +480,12 @@ html:has(.play-handheld) { overscroll-behavior-y: none; }
    Play page, the handheld and over the full-screen world. */
 .sound-toggle[data-sound="off"] { opacity: 0.6; filter: grayscale(1); box-shadow: none; }
 .sound-toggle[data-sound="waiting"] { border-style: dashed; }
+
+/* The track editor: a step grid, one column per sixteenth note and one row per degree of the scale. */
+.te-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+.te-grid { display: grid; gap: 2px; overflow-x: auto; padding: 6px; background: var(--panel, rgba(0, 0, 0, 0.15)); align-items: center; }
+.te-label { font-size: 10px; color: var(--muted); text-align: right; padding-right: 6px; }
+.te-cell { min-height: 18px; padding: 0; border: 1px solid rgba(255, 255, 255, 0.12); background: transparent; cursor: pointer; }
+.te-cell.beat { border-left-color: rgba(255, 255, 255, 0.4); }
+.te-cell.on { background: var(--accent, #f5c542); border-color: var(--accent, #f5c542); }
+.te-cell:focus-visible { outline: 2px solid currentColor; outline-offset: 1px; }

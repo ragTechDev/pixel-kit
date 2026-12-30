@@ -3,6 +3,7 @@ import { buildIcon, buildObject, buildTile, type IconId, type ObjectId, type Ras
 import type { SoundName } from "@ragtechdev/pixel-engine/audio";
 import { isPlaying, previewSound, previewTrack, soundSupported, trackNames, trackOf } from "../sound";
 import { Art, CodeBlock } from "../ui";
+import { TrackEditor } from "./TrackEditor";
 
 /** The fixed sound effects, with what each is for. The names are the engine's `SoundName`; a sound cannot be anything else. */
 const uses = {
@@ -204,6 +205,7 @@ export function SoundsPage() {
                     {names.length === 0 && <p className="muted">The built-in tracks are not available in this build.</p>}
                 </section>
             )}
+            {!query && <TrackEditor />}
             <p className="muted">
                 More in the <a href="#/docs/engine-audio">audio docs</a>.
             </p>
