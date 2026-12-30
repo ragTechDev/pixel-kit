@@ -772,6 +772,11 @@ music.stop();             // music.playing says whether one is going`} />
         { instrument: "triangle", steps: [0, null, null, null, 4, null, null, null] }
     ]
 });`} />
+            <p>
+                You do not have to write the numbers by hand: <strong>Make a track</strong> on the <a href="#/sounds">Sounds page</a> opens a step grid that plays what you build and writes the code, typed for a game of your own, or as an entry for the kit's own <code>tracks</code>.
+                It can also generate a track from a few choices: a feel (major for happy, minor for sad, dorian, mixolydian, harmonic minor or phrygian), a style that sets the tempo range (an RPG walk is 80 to 100 BPM, a bullet-hell fight 150 to 180, horror dread 50 to 70) and which instruments to write.
+                The generator is not AI: it is a fixed recipe of music rules and seeded random numbers, with no model, no training on anyone's music and nothing sent over the network. Each track comes from a seed with a name such as <code>amber-fox-lantern</code>: type the same name, with the same choices, and you get the same track again. A track you have not edited is shared by a short link with its name in it, and once you edit it the link holds the whole track. A track from there is checked against the same limits as <code>music.play</code>: up to 8 patterns, the three instruments, and steps that are whole scale degrees or <code>null</code>.
+            </p>
             <h2>In a game</h2>
             <p>
                 Keep the world free of sound and let the page decide. The <a href="#/play/code">Play world</a> reports what happens (a footstep as each foot lands, a door, the change of season, speaking to a character, giving, picking up, putting down, a bump, the till and a bite, petting an animal, and the map the hero arrives in, so the page can change the music) through one optional callback, <code>onSound</code>,

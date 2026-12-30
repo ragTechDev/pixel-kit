@@ -279,11 +279,12 @@ export function SaveMenu({ onPng, onSvg }: { onPng: () => void; onSvg: () => voi
     );
 }
 
-export function CodeBlock({ code }: { code: string }) {
+/** A block of code with a copy button. `shown` is what is drawn when the text is long, such as a link; the button always copies all of `code`. */
+export function CodeBlock({ code, shown }: { code: string; shown?: string }) {
     return (
         <div className="code">
             <CopyButton text={code} pixelSize={1} />
-            {code}
+            {shown ?? code}
         </div>
     );
 }

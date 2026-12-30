@@ -17,6 +17,7 @@
     "test": "node --test test/*.test.mjs && pnpm --filter \"./packages/*\" --filter ./studio test",
     "size": "pnpm --filter \"./packages/*\" size",
     "new": "pnpm --filter ./packages/pixel-sprites new",
+    "new:track": "node scripts/new-track.mjs",
     "check:masks": "pnpm --filter ./packages/pixel-sprites check:masks",
     "stats": "pnpm --filter ./packages/pixel-sprites stats",
     "docs:images": "pnpm --filter ./packages/pixel-sprites docs:images",
