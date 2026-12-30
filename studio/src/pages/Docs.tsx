@@ -486,6 +486,21 @@ attachHoldButton(runButton, game.input, "b", (down) => runButton.classList.toggl
 
 const { scale, view } = fitWindow({ width: innerWidth, height: innerHeight });
 start(game, canvas, { width: view.width, height: view.height, scale });`} />
+            <h2>Text fields and the on-screen keyboard</h2>
+            <p>
+                A game page is usually pinned in place, so when a phone's keyboard opens over a text field (a name, say) the browser cannot scroll the field into view. <code>watchVisibleArea</code> tells you the part of the window the keyboard leaves whenever it changes, so you can size your sheet to it, and <code>scrollToShow</code> says how far the sheet must scroll to show the field, without moving when it is already in view. When the keyboard closes the page is scrolled back to its top.
+            </p>
+            <CodeBlock code={`import { scrollToShow } from "@ragtechdev/pixel-engine";
+import { watchVisibleArea } from "@ragtechdev/pixel-engine/dom";
+
+watchVisibleArea((area) => {
+    sheet.style.top = \`\${area.top}px\`;
+    sheet.style.maxHeight = \`\${area.height}px\`;
+});
+field.addEventListener("focus", () => {
+    const box = sheet.getBoundingClientRect();
+    sheet.scrollTop = scrollToShow(box, field.getBoundingClientRect(), sheet.scrollTop, 8);
+});`} />
             <h2>The camera</h2>
             <p>
                 A camera follows a point and stays inside the world. Its origin is always a whole number, so pixels never smear, and a world smaller than the view is centred instead of pinned to a corner.

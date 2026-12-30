@@ -11,6 +11,7 @@ To draft the next entry from the commit history, run `pnpm changelog pixel-engin
 <!-- next-release -->
 
 ### Added
+- **`visibleArea` and `scrollToShow`** (core) and **`watchVisibleArea`** (in `/dom`) keep a sheet with text fields above a phone's on-screen keyboard on a page pinned in place, where the browser cannot scroll a field into view. `visibleArea` reads the visual viewport into where the visible part starts, how tall it is and whether a keyboard is open (not a toolbar, not a pinch zoom); `scrollToShow` says how far a scroll container must scroll to show a target, and does not move when it is already in view; `watchVisibleArea` calls back whenever the area changes, and scrolls the window back to its top when the keyboard closes, as iOS Safari can leave a pinned page panned.
 - **`audio.stop()` and `audio.playing`** (in `/audio`). `stop()` silences every sound effect still sounding, so a page that plays one sound at a time can cut the last one off, and `playing` says whether one is. Music is not touched; use `music.stop()`.
 
 ### Changed

@@ -1,4 +1,4 @@
-import { isAction, type Action, type Direction, type Game, type Input } from "../index";
+import { isAction, visibleArea, type Action, type Direction, type Game, type Input, type ViewportLike, type VisibleArea } from "../index";
 
 /** Maps `KeyboardEvent.code` values to actions. Arrows or WASD to move, Space or Z for A, X or Escape for B, Enter for start. */
 export const defaultKeymap: Readonly<Record<string, Action>> = {
@@ -267,6 +267,40 @@ export function attachHoldButton(element: PadElement, input: Input, action: Acti
         for (const [type, handler] of events) element.removeEventListener(type, handler);
         unquiet();
         release();
+    };
+}
+
+/** The window as `watchVisibleArea` reads it; the browser's `window` is one. */
+export interface WindowLike extends KeyTarget {
+    readonly innerHeight: number;
+    readonly visualViewport?: (ViewportLike & KeyTarget) | null;
+    scrollTo(x: number, y: number): void;
+}
+
+/**
+ * Tells `onChange` the part of the window a person can see (`visibleArea`), now and whenever it changes: an on-screen keyboard opening or
+ * closing, the phone turning, the window resized. Use it to keep a sheet with text fields above the keyboard, on a page pinned in place where
+ * the browser cannot scroll a field into view. When the keyboard closes it scrolls the window back to its top, as iOS Safari can leave a pinned
+ * page panned (`resetScroll: false` to leave it). Returns a function that stops listening.
+ */
+export function watchVisibleArea(
+    onChange: (area: VisibleArea) => void,
+    { window: win = globalThis as unknown as WindowLike, resetScroll = true }: { window?: WindowLike; resetScroll?: boolean } = {}
+): () => void {
+    let last: VisibleArea | undefined;
+    const check = () => {
+        const area = visibleArea(win.innerHeight, win.visualViewport ?? undefined);
+        if (last && last.top === area.top && last.height === area.height && last.keyboard === area.keyboard) return;
+        if (resetScroll && last?.keyboard && !area.keyboard) win.scrollTo(0, 0);
+        last = area;
+        onChange(area);
+    };
+    const sources: [KeyTarget, string][] = [[win, "resize"], [win, "orientationchange"]];
+    if (win.visualViewport) sources.push([win.visualViewport, "resize"], [win.visualViewport, "scroll"]);
+    for (const [target, type] of sources) target.addEventListener(type, check);
+    check();
+    return () => {
+        for (const [target, type] of sources) target.removeEventListener(type, check);
     };
 }
 
