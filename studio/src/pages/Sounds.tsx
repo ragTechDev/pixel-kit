@@ -12,7 +12,10 @@ const uses = {
     jump: "A hop or a bounce.",
     hit: "A bump or a knock.",
     footstep: "One step. Vary the pitch a little so a walk does not sound like a loop.",
-    click: "A short, dry click: a button, a menu choice."
+    click: "A short, dry click: a button, a menu choice.",
+    success: "A bright rising jingle: a win, a quest done.",
+    fail: "A lower, slower falling phrase: a miss, a loss.",
+    explosion: "A thump with a blast of air that darkens and fades: something breaking apart."
 } satisfies Record<SoundName, string>;
 const effects = (Object.keys(uses) as SoundName[]).map((name) => ({ name, use: uses[name] }));
 
