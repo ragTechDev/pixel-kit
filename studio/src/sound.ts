@@ -1,6 +1,6 @@
 import { useEffect, useSyncExternalStore } from "react";
 import { createAudio, createMusic, tracks, type SoundName, type Track } from "@ragtechdev/pixel-engine/audio";
-import { createSoundSystem } from "./soundCore";
+import { createSoundSystem, GESTURE_EVENTS, primeOutput } from "./soundCore";
 import type { PlayEvent, PlayEventDetail } from "./play/game";
 
 const system = createSoundSystem({
@@ -10,6 +10,7 @@ const system = createSoundSystem({
     },
     available: () => typeof window !== "undefined" && ("AudioContext" in window || "webkitAudioContext" in window),
     storage: typeof localStorage === "undefined" ? undefined : localStorage,
+    prime: (audio) => primeOutput(audio, { navigator, Audio: typeof Audio === "undefined" ? undefined : Audio }),
     track: (name) => (tracks as Record<string, Track | undefined>)[name]
 });
 
@@ -52,11 +53,19 @@ export function useSoundState(): "off" | "waiting" | "on" {
 export function useUnlockOnGesture(active = true) {
     useEffect(() => {
         if (!active) return;
-        const events = ["pointerdown", "keydown", "touchstart", "click"] as const;
+        // Which event starts the audio depends on the browser (see `GESTURE_EVENTS`): every one is tried, and the system ignores the ones that do not count.
         const onGesture = (event: Event) => {
             void system.gesture({ type: event.type, key: (event as KeyboardEvent).key });
         };
-        events.forEach((e) => window.addEventListener(e, onGesture, true));
-        return () => events.forEach((e) => window.removeEventListener(e, onGesture, true));
+        // Coming back to the page after a lock or a call, the audio may have been stopped: the switch then asks for the next tap.
+        const onVisible = () => {
+            if (document.visibilityState === "visible") system.recheck();
+        };
+        GESTURE_EVENTS.forEach((e) => window.addEventListener(e, onGesture, true));
+        document.addEventListener("visibilitychange", onVisible);
+        return () => {
+            GESTURE_EVENTS.forEach((e) => window.removeEventListener(e, onGesture, true));
+            document.removeEventListener("visibilitychange", onVisible);
+        };
     }, [active]);
 }
