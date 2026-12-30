@@ -34,7 +34,7 @@ export function useRoute(): Route {
 export const tileGroupNames = Object.keys(tileColorGroups) as TileColorGroup[];
 /** Each parameter of an object that comes in more than one form has its own key (`p-size`), so a link keeps the form that was picked. */
 export const paramNames = [...new Set(Object.values(objectParams).flatMap((p) => Object.keys(p)))];
-const KEPT = [...paramNames.map((n) => `p-${n}`), "size", "bits", "palette", "theme", "idle", "color", "damage", "stage", "bearing", "crop", "count", ...tileGroupNames.map((g) => `tile-${g}`)] as const;
+const KEPT = [...paramNames.map((n) => `p-${n}`), "size", "bits", "palette", "theme", "idle", "color", "damage", "world", "kind", "span", "stage", "bearing", "crop", "count", ...tileGroupNames.map((g) => `tile-${g}`)] as const;
 
 export function href(path: string[], from: Route, extra: Record<string, string | undefined> = {}): string {
     const query = new URLSearchParams();

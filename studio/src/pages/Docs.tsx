@@ -155,6 +155,14 @@ for (const object of burningObjects(map)) {
 
 const room = { width: 128, height: 96, wall: 28, side: 9, gapFrom: 48, gapTo: 80 };
 const { back, front } = buildTentWalls({ ...room, color: "blue" });`} />
+            <h2>A random world</h2>
+            <p>
+                The Worlds page can make a world from a name. Press Generate world, or type a name of your own, and it draws a map and keeps the name, the kind and the size in the address, so the same link always shows the same map. Two things are chosen: the kind (a <strong>town</strong>, with a street, a pond, trees, flowers and a few buildings, or a <strong>house</strong>, one room with a doorway, windows, shelves and a rug) and the size (small, medium or large). The name is turned into a number, and that number decides every choice that is left, so a name is a way to ask for the same world again, not a code that runs.
+                A map is only ever made from the library&rsquo;s own tiles, objects and buildings, through <code>defineMap</code>. The walker starts on open ground, and water, trees, walls and the edge of the map stop it as they do on the sample maps. A link whose name is empty, too long or has anything but lower-case letters, digits and single hyphens is ignored and the page shows the sample map. The Code panel shows the map it drew, ready to paste into a game.
+            </p>
+            <CodeBlock code={`import { defineMap, townTileset } from "@ragtechdev/pixel-sprites";
+
+const map = defineMap(townTileset, ["gggg", "gppg", "gggg"], [{ id: "tree", x: 0, y: 0 }]);`} />
         </>
     ),
     light: () => (
