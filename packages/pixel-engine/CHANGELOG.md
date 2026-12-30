@@ -10,6 +10,12 @@ To draft the next entry from the commit history, run `pnpm changelog pixel-engin
 
 <!-- next-release -->
 
+## [Unreleased]
+
+### Added
+
+- **Seven more track instruments** (`/audio`). `Instrument` now also has `pulse` (a thin 25% pulse), `hat` (a short hi-hat tick), and `flute`, `strings`, `piano`, `bell` and `pluck`, which are synthesised stand-ins in the spirit of an SNES or Genesis soundtrack, built from oscillators and filters with no samples. Existing tracks play exactly as before; `validateTrack` accepts the new names.
+
 ## [0.7.0] - 2026-12-30
 
 ### Added
