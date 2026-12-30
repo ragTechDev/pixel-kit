@@ -62,7 +62,7 @@ test("the world is silent before a gesture, then plays footsteps, doors and the 
     sound.playEvent("step");
     sound.playEvent("door");
     sound.playEvent("season");
-    assert.deepEqual(log.played.map(([name]) => name), ["footstep", "thud", "pop"]);
+    assert.deepEqual(log.played.map(([name]) => name), ["footstep", "thud", "whoosh"]);
     const [, footstep] = log.played[0];
     assert.ok(footstep.pitch >= 0.9 && footstep.pitch <= 1.1 && footstep.volume <= 1);
 });

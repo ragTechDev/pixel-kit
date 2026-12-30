@@ -58,7 +58,7 @@ export function createSoundSystem(deps: SoundDeps) {
     const sounds: Record<PlayEvent, () => [SoundName, { pitch?: number; volume?: number }?]> = {
         step: () => ["footstep", { pitch: 0.9 + Math.random() * 0.2, volume: 0.5 }],
         door: () => ["thud"],
-        season: () => ["pop"]
+        season: () => ["whoosh"]
     };
 
     return {

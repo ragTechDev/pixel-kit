@@ -5,8 +5,9 @@ import { CodeBlock } from "../ui";
 
 /** The fixed sound effects, with what each is for. The names are the engine's `SoundName`; a sound cannot be anything else. */
 const uses = {
+    whoosh: "Air moving past: a season change, a quick sweep.",
     thud: "A door shutting, something heavy landing.",
-    pop: "A light bubble blip: something small appearing, a change of season.",
+    pop: "A light bubble blip: something small appearing.",
     coin: "A reward: picking something up, a score.",
     jump: "A hop or a bounce.",
     hit: "A bump or a knock.",
@@ -72,7 +73,7 @@ export function SoundsPage() {
                 <h1>Sounds</h1>
                 <p className="muted" style={{ maxWidth: 720 }}>
                     {effects.length} sound effects and the built-in tunes, all made in the browser from oscillators and noise, so there are no audio files to download or to license. Sound starts when you press a button: a browser
-                    will not play before a click, a key or a tap. The Play world uses footstep, thud and pop.
+                    will not play before a click, a key or a tap. The Play world uses footstep, thud and whoosh.
                 </p>
                 {!supported && <p role="status">This browser cannot make sound, so the buttons do nothing.</p>}
                 <div className="tools">
