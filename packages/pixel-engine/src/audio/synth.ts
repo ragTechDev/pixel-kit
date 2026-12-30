@@ -4,7 +4,7 @@
 // and no audio data or code is ever accepted.
 
 /** Fixed sound-effect names. No audio data is ever accepted. */
-export type SoundName = "whoosh" | "pop" | "coin" | "jump" | "hit" | "footstep" | "click";
+export type SoundName = "thud" | "pop" | "coin" | "jump" | "hit" | "footstep" | "click";
 
 export interface PlayOptions {
   /** A multiplier on the sound's pitch, clamped to 0.5..2. Default 1. */
@@ -44,13 +44,13 @@ export interface AudioOptions {
 type Voice = [wave: "sine" | "square" | "triangle" | "n", from: number, to: number, dur: number, gain: number, delay?: number, filter?: BiquadFilterType, f0?: number, f1?: number];
 
 const PRESETS: Record<SoundName, Voice[]> = {
-  whoosh: [["n", 0, 0, 0.35, 0.5, 0, "bandpass", 300, 2400]],
-  pop: [["sine", 520, 160, 0.09, 0.8]],
+  thud: [["n", 0, 0, 0.35, 0.5, 0, "bandpass", 300, 2400]],
+  pop: [["sine", 300, 900, 0.07, 0.6]],
   coin: [["square", 988, 988, 0.07, 0.3], ["square", 1319, 1319, 0.28, 0.3, 0.07]],
   jump: [["square", 220, 660, 0.18, 0.3]],
   hit: [["n", 0, 0, 0.16, 0.7, 0, "lowpass", 1500, 200], ["square", 160, 50, 0.16, 0.4]],
   footstep: [["n", 0, 0, 0.07, 0.5, 0, "lowpass", 500, 250]],
-  click: [["square", 1400, 1000, 0.025, 0.25]]
+  click: [["n", 0, 0, 0.01, 0.38, 0, "highpass", 2000, 2000]]
 };
 
 const clamp = (v: unknown, lo: number, hi: number, fallback: number): number =>
