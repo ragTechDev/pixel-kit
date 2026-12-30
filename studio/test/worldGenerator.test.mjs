@@ -14,7 +14,7 @@ let lib;
 before(async () => {
     const bundle = await build({
         stdin: {
-            contents: `export * from "./src/worldGenerator"; export { buildMap, tileThemes, queryCell, mapTileSize } from "@ragtechdev/pixel-sprites";`,
+            contents: `export * from "./src/worldGenerator"; export { buildMap, tileThemes, queryCell, mapTileSize, defineMap, townTileset, houseTileset, buildingBox } from "@ragtechdev/pixel-sprites"; export { href } from "./src/router";`,
             resolveDir: fileURLToPath(new URL("..", import.meta.url)),
             loader: "ts"
         },
@@ -88,6 +88,12 @@ test("the walker starts on a free tile and can reach nearly all of the open grou
         let open = 0;
         for (let ty = 0; ty < tiles.height; ty += 1) for (let tx = 0; tx < tiles.width; tx += 1) if (!lib.queryCell(world.map, tx, ty).solid) open += 1;
         const reached = gen.reachable(world.map, world.start).size;
+        const seen = gen.reachable(world.map, world.start);
+        for (const o of world.map.objects) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+            // No object may stand between the ground the walker can reach and a patch it cannot.
+            const a = lib.queryCell(world.map, o.x + dx, o.y + dy);
+            if (a && !a.solid && !seen.has(`${o.x + dx},${o.y + dy}`)) assert.ok(![[1, 0], [-1, 0], [0, 1], [0, -1]].some(([ex, ey]) => seen.has(`${o.x + ex},${o.y + ey}`)), `${kind} ${size} ${i}: ${o.id} at ${o.x},${o.y} shuts off ground`);
+        }
         assert.ok(reached >= open * 0.95, `${kind} ${size} ${i}: reaches ${reached} of ${open} open tiles`);
     }
 });
@@ -128,4 +134,19 @@ test("the code for a generated map is what defineMap needs, with only real expor
         assert.match(code, /defineMap\(/);
         assert.match(code, /A walker can start on tile \(\d+, \d+\)\./);
     }
+});
+
+test("the code leaves out what is the library's default", () => {
+    const world = make("amber-fox-lantern", "town", "large");
+    const code = gen.worldCode(world);
+    assert.ok(!code.includes('wing: "none"') && !code.includes('damage: "none"'));
+    assert.ok(world.map.buildings.length > 0);
+});
+
+test("a world's name, kind and size stay in links on the Worlds page only", () => {
+    const route = { path: ["worlds"], query: new URLSearchParams("world=amber-fox-lantern&kind=house&span=small&palette=autumn") };
+    const link = (path, from = route) => lib.href(path, from);
+    assert.equal(link(["worlds"]), "#/worlds?palette=autumn&world=amber-fox-lantern&kind=house&span=small");
+    for (const page of ["icons", "tiles", "docs", "play", "sounds"]) assert.equal(link([page]), `#/${page}?palette=autumn`);
+    assert.equal(lib.href(["worlds"], route, { world: undefined, kind: undefined, span: undefined }), "#/worlds?palette=autumn");
 });

@@ -1,7 +1,7 @@
 // A random world from a seed name. It is the Worlds page's counterpart of the track generator: pure, seeded, and built only from the library's
 // own tilesets, objects and buildings through `defineMap`, so a map it makes is a map anyone could have written by hand. The same name, kind
 // and size always give the same map. A name, a kind and a size are all the settings there are, and all of them are checked before they are used.
-import { buildingBox, buildingColors, defineMap, houseTileset, objectInfoOf, queryCell, townTileset, type BuildingConfig, type PlacedBuilding, type PlacedObject, type TileMap } from "@ragtechdev/pixel-sprites";
+import { buildingBox, buildingColors, defaultBuildingConfig, defineMap, houseTileset, objectInfoOf, queryCell, townTileset, type BuildingConfig, type PlacedBuilding, type PlacedObject, type TileMap } from "@ragtechdev/pixel-sprites";
 import { cleanName, seedFromName } from "./seedName";
 import { random } from "./trackGenerator";
 
@@ -284,7 +284,7 @@ export function worldCode(world: GeneratedWorld): string {
     const tileset = world.kind === "town" ? "townTileset" : "houseTileset";
     const lines = (items: readonly unknown[]) => items.map((item) => `  ${literal(item)}`).join(",\n");
     const parts = [`[\n${map.rows.map((row) => `  ${JSON.stringify(row)}`).join(",\n")}\n]`, `[\n${lines(map.objects)}\n]`];
-    if (map.buildings.length) parts.push(`[\n${lines(map.buildings.map(({ config, x, y }) => ({ config, x, y })))}\n]`);
+    if (map.buildings.length) parts.push(`[\n${lines(map.buildings.map(({ config, x, y }) => ({ config: Object.fromEntries(Object.entries(config ?? {}).filter(([k, v]) => v !== (defaultBuildingConfig as Record<string, unknown>)[k])), x, y })))}\n]`);
     return `import { defineMap, ${tileset} } from "@ragtechdev/pixel-sprites";
 
 const map = defineMap(${tileset}, ${parts.join(", ")});

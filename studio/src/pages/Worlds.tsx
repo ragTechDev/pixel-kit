@@ -51,7 +51,7 @@ export function WorldsPage({ route }: { route: Route }) {
     const make = (next: { name?: string; kind?: WorldKind; size?: WorldSize }) => {
         const name = cleanName(next.name ?? settings?.name ?? "") || freshName();
         setQuery(route, worldQuery({ name, kind: next.kind ?? kind ?? defaultKind, size: next.size ?? span ?? defaultSize }));
-        setTyped("");
+        if (next.name !== undefined) setTyped("");
     };
     const options = [edges !== "hard" && `edges="${edges}"`, variant.size && `size={${variant.size}}`, variant.bits && `bits={${variant.bits}}`, variant.palette && `palette="${variant.palette}"`].filter(Boolean) as string[];
 
@@ -72,7 +72,7 @@ export function WorldsPage({ route }: { route: Route }) {
                     <Chips label="Size" value={span} options={worldSizes} show={(z) => sizeLabels[z]} onPick={(z) => z && make({ size: z })} nativeLabel={false} />
                 </div>
                 <form className="tools" style={{ marginBottom: 8 }} onSubmit={(e) => { e.preventDefault(); if (!typed || cleanName(typed)) make({ name: typed || undefined }); }}>
-                    <button type="button" className="btn primary" onClick={() => make({ name: cleanName(typed) || freshName() })}>Generate world</button>
+                    <button type="button" className="btn primary" onClick={() => { if (!typed || cleanName(typed)) make({ name: cleanName(typed) || freshName() }); }}>Generate world</button>
                     <label>Seed name
                         <input className="search" style={{ width: 240 }} type="text" maxLength={80} placeholder={settings?.name ?? "amber-fox-lantern"} aria-label="Seed name" value={typed} onChange={(e) => setTyped(e.target.value)} />
                         {typed && !cleanName(typed) && <span className="muted"> Use letters or digits.</span>}
