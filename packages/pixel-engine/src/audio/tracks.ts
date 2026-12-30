@@ -50,7 +50,7 @@ export const tracks: Record<"town" | "house" | "jingle", Track> = {
         volume: 0.6,
         steps: [
           0, _, _, _, 2, _, _, _, 3, _, 2, _, _, _, _, _,
-          4, _, _, _, 3, _, _, _, 1, _, 0, _, _, _, _, _,
+          4, _, _, _, 3, _, _, _, 1, _, 0, _, 2, _, _, _,
         ],
       },
       {
@@ -61,7 +61,7 @@ export const tracks: Record<"town" | "house" | "jingle", Track> = {
     ],
   },
 
-  // A short rising fanfare. Plays once.
+  // A short rising fanfare that lands on a high chord. Plays once, and sounds right up to its last step.
   jingle: {
     tempo: 140,
     scale: [0, 2, 4, 7, 9],
@@ -71,12 +71,12 @@ export const tracks: Record<"town" | "house" | "jingle", Track> = {
       {
         instrument: "square",
         volume: 0.5,
-        steps: [0, 1, 2, 3, 4, _, 3, 4, 2, _, _, _, _, _, _, _],
+        steps: [0, 1, 2, 3, 4, _, 3, 4, 2, _, 3, _, 4, 4, 4, _],
       },
       {
         instrument: "triangle",
         volume: 0.7,
-        steps: [0, _, _, _, 2, _, _, _, 0, _, _, _, _, _, _, _],
+        steps: [0, _, _, _, 2, _, _, _, 0, _, _, _, 4, _, _, _],
       },
     ],
   },
