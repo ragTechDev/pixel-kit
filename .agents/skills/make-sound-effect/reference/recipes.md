@@ -1,6 +1,6 @@
 # Sound recipes
 
-Recipes from sound-design articles, restated in our own words, and the designs that were tried here. The numbers are the articles' starting points, not rules. The engine's presets sit in `packages/pixel-engine/src/audio/synth.ts` and are adapted from these.
+Recipes from sound-design articles, restated in our own words, and the designs that were tried here. The numbers are the articles' starting points, not rules. The engine's presets sit in `packages/pixel-engine/src/audio/synth.ts`. Only some follow these recipes (`click`, `success`, `fail`, `explosion`, `clink`); `pop`, `whoosh` and `thud` deliberately differ, so read the history section before "correcting" one back to an article.
 
 The figures below are the articles' recipe numbers restated as starting points, in our own words; credit belongs to the authors (article links below, read 2026-12-30).
 
@@ -36,7 +36,7 @@ Terms the article explains, useful when describing a sound:
 
 ## Designs tried here, and what is known
 
-The click went through six designs. The sources are the repository's git history, the PR 58 test plan (#58) and the issue that created this skill (#63). The maintainer's exact words are mostly not written down, and where a reason is not recorded the table says so. Do not offer these again without a new idea.
+The click went through six designs. The sources are the repository's git history (commit hashes below), the "Listen to" boxes in PR #58's description and the description of issue #63, both on GitHub. The maintainer's exact words are mostly not written down, and where a reason is not recorded the table says so. Do not offer these again without a new idea.
 
 As quoted in #63: "it sounds like static" and "a tap on glass" as the kind of feedback a round of design gets, and PR 58's "Listen to" boxes name a static, a squeak, a thud, a hiss and a buzz as failures.
 
