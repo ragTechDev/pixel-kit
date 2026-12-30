@@ -74,5 +74,10 @@ test("what stands blocks only where it should", () => {
     for (const [x, y] of [[4, 0], [5, 0], [0, 4], [1, 4], [4, 4]]) assert.equal(queryCell(map, x, y).solid, true, `${x},${y}`);
     assert.equal(queryCell(map, 6, 0).solid, false);
     assert.equal(queryCell(map, 5, 4).solid, false);
-    for (const id of ["chabudai", "kotatsu", "tansu", "paper_lantern"]) assert.ok((objectInfoOf(id).foot ?? 8) <= 16, id);
+    for (const [id, foot] of [["chabudai", 8], ["kotatsu", 10], ["paper_lantern", 12], ["tansu", undefined], ["tokonoma", undefined]]) assert.equal(objectInfoOf(id).foot, foot, id);
+});
+
+test("the paper lantern leaves out the named colours that would read as unlit", () => {
+    for (const dull of ["brown", "grey"]) assert.equal(buildObject("paper_lantern", undefined, dull), buildObject("paper_lantern"), dull);
+    for (const lit of ["orange", "blue"]) assert.notDeepEqual(buildObject("paper_lantern", undefined, lit).colors, buildObject("paper_lantern").colors, lit);
 });
