@@ -1,6 +1,6 @@
 # Sound recipes
 
-Recipes from sound-design articles, restated in our own words, and the designs that were tried here. The numbers are the articles' recipe numbers, restated as starting points in our own words; credit belongs to the authors, and each article was read on 2026-12-30. The engine's presets sit in `packages/pixel-engine/src/audio/synth.ts`. Some are based on these recipes (`click`, `success`, `fail`, `explosion`, `clink`) and differ in detail: `explosion` is the small variant, with its noise body cut at 0.5 s by the engine's noise buffer, and `fail` is a G4 E4 C4 phrase of its own. `pop`, `whoosh` and `thud` deliberately differ. Read the history section before "correcting" one back to an article.
+Recipes from two sound-design articles, restated in our own words (the figures are the authors' starting points, not rules; credit is theirs; read 2026-12-30), and the designs tried here. The presets are in `packages/pixel-engine/src/audio/synth.ts`. `click`, `success`, `fail`, `explosion` and `clink` are based on these recipes but differ in detail (`explosion` is the small variant, cut at 0.5 s by the engine's noise buffer; `fail` is a G4 E4 C4 phrase of its own), and `pop`, `whoosh` and `thud` deliberately differ. Read the history section before "correcting" one back to an article.
 
 To learn from a new article, add a section below with its link, what it covers and the recipes, in your own words. Do not copy its text. Do not edit `SKILL.md`.
 
