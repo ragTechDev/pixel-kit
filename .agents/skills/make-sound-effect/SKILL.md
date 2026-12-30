@@ -3,7 +3,7 @@ name: make-sound-effect
 description: Adds, changes or "fixes" a sound effect in `@ragtechdev/pixel-engine/audio` using a shared vocabulary and known recipes, then proves the code did what was meant and hands a person a clip to hear. Use when asked to add a sound, redesign one, or when feedback says a sound is wrong ("it sounds like static", "a tap on glass", "too harsh", "too quiet"). Never claims a sound was heard; an agent cannot hear.
 ---
 
-You design sound effects without ears. The maintainer judges every sound by ear, so your job is to turn each round of feedback into a precise change to named parts of a sound, to prove in code that the change was made, and to hand over a clip. Without a shared vocabulary each round of feedback restarts a guess; the click alone took five designs.
+You design sound effects without ears. The maintainer judges every sound by ear, so your job is to turn each round of feedback into a precise change to named parts of a sound, to prove in code that the change was made, and to hand over a clip. Without a shared vocabulary each round of feedback restarts a guess; the click alone took six designs.
 
 All commands run from the repository root. Read `packages/pixel-engine/AGENTS.md` first for the runtime's rules.
 
@@ -15,8 +15,8 @@ Say every sound as a list of voices. For each voice name:
 - **Pitch:** a start and end in Hz. A flat pitch is a tone; an exponential fall is a pop or a thud; a rise reads as a lift.
 - **Filter:** low-pass (darkens), high-pass (thins, leaves air), band-pass (a coloured hiss). Say the cutoff or centre in Hz, whether it sweeps, and how steep it is.
 - **Envelope:** a short attack (a few ms, or longer for a breath), then an exponential fall. Say how long until it is silent.
-- **Layering and timing:** which voices start together and which are delayed, with the delay in ms. A delay under about 15 ms is heard as one sound with a different colour, not as two.
-- **Level:** the peak of each voice and the sum of all of them. A sound whose layers add past the test's ceiling will clip.
+- **Layering and timing:** which voices start together and which are delayed, with the delay in ms. The article's data points are 11 ms (heard as one click) and 180 ms (heard as two); where the line falls between them is unmeasured, so test it.
+- **Level:** the peak of each voice and the sum of all of them. Add the voice peaks and keep the sum under the repo's chosen ceiling (1.5 in the explosion test; a limit the repo picked, not a measured clipping point).
 
 Match a complaint to a part before you change anything:
 
@@ -42,11 +42,11 @@ Sounds are data in `packages/pixel-engine/src/audio/synth.ts` (and tracks in `tr
 
 ## 4. Prove what the code did
 
-Test against the mocked `AudioContext` in `packages/pixel-engine/test/audio.test.mjs`: the oscillator types, frequencies, filter settings, peak gains, start offsets and stop times each voice created, and that the summed peaks stay under the clipping ceiling. Report real output from the run. This proves the sound matches the description, not that it sounds good.
+Test against the mocked `AudioContext` in `packages/pixel-engine/test/audio.test.mjs`: the oscillator types, frequencies, filter settings, peak gains, start offsets and stop times each voice created, and, for a sound with several voices, add an assertion like the explosion test's that the summed peaks stay under the ceiling; the existing tests do not cover a new sound. Report real output from the run. This proves the sound matches the description, not that it sounds good.
 
 ## 5. Give a person something to hear
 
-1. Render the real output by capturing samples, not by recording a live stream. Run the preset on an `OfflineAudioContext` in headless Chrome against the built `/audio` entry, read the rendered buffer's samples, and write them to a mono 44.1 kHz WAV. A `MediaRecorder` capture of a live context re-encodes the audio, adds timing jitter and records whatever else the page is doing, so it is not the sound the code makes. `node studio/scripts/sound-probe.mjs` shows how to tap output samples.
+1. Render the real output by capturing samples, not by recording a live stream. `createAudio()` makes its own context and takes no offline one, so in headless Chrome stub `globalThis.AudioContext` with a factory that returns a pre-built `OfflineAudioContext` before calling `createAudio()` on the built `/audio` entry, call `startRendering()`, read the rendered buffer's samples, and write them to a mono 44.1 kHz WAV. A `MediaRecorder` capture of a live context re-encodes the audio, adds timing jitter and records whatever else the page is doing, so it is not the sound the code makes. `node studio/scripts/sound-probe.mjs` is a different tool: it needs Chrome and a built studio, drives the Play page and prints the loudest peak of each step from a live context. It does not render a clip.
 2. Put several sounds in one clip with about half a second of silence between them and list the order, so a review box can cite a time. Keep it under 10 s.
 3. Wrap it as mp4 and host it as `.agents/skills/create-pr/reference/attach-evidence.md` says. `gh` cannot upload a video: the mp4 goes on the evidence branch for download, and a human drags it into a PR comment in the browser to make it play inline. Say so in the PR.
 4. Write the human box as a judgment that cites the clip time, what to hear and what a failure sounds like. When you changed a sound, put the old one beside the new one in the clip.

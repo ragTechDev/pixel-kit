@@ -34,16 +34,16 @@ Terms the article explains, useful when describing a sound:
 
 ## Designs tried here, and what is known
 
-The click was redesigned five times. The sources are the repository's git history and the PR 58 test plan. The maintainer's exact words are mostly not written down, and where a reason is not recorded the table says so. Do not offer these again without a new idea.
+The click went through six designs. The sources are the repository's git history, the PR 58 test plan (#58) and the issue that created this skill (#63). The maintainer's exact words are mostly not written down, and where a reason is not recorded the table says so. Do not offer these again without a new idea.
 
-On record: the issue that created this skill quotes "it sounds like static" and "a tap on glass" as the kind of feedback a round of design gets, and PR 58's "Listen to" boxes name a static, a squeak, a thud, a hiss and a buzz as failures.
+On record: #63 quotes "it sounds like static" and "a tap on glass" as the kind of feedback a round of design gets, and PR 58's "Listen to" boxes name a static, a squeak, a thud, a hiss and a buzz as failures.
 
 | Order | Design (commit) | What is recorded |
 |---|---|---|
 | 1 | A square wave falling 1400 to 1000 Hz, 25 ms (original, replaced in `63fca94`) | Replaced in a pop and click redesign. No reason recorded. |
 | 2 | Noise through a 2 kHz high-pass, 10 ms (`63fca94`) | Replaced by the next design. No reason recorded. |
 | 3 | A triangle falling 1000 to 350 Hz plus a narrow band-pass noise tick at 3.5 kHz (`a19a995`) | Replaced by the 2600 Hz sine design. No reason recorded. |
-| 4 | A 2600 Hz sine for 65 ms plus a 4 ms noise burst, the article 1 click (`dc6902b`) | Judged "a tap on glass". Kept under a new name, `clink` ("a fingertip on glass"; `ac17b4a`, `dcf5cba`), so it is a good clink and a rejected click. |
+| 4 | A 2600 Hz sine for 65 ms plus a 4 ms noise burst, the article 1 click (`dc6902b`) | Renamed `tap`, then `clink` ("a fingertip on glass"; `ac17b4a`, `dcf5cba`) and replaced as the click. #63 quotes "a tap on glass" as an example complaint, which fits but is not recorded against this design. |
 | 5 | The same sine plus a 20 ms noise burst through four high-pass stages at 8 kHz (`ac17b4a`) | Replaced the next commit. The history does not say why. "Static" is a plausible complaint for the noise-heavy design, but that is an inference, not a record. |
 | 6 | Two sines, 1050 Hz and 630 Hz 11 ms later, 50 ms each (`dcf5cba`, the current `click`) | The article 2 design, shipped. PR 58 asks the listener for "a crisp mouse-button click made of two short tones" and lists a tap on glass, static, a squeak or a hiss as failures. Not recorded as accepted by ear. |
 
