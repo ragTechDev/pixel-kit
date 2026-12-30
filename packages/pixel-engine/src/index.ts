@@ -15,5 +15,6 @@ export { stepToward, type Point, type Step } from "./steer";
 export { createWanderer, type Wanderer, type WandererOptions } from "./wander";
 export { createTransition, type Transition, type TransitionOptions } from "./transition";
 export { createToss, type Flight, type Toss, type TossOptions } from "./toss";
-export { fitWindow, TARGET_HEIGHT } from "./fit";
+export { fitTouchScreen, fitWindow, TARGET_HEIGHT } from "./fit";
+export type { TouchFitOptions, TouchScreen } from "./fit";
 export { scrollToShow, visibleArea, type Span, type ViewportLike, type VisibleArea } from "./keyboard";

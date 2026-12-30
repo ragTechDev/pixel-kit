@@ -16,7 +16,8 @@ import { gzipSync } from "node:zlib";
 // Raised by 50 B for `audio.stop()` and `audio.playing` (cut one sound off before the next): the audio entry is 2976 -> 3020 B.
 // Raised by about 200 B for `visibleArea` and `scrollToShow` (the part of the window an on-screen keyboard leaves): the core entry is 4293 -> 4458 B; and by about 250 B more for `watchVisibleArea`: the dom entry is 5592 -> 5947 B, and react imports it (5821 -> 6161 B).
 // Raised by about 850 B for seven more track instruments (pulse, hat, flute, strings, piano, bell, pluck): the audio entry is 3022 -> 3847 B.
-const BUDGETS = { "index.js": 4500, "dom.js": 6000, "react.js": 6250, "audio.js": 3900 };
+// Raised by about 330 B for `fitTouchScreen` (a touch screen's zoom, read from the screen): the core entry is 4458 -> 4784 B, and dom and react import it (5947 -> 6257 B, 6161 -> 6470 B).
+const BUDGETS = { "index.js": 4850, "dom.js": 6300, "react.js": 6550, "audio.js": 3900 };
 
 function collect(file, seen = new Set()) {
   if (seen.has(file)) return seen;
