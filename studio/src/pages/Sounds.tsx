@@ -12,7 +12,8 @@ const uses = {
     jump: "A hop or a bounce.",
     hit: "A bump or a knock.",
     footstep: "One step. Vary the pitch a little so a walk does not sound like a loop.",
-    click: "A short, dry click: a button, a menu choice.",
+    tap: "A light tap, like a fingertip on glass: a soft tick.",
+    click: "A crisp mouse-button click: a button, a menu choice.",
     success: "A bright rising jingle: a win, a quest done.",
     fail: "A lower, slower falling phrase: a miss, a loss.",
     explosion: "A thump with a blast of air that darkens and fades: something breaking apart."
