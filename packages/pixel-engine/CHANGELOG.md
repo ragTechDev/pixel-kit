@@ -10,7 +10,7 @@ To draft the next entry from the commit history, run `pnpm changelog pixel-engin
 
 <!-- next-release -->
 
-## [Unreleased]
+## [0.7.0] - 2026-12-30
 
 ### Added
 - **A new `/audio` entry** (`@ragtechdev/pixel-engine/audio`) with synthesised sound and music, and no audio files. `createAudio` gives `play` for a fixed set of sounds (`whoosh`, `pop`, `coin`, `jump`, `hit`, `footstep`, `click`) with optional `pitch` and `volume`, plus `unlock`, `volume` and `muted`; where there is no `AudioContext` it reports `supported: false` and does nothing. `createMusic` plays a plain-data `Track` (a tempo, a scale and patterns of `square`, `triangle` and `noise` steps), and `tracks` has `town`, `house` and `jingle`. No API accepts audio data.
