@@ -24,7 +24,7 @@ test("the soft ones take a colour, in the same shape", () => {
         assert.ok(colorableObjectIds.includes(id), id);
         const plain = buildObject(id);
         const blue = buildObject(id, undefined, "blue");
-        assert.notEqual(blue, plain, id);
+        assert.notDeepEqual(blue.colors, plain.colors, id);
         assert.equal(px(blue), px(plain), `${id} keeps its shape`);
         const custom = buildObject(id, undefined, "#336699");
         assert.equal(px(custom), px(plain));
@@ -36,7 +36,11 @@ test("the soft ones take a colour, in the same shape", () => {
 test("an invalid colour is refused and the object is drawn in its default colours, without an error", () => {
     for (const bad of ["red; drop", "#12", "#gggggg", "#12345", "rgb(1,2,3)", "", "javascript:1", "#ff00ff00"]) {
         assert.equal(parseHex(bad), undefined, bad);
-        for (const id of ["futon", "zabuton", "kotatsu", "paper_lantern"]) assert.equal(buildObject(id, undefined, bad), buildObject(id), `${id} with ${JSON.stringify(bad)}`);
+        for (const id of ["futon", "zabuton", "kotatsu", "paper_lantern"]) {
+            const drawn = buildObject(id, undefined, bad);
+            const plain = buildObject(id);
+            assert.deepEqual([drawn.colors, [...drawn.px]], [plain.colors, [...plain.px]], `${id} with ${JSON.stringify(bad)}`);
+        }
     }
     for (const good of ["#abc", "#aabbcc"]) assert.ok(parseHex(good), good);
 });

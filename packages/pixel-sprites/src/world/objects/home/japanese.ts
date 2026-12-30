@@ -127,6 +127,9 @@ const tokonoma: Family = {
     }
 };
 
+/** The colours a lit paper can be: the dull ones (brown, grey) would read as an unlit lantern. */
+const lanternColors = clothColors.filter((c) => c !== "brown" && c !== "grey");
+
 /** A floor lantern: a wooden frame round a paper screen, lit from inside. */
 const paperLantern: Family = {
     params: {},
@@ -142,7 +145,7 @@ const paperLantern: Family = {
             solid(board(12, 2).rect(0, 0, 12, 2), "wood", 2, 14)
         ];
     },
-    color: { names: clothColors, ramps: () => ["gold"] }
+    color: { names: lanternColors, ramps: () => ["gold"] }
 };
 
 export const japaneseFamilies = { futon, zabuton, chabudai, kotatsu, tansu, tokonoma, paper_lantern: paperLantern } as const satisfies Record<string, Family>;

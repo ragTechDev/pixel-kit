@@ -101,7 +101,7 @@ const campKeywords = {
     shrub: `plant ${words("oleander", "num_num", "hibiscus", "wintersweet", "plumeria", "reeds")}`,
     succulent: `plant ${words("spanish_dagger", "dracaena")}`,
     cactus: `plant ${words("prickly_pear", "columnar_cactus", "barrel_cactus", "cactus_cluster")}`,
-    futon: "bed sleep japanese bedding pillow quilt single double size",
+    futon: "bed sleep japanese bedding pillow quilt",
     zabuton: "cushion pillow seat sit floor japanese",
     chabudai: "table low dining japanese round floor",
     kotatsu: "table low heater warm quilt blanket japanese winter",
