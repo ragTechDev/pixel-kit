@@ -67,7 +67,7 @@ test("schedules notes from the start time, not by accumulating", () => {
     assert.equal(music.playing, true);
     const stepLen = 60 / 120 / 4;
     // Advance in uneven jumps; step times must still land exactly on t0 + n * stepLen.
-    for (const dt of [0.07, 0.013, 0.2, 0.0009, 0.33, 0.41]) { ctx.currentTime += dt; tick(); }
+    for (const dt of [0.07, 0.013, 0.1, 0.0009, 0.05, 0.09, 0.02, 0.06, 0.04, 0.07, 0.013, 0.1, 0.0009, 0.05, 0.09, 0.02, 0.06, 0.04, 0.08, 0.07, 0.1, 0.03, 0.09]) { ctx.currentTime += dt; tick(); }
     const times = sources(ctx).map((s) => s.started);
     assert.ok(times.length >= 4);
     const t0 = 0.05;
@@ -177,14 +177,14 @@ test("rejects anything outside the fixed set", () => {
 test("clamps tempo, root and volume", () => {
     const fast = setup();
     fast.music.play(track({ tempo: 9999, root: 500, patterns: [{ instrument: "square", steps: [0, 0] }] }));
-    fast.ctx.currentTime = 10;
+    fast.ctx.currentTime = 0.06;
     fast.tick();
     const [a, b] = sources(fast.ctx);
     assert.ok(Math.abs(b.started - a.started - 60 / 300 / 4) < 1e-12);
     assert.ok(Math.abs(a.frequency.value - midiToHz(127)) < 1e-9);
     const slow = setup();
     slow.music.play(track({ tempo: 1, patterns: [{ instrument: "square", steps: [0, 0] }] }));
-    slow.ctx.currentTime = 10;
+    slow.ctx.currentTime = 0.5;
     slow.tick();
     const [c, d] = sources(slow.ctx);
     assert.ok(Math.abs(d.started - c.started - 60 / 30 / 4) < 1e-12);
@@ -200,4 +200,31 @@ test("is a no-op when unsupported or locked", () => {
     music.play(track());
     music.stop();
     assert.equal(music.playing, false);
+});
+
+test("changing volume while playing updates the live gain", () => {
+    const { ctx, music } = setup();
+    music.play(track());
+    const bus = ctx.nodes.find((n) => n.kind === "gain");
+    assert.equal(bus.gain.value, 1);
+    music.volume = 0.25;
+    assert.equal(bus.gain.value, 0.25);
+    music.volume = 9;
+    assert.equal(bus.gain.value, 1);
+});
+
+test("a stalled timer skips past steps instead of queueing a burst", () => {
+    const { ctx, music, tick } = setup();
+    music.play(track({ patterns: [{ instrument: "square", steps: [0] }] }));
+    const before = sources(ctx).length;
+    ctx.currentTime = 30; // the timer did not run for 30 seconds
+    tick();
+    const late = sources(ctx).slice(before);
+    assert.ok(late.length <= 2, `queued ${late.length} notes`);
+    const stepLen = 60 / 120 / 4;
+    for (const s of late) {
+        assert.ok(s.started >= 30);
+        const n = Math.round((s.started - 0.05) / stepLen);
+        assert.ok(Math.abs(s.started - (0.05 + n * stepLen)) < 1e-9, "still on the original grid");
+    }
 });

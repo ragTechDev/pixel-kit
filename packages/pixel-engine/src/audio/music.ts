@@ -9,7 +9,11 @@ export type Instrument = "square" | "triangle" | "noise";
 
 export interface TrackPattern {
   instrument: Instrument;
-  /** One entry per step (a sixteenth note): a scale degree (0 is the root), or null for a rest. */
+  /**
+   * One entry per step (a sixteenth note): a scale degree (0 is the root), or null for a rest.
+   * The loop is as long as the longest pattern; a shorter pattern restarts each time it runs out,
+   * so it only stays in step with the others when its length divides the longest.
+   */
   steps: (number | null)[];
   /** 0..1, default 1. */
   volume?: number;
@@ -112,11 +116,13 @@ export function createMusic(audio: Audio, options: MusicOptions = {}): Music {
   };
   let volume = 1;
   let session: { stop(): void } | null = null;
+  let liveBus: GainNode | null = null;
 
-  function start(track: Required<Track>, ctx: Ctx, out: AudioNode): { stop(): void; done(): boolean } {
+  function start(track: Required<Track>, ctx: Ctx, out: AudioNode): { stop(): void } {
     const bus = ctx.createGain();
     bus.gain.value = volume;
     bus.connect(out);
+    liveBus = bus;
     const live = new Set<AudioScheduledSourceNode>();
     const gains = new Set<GainNode>();
     let noise: AudioBuffer | null = null;
@@ -167,6 +173,11 @@ export function createMusic(audio: Audio, options: MusicOptions = {}): Music {
         if (!track.loop && n >= length) break;
         const at = t0 + n * stepLen;
         if (at >= horizon) return;
+        // After a stall (a hidden tab, say) skip steps already in the past rather than playing a burst.
+        if (at < ctx.currentTime) {
+          next++;
+          continue;
+        }
         const pos = n % length;
         for (const p of track.patterns) {
           const degree = p.steps[pos % p.steps.length];
@@ -192,10 +203,11 @@ export function createMusic(audio: Audio, options: MusicOptions = {}): Music {
       live.clear();
       gains.clear();
       bus.disconnect();
+      if (liveBus === bus) liveBus = null;
       if (session === handle_) session = null;
     }
 
-    const handle_ = { stop, done: () => finished };
+    const handle_ = { stop };
     session = handle_;
     pump();
     if (!finished) handle = scheduler.set(pump, TICK_MS);
@@ -219,6 +231,7 @@ export function createMusic(audio: Audio, options: MusicOptions = {}): Music {
     },
     set volume(v) {
       volume = Number.isFinite(v) ? clamp(v, 0, 1) : volume;
+      if (liveBus) liveBus.gain.value = volume;
     },
     get playing() {
       return session !== null;
