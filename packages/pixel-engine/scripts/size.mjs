@@ -14,7 +14,8 @@ import { gzipSync } from "node:zlib";
 // Raised by about 450 B for `attachCross` and `attachHoldButton` (touch pads): the dom entry is 4740 -> 5143 B, and react imports it.
 // Raised by about 700 B for `attachStick` and `stickDirection` (a floating touch stick) and for cancelling the browser's touch handling on pads: the dom entry is 5143 -> 5592 B, and react imports it.
 // Raised by 50 B for `audio.stop()` and `audio.playing` (cut one sound off before the next): the audio entry is 2976 -> 3020 B.
-const BUDGETS = { "index.js": 4300, "dom.js": 5700, "react.js": 5950, "audio.js": 3050 };
+// Raised by about 200 B for `visibleArea` and `scrollToShow` (the part of the window an on-screen keyboard leaves): the core entry is 4293 -> 4458 B; and by about 250 B more for `watchVisibleArea`: the dom entry is 5592 -> 5947 B, and react imports it (5821 -> 6161 B).
+const BUDGETS = { "index.js": 4500, "dom.js": 6000, "react.js": 6250, "audio.js": 3050 };
 
 function collect(file, seen = new Set()) {
   if (seen.has(file)) return seen;
