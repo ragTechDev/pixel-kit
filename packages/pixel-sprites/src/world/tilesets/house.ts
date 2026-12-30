@@ -2,15 +2,15 @@ import { defineTileSet } from "../tileset";
 
 /**
  * Interior tileset: floor and walls. Block keys: f floor, h the far wall (two tiles tall, seen face on), b a floor broken up by a blast
- * (cracks and debris in two corners).
+ * (cracks and debris in two corners), t tatami, w a wooden hallway floor, n genkan stone, j a shoji far wall and u a fusuma far wall.
  *
  * A room in the usual pixel-art view has its far wall face on and the other walls thin, seen from above: `l` and `r` are a column of
  * floor with the left or right wall along it (use them for the rows between the far wall and the near one), and the bottom row is made of
  * `L` and `R` (the near wall with a corner), `F` (the near wall), `E` and `S` (its end on the right and on the left of a gap) and `G`
- * (a gap in the near wall: a doorway, with nothing in it).
+ * (a gap in the near wall: a doorway, with nothing in it). Only the thin part of each of these walls blocks movement (`solidArea`).
  *
  * A Japanese house: `t` tatami, `w` a wooden hallway floor, `n` the stone floor of the entrance hall (genkan), and `j` and `u`, a far wall
- * of shoji (paper in a lattice) and of fusuma (painted sliding panels), which stand where `h` does and block movement the same way. Only the thin part of each wall blocks movement (`solidArea`).
+ * of shoji (paper in a lattice) and of fusuma (painted sliding panels), which stand where `h` does and block movement the same way (the whole tile).
  * Doors, windows, counters, rugs and bookshelves are objects placed on top.
  */
 export const houseTileset = defineTileSet({

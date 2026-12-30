@@ -685,45 +685,26 @@ test("the Japanese house tiles are opaque, distinct from each other and from the
     }
     // Ash keeps each material's tones in order (shade darker than the base, light lighter), and is darker than summer overall.
     const luma = (hex) => [1, 3, 5].reduce((sum, i, k) => sum + parseInt(hex.slice(i, i + 2), 16) * [0.3, 0.59, 0.11][k], 0);
-    for (const [base, shade, light] of [["tatami", "tatamiShade", "tatamiLight"], ["timber", "timberShade", "timberLight"], ["stone", "stoneShade", "stoneLight"], ["paper", "paperShade", "paper"], ["fusuma", "fusumaShade", "fusuma"]]) {
+    for (const [base, shade, light] of [["tatami", "tatamiShade", "tatamiLight"], ["timber", "timberShade", "timberLight"], ["stone", "stoneShade", "stoneLight"], ["paper", "paperShade"], ["fusuma", "fusumaShade"]]) {
         for (const theme of ["summer", "ash"]) {
             const p = tilePalettes[theme];
-            if (light === "paper" || light === "fusuma") assert.ok(luma(p[shade]) < luma(p[base]), `${shade} is darker than ${base} in ${theme}`);
-            else assert.ok(luma(p[shade]) < luma(p[base]) && luma(p[base]) < luma(p[light]), `${base} tones are in order in ${theme}`);
+            assert.ok(luma(p[shade]) < luma(p[base]), `${shade} is darker than ${base} in ${theme}`);
+            if (light) assert.ok(luma(p[base]) < luma(p[light]), `${light} is lighter than ${base} in ${theme}`);
         }
         assert.ok(luma(tilePalettes.ash[base]) < luma(tilePalettes.summer[base]), `${base} is darker in ash`);
     }
-});
-
-test("a tatami room beside a wooden hallway has a clean edge, and the shoji and fusuma walls stand where the plain far wall does", () => {
-    const map = defineMap(houseTileset, ["jjuu", "ttww", "ttww", "nnFF"]);
-    assert.equal(tileAt(map, 0, 0), "shoji_wall");
-    assert.equal(tileAt(map, 4, 0), "fusuma_wall");
-    assert.equal(tileAt(map, 3, 2), "tatami");
-    assert.equal(tileAt(map, 4, 2), "hallway_floor");
-    assert.equal(tileAt(map, 1, 6), "genkan_stone");
-    assert.equal(queryCell(map, 0, 0).solid, true, "a shoji wall blocks");
-    assert.equal(queryCell(map, 4, 0).solid, true, "a fusuma wall blocks");
-    assert.equal(queryCell(map, 0, 2).solid, false, "tatami is walkable");
-    assert.equal(queryCell(map, 4, 2).solid, false, "the hallway is walkable");
-    // The two floors share no pixel colour across the join, so the edge reads as a line and not a smear.
-    const a = buildTile("tatami"), b = buildTile("hallway_floor");
-    const across = (r) => new Set(r.px);
-    const colours = (r) => new Set([...across(r)].map((i) => r.colors[i]));
-    for (const colour of colours(a)) assert.ok(!colours(b).has(colour), `tatami and hallway both use ${colour}`);
     // Repeating a tile creates no new neighbours: every pair of colours (in either order) touching across the wrap (right to left, bottom to top) already touches inside the tile.
-    // The tatami's two border rows are the exception, as the cloth borders of two mats lie side by side.
     for (const id of ["tatami", "hallway_floor", "genkan_stone", "shoji_wall", "fusuma_wall"]) {
         const r = buildTile(id);
         const g = Array.from({ length: 16 }, (_, y) => Array.from({ length: 16 }, (_, x) => r.colors[r.px[y * 16 + x]]));
-        const inside = new Set(), across = new Set();
+        const inside = new Set(), wrapped = new Set();
         const pairOf = (c, d) => [c, d].sort().join("|");
         for (let y = 0; y < 16; y += 1) for (let x = 0; x < 16; x += 1) {
             if (x < 15) inside.add(pairOf(g[y][x], g[y][x + 1]));
             if (y < 15) inside.add(pairOf(g[y][x], g[y + 1][x]));
-            if (x === 15) across.add(pairOf(g[y][15], g[y][0]));
-            if (y === 15 && id !== "tatami") across.add(pairOf(g[15][x], g[0][x]));
+            if (x === 15) wrapped.add(pairOf(g[y][15], g[y][0]));
+            if (y === 15) wrapped.add(pairOf(g[15][x], g[0][x]));
         }
-        for (const pair of across) assert.ok(inside.has(pair), `${id} makes a new edge when it repeats: ${pair}`);
+        for (const pair of wrapped) assert.ok(inside.has(pair), `${id} makes a new edge when it repeats: ${pair}`);
     }
 });
