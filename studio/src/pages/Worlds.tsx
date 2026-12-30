@@ -54,10 +54,10 @@ export function WorldsPage({ route }: { route: Route }) {
     const pixelSize = (zoom ?? fitted) * coarseness;
     const overflows = pixelSize * raster.width > stageWidth && stageWidth > 0;
     const make = (next: { name?: string; kind?: WorldKind; size?: WorldSize }) => {
-        const name = cleanName(next.name ?? settings?.name ?? "") || freshName();
+        const seedName = cleanName(next.name ?? settings?.name ?? "") || freshName();
         const chosen = { kind: next.kind ?? kind, size: next.size ?? span };
         setDraft(chosen);
-        setQuery(route, worldQuery({ name, ...chosen }));
+        setQuery(route, worldQuery({ name: seedName, ...chosen }));
         if (next.name !== undefined) setTyped("");
     };
     const options = [edges !== "hard" && `edges="${edges}"`, variant.size && `size={${variant.size}}`, variant.bits && `bits={${variant.bits}}`, variant.palette && `palette="${variant.palette}"`].filter(Boolean) as string[];

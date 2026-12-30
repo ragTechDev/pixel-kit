@@ -204,13 +204,21 @@ function clearPockets(make: (objects: PlacedObject[]) => TileMap, objects: Place
     for (let round = 0, rounds = objects.length; round <= rounds; round += 1) {
         const seen = reachable(map, start);
         const free = (x: number, y: number) => queryCell(map, x, y)?.solid === false;
-        const standsBetween = (o: PlacedObject) => {
+        // First an object that touches both the shut-in ground and the ground the walker can reach; if two objects together shut it in, one that touches the shut-in ground.
+        const touches = (o: PlacedObject, reached: boolean | undefined) => {
             const { width, height } = objectInfoOf(o.id, o.params);
-            const edge: [number, number][] = [];
-            for (let dy = 0; dy < height; dy += 1) for (let dx = 0; dx < width; dx += 1) if (queryCell(map, o.x + dx, o.y + dy)?.solid) for (const [ax, ay] of around) edge.push([o.x + dx + ax, o.y + dy + ay]);
-            return edge.some(([x, y]) => free(x, y) && !seen.has(`${x},${y}`)) && edge.some(([x, y]) => seen.has(`${x},${y}`));
+            let shut = false;
+            let open = false;
+            for (let dy = 0; dy < height; dy += 1) for (let dx = 0; dx < width; dx += 1) if (queryCell(map, o.x + dx, o.y + dy)?.solid) for (const [ax, ay] of around) {
+                const x = o.x + dx + ax;
+                const y = o.y + dy + ay;
+                if (free(x, y) && !seen.has(`${x},${y}`)) shut = true;
+                if (seen.has(`${x},${y}`)) open = true;
+            }
+            return shut && (reached === undefined || open);
         };
-        const at = objects.findIndex(standsBetween);
+        let at = objects.findIndex((o) => touches(o, true));
+        if (at < 0) at = objects.findIndex((o) => touches(o, undefined));
         if (at < 0) break;
         objects.splice(at, 1);
         map = make(objects);
