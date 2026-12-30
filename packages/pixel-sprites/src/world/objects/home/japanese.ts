@@ -9,7 +9,7 @@ import { byParams, clothColors, type Family } from "../params";
 
 export const futonSizes = ["single", "double"] as const;
 
-/** A futon laid out for the night: a white sheet with a pillow at the head and a quilt folded back from it. */
+/** A futon laid out for the night (a white sheet with the quilt folded back; the camp `mattress` is a bare, quilted one): a white sheet with a pillow at the head and a quilt folded back from it. */
 const futon: Family = {
     params: { size: futonSizes },
     info: (p) => (p.size === "double" ? ground(2, 2) : ground(1, 2)),
@@ -54,7 +54,7 @@ const chabudai: Family = {
         solid(board(2, 4).rect(0, 0, 2, 4), "wood", 5, 10),
         solid(board(2, 4).rect(0, 0, 2, 4), "wood", 25, 10),
         solid(board(30, 8).soft(0, 0, 30, 8), "wood_light", 1, 4),
-        flat(board(24, 1).rect(0, 0, 24, 1), "wood_light", "highlight", 4, 5),
+        flat(board(26, 4).rect(0, 0, 26, 4), "wood_light", "highlight", 3, 5),
         flat(board(30, 1).rect(1, 0, 28, 1), "wood_light", "shadow", 1, 11)
     ])
 };
@@ -114,9 +114,7 @@ const tokonoma: Family = {
             solid(board(10, 18).rect(0, 0, 10, 18), "cloth_sand", 5, 4),
             flat(board(6, 12).rect(0, 0, 6, 12), "cloth_white", "highlight", 7, 6),
             flat(stroke, "cast_iron", "shadow", 7, 7),
-            solid(board(12, 2).rect(0, 0, 12, 2), "wood", 4, 21),
             solid(board(28, 4).soft(0, 0, 28, 4), "wood_light", 2, 27),
-            solid(board(2, 4).rect(0, 0, 2, 4), "wood", 4, 23),
             // The vase, with a few blossoms on a bare twig above it.
             solid(board(8, 8).oval(0, 0, 8, 8), "book_blue", 18, 19),
             solid(board(4, 3).rect(0, 0, 4, 3), "book_blue", 20, 17),

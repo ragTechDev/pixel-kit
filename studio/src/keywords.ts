@@ -105,7 +105,7 @@ const campKeywords = {
 
 /** The furniture of a Japanese living room. */
 const japaneseKeywords = {
-    futon: "bed sleep japanese bedding pillow quilt",
+    futon: "bed sleep japanese bedding pillow quilt single double size",
     zabuton: "cushion pillow seat sit floor japanese",
     chabudai: "table low dining japanese floor",
     kotatsu: "table low heater warm quilt blanket japanese winter",
