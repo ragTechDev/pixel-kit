@@ -10,6 +10,9 @@ To draft the next entry from the commit history, run `pnpm changelog pixel-sprit
 
 <!-- next-release -->
 
+### Added
+- **A Japanese living room**: `futon` (`size`: `single` or `double`), `zabuton`, `chabudai`, `kotatsu`, `tansu`, `tokonoma` and `paper_lantern`, drawn in code from the fixed palettes. The futon, zabuton, kotatsu and paper lantern take a common colour or a validated hex colour; an invalid one is ignored.
+
 ## [0.34.0] - 2026-12-29
 
 ### Added
