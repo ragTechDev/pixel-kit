@@ -119,3 +119,18 @@ test("muted audio schedules no sounds", () => {
     a.play("pop");
     assert.equal(made.osc.length, 0);
 });
+
+test("sounds resume after the context is suspended again and unlock runs again", async () => {
+    const made = install();
+    const a = createAudio();
+    await a.unlock();
+    a.play("pop");
+    assert.equal(made.osc.length, 1);
+    a.context.state = "suspended";
+    a.play("pop");
+    assert.equal(made.osc.length, 1);
+    await a.unlock();
+    assert.equal(a.context.resumed, 2);
+    a.play("pop");
+    assert.equal(made.osc.length, 2);
+});

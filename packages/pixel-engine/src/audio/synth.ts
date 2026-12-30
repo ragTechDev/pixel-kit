@@ -20,7 +20,13 @@ export interface Audio {
   readonly context: AudioContext | null;
   /** The master gain node every sound is routed through, or null when unsupported. */
   readonly output: GainNode | null;
-  /** Resume the context. Call it from a user gesture (a key, a tap). */
+  /**
+   * Resume the context. Call it from a user gesture (a key, a tap). It can be
+   * needed more than once: a browser may suspend the context again (a tab in
+   * the background, an interruption on iOS Safari), and sounds are dropped until
+   * it runs again, so call it from every gesture. It does nothing when the
+   * context is already running.
+   */
   unlock(): Promise<void>;
   /** The master volume, 0..1. */
   volume: number;
