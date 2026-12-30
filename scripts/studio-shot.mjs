@@ -3,7 +3,7 @@
 // Chrome and talks to it over the DevTools protocol with Node's built-in WebSocket (the same way studio/scripts/perf.mjs does).
 //
 //   pnpm build:studio
-//   node scripts/studio-shot.mjs --route "#/library/sounds" --width 900 --out evidence/sounds.png
+//   node scripts/studio-shot.mjs --route "#/sounds" --width 900 --out evidence/sounds.png
 //   node scripts/studio-shot.mjs --route "#/play" --width 360 --height 640 --click "Sound on" --out evidence/play-phone.png
 //
 // Options: --route (a hash route, default "#/"), --width (default 1000), --height (default 800), --full (the whole page,

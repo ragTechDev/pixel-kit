@@ -37,7 +37,7 @@ For a change to the studio, build it and take pictures of the routes it touches,
 
 ```sh
 pnpm build:studio
-node scripts/studio-shot.mjs --route "#/library/sounds" --width 1000 --out evidence/sounds-1000.png
+node scripts/studio-shot.mjs --route "#/sounds" --width 1000 --out evidence/sounds-1000.png
 node scripts/studio-shot.mjs --route "#/play" --width 360 --height 640 --out evidence/play-360.png
 ```
 

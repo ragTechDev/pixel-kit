@@ -16,7 +16,7 @@ Make a screenshot of the built studio:
 
 ```sh
 pnpm build:studio
-node scripts/studio-shot.mjs --route "#/library/sounds" --width 1000 --out evidence/sounds-1000.png
+node scripts/studio-shot.mjs --route "#/sounds" --width 1000 --out evidence/sounds-1000.png
 node scripts/studio-shot.mjs --route "#/play" --width 360 --height 640 --click "Sound on" --out evidence/play-360.png
 ```
 
