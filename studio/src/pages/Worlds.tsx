@@ -1,9 +1,9 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { PixelImage } from "@ragtechdev/pixel-sprites/react";
 import { TILE_SIZE, defaultTileTheme, tileEdges, type TileEdges, buildMap, defineMap, mapTileSize, toMapVariant } from "@ragtechdev/pixel-sprites";
 import { useWidth } from "../hooks";
 import { damageOf, setQuery, worldKeys, themeOf, tileColorsOf, variantOf, type Route } from "../router";
-import { cleanName, freshName } from "../seedName";
+import { cleanName, freshName } from "../seed";
 import { defaultKind, defaultSize, generateWorld, kindLabels, sizeLabels, worldCode, worldFromQuery, worldKinds, worldQuery, worldSizes, type WorldKind, type WorldSize } from "../worldGenerator";
 import { CustomColours } from "../CustomColours";
 import { recolor, type ColorMap } from "../recolor";
@@ -39,10 +39,11 @@ export function WorldsPage({ route }: { route: Route }) {
     const full = buildMap(map, theme, colors, { edges });
     const mapped = toMapVariant(full, variant);
     // These pickers recolour the picture and what you save; the code above only has the tile colours and seasons.
-    const [custom, setCustom] = useState<ColorMap>({});
+    const [edits, setEdits] = useState<{ key: string; colours: ColorMap }>({ key: "", colours: {} });
     // Single-colour edits belong to the map they were made on, however the map changed (a button, Back or a new link).
     const mapKey = generated ? `${settings!.name}/${settings!.kind}/${settings!.size}` : name;
-    useEffect(() => setCustom({}), [mapKey]);
+    const custom = edits.key === mapKey ? edits.colours : {};
+    const setCustom = (colours: ColorMap) => setEdits({ key: mapKey, colours });
     const raster = recolor(mapped, custom);
     const tiles = mapTileSize(map);
 
@@ -54,7 +55,9 @@ export function WorldsPage({ route }: { route: Route }) {
     const overflows = pixelSize * raster.width > stageWidth && stageWidth > 0;
     const make = (next: { name?: string; kind?: WorldKind; size?: WorldSize }) => {
         const name = cleanName(next.name ?? settings?.name ?? "") || freshName();
-        setQuery(route, worldQuery({ name, kind: next.kind ?? kind, size: next.size ?? span }));
+        const chosen = { kind: next.kind ?? kind, size: next.size ?? span };
+        setDraft(chosen);
+        setQuery(route, worldQuery({ name, ...chosen }));
         if (next.name !== undefined) setTyped("");
     };
     const options = [edges !== "hard" && `edges="${edges}"`, variant.size && `size={${variant.size}}`, variant.bits && `bits={${variant.bits}}`, variant.palette && `palette="${variant.palette}"`].filter(Boolean) as string[];
@@ -78,9 +81,9 @@ export function WorldsPage({ route }: { route: Route }) {
                 <form className="tools" style={{ marginBottom: 8 }} onSubmit={(e) => { e.preventDefault(); if (!typed || cleanName(typed)) make({ name: cleanName(typed) || freshName() }); }}>
                     <button type="submit" className="btn primary">Generate world</button>
                     <label>Seed name
-                        <input className="search" style={{ width: 240 }} type="text" maxLength={40} placeholder={settings?.name ?? "amber-fox-lantern"} aria-label="Seed name" value={typed} onChange={(e) => setTyped(e.target.value)} />
-                        {typed && !cleanName(typed) && <span className="muted"> Use letters or digits.</span>}
+                        <input aria-describedby="seed-hint" className="search" style={{ width: 240 }} type="text" maxLength={40} placeholder={settings?.name ?? "amber-fox-lantern"} aria-label="Seed name" value={typed} onChange={(e) => setTyped(e.target.value)} />
                     </label>
+                    <span id="seed-hint" className="muted" role="status">{typed && !cleanName(typed) ? "Use letters or digits." : ""}</span>
                     {!settings && <span className="muted">Kind and Size apply to the next world you generate.</span>}
                 </form>
                 <VariantBar route={route} themes damage={!generated} native={{ width: 16, height: 16 }} sizeLabel="Pixels per tile" />

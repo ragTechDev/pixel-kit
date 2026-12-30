@@ -14,7 +14,7 @@ let lib;
 before(async () => {
     const bundle = await build({
         stdin: {
-            contents: `export * from "./src/worldGenerator"; export { buildMap, tileThemes, queryCell, mapTileSize } from "@ragtechdev/pixel-sprites"; export { href } from "./src/router";`,
+            contents: `export * from "./src/worldGenerator"; export { buildMap, tileThemes, queryCell, mapTileSize, defineMap, townTileset, houseTileset, resolveBuildingConfig as resolve } from "@ragtechdev/pixel-sprites"; export { href } from "./src/router";`,
             resolveDir: fileURLToPath(new URL("..", import.meta.url)),
             loader: "ts"
         },
@@ -159,4 +159,15 @@ test("a world's name, kind and size stay in links on the Worlds page only", () =
     assert.equal(link(["worlds"]), "#/worlds?palette=autumn&world=amber-fox-lantern&kind=house&span=small");
     for (const page of ["icons", "tiles", "docs", "play", "sounds"]) assert.equal(link([page]), `#/${page}?palette=autumn`);
     assert.equal(lib.href(["worlds"], route, { world: undefined, kind: undefined, span: undefined }), "#/worlds?palette=autumn");
+});
+
+test("the code for a generated map, run as written, makes the map on the page", () => {
+    for (const kind of gen.worldKinds) for (const size of gen.worldSizes) for (let i = 0; i < 20; i += 1) {
+        const world = make(`code-${i}`, kind, size);
+        const body = gen.worldCode(world).replace(/^import .*$/m, "").replace(/^const map = /m, "return ").replace(/\/\/ A walker.*$/m, "");
+        const made = new Function("defineMap", "townTileset", "houseTileset", body)(lib.defineMap, lib.townTileset, lib.houseTileset);
+        assert.deepEqual(made.rows, world.map.rows);
+        assert.deepEqual(made.objects, world.map.objects);
+        assert.deepEqual(made.buildings.map((b) => ({ ...b, config: lib.resolve(b.config) })), world.map.buildings.map((b) => ({ ...b, config: lib.resolve(b.config) })));
+    }
 });

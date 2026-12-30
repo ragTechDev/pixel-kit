@@ -2,8 +2,7 @@
 // own tilesets, objects and buildings through `defineMap`, so a map it makes is a map anyone could have written by hand. The same name, kind
 // and size always give the same map. A name, a kind and a size are all the settings there are, and all of them are checked before they are used.
 import { buildingBox, buildingColors, defaultBuildingConfig, defineMap, houseTileset, mapTileSize, objectInfoOf, queryCell, townTileset, type BuildingConfig, type PlacedBuilding, type PlacedObject, type TileMap } from "@ragtechdev/pixel-sprites";
-import { cleanName, seedFromName } from "./seedName";
-import { random } from "./trackGenerator";
+import { cleanName, random, seedFromName } from "./seed";
 
 /** What the world is: a village street under the open sky, or one room indoors. */
 export const worldKinds = ["town", "house"] as const;
