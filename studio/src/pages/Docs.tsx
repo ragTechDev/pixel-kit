@@ -772,6 +772,10 @@ music.stop();             // music.playing says whether one is going`} />
         { instrument: "triangle", steps: [0, null, null, null, 4, null, null, null] }
     ]
 });`} />
+            <p>
+                You do not have to write the numbers by hand: <a href="#/sounds">Make a track</a> on the Sounds page is a step grid that plays what you build and writes the code, typed for a game of your own, or as an entry for the kit's own <code>tracks</code>.
+                A track from there is checked against the same limits as <code>music.play</code>: up to 8 patterns, the three instruments, and steps that are whole scale degrees or <code>null</code>.
+            </p>
             <h2>In a game</h2>
             <p>
                 Keep the world free of sound and let the page decide. The <a href="#/play/code">Play world</a> reports what happens (a footstep as each foot lands, a door, the change of season, speaking to a character, giving, picking up, putting down, a bump, the till and a bite, petting an animal, and the map the hero arrives in, so the page can change the music) through one optional callback, <code>onSound</code>,
