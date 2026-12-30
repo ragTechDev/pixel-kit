@@ -9,7 +9,8 @@ const system = createSoundSystem({
         return { audio, music: createMusic(audio) };
     },
     available: () => typeof window !== "undefined" && ("AudioContext" in window || "webkitAudioContext" in window),
-    storage: typeof localStorage === "undefined" ? undefined : localStorage
+    storage: typeof localStorage === "undefined" ? undefined : localStorage,
+    track: (name) => (tracks as Record<string, Track | undefined>)[name]
 });
 
 export const soundSupported = system.supported;
@@ -25,6 +26,14 @@ export const playEvent = (event: PlayEvent, detail?: PlayEventDetail) => system.
 
 export const trackNames = () => Object.keys(tracks ?? {}) as Array<keyof typeof tracks>;
 export const trackOf = (name: string): Track | undefined => (tracks as Record<string, Track | undefined>)[name];
+
+/** The world's music plays while this is mounted (the Play page and its handheld): the town tune outdoors and the house tune in every interior. */
+export function useWorldMusic() {
+    useEffect(() => {
+        system.openWorld();
+        return () => system.closeWorld();
+    }, []);
+}
 
 export function useMuted(): boolean {
     return useSyncExternalStore(system.subscribe, system.muted, () => true);

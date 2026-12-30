@@ -5,7 +5,7 @@ import { createPlay, DESKTOP_VIEW, HANDHELD_VIEW, type Play } from "../play/game
 import { FullscreenButton, Handheld } from "../play/Handheld";
 import { PlayCanvas } from "../play/PlayCanvas";
 import { SoundToggle } from "../play/SoundToggle";
-import { playEvent, useUnlockOnGesture } from "../sound";
+import { playEvent, useUnlockOnGesture, useWorldMusic } from "../sound";
 import { useFullscreen, useHandheld, useMediaQuery, useViewport, useWidth } from "../hooks";
 import { href, setQuery, themeOf, type Route } from "../router";
 import { Chips, CodeBlock } from "../ui";
@@ -73,6 +73,7 @@ export function PlayPage({ route }: { route: Route }) {
     );
     // Sound starts with the first key, click or tap on the page: a browser allows nothing sooner.
     useUnlockOnGesture();
+    useWorldMusic();
     // The game reads this on every frame, so changing the season needs no restart.
     play.options.theme = theme;
     // #/play/code is a link straight to the code, for a phone where the demo on the home page is already the whole game.
@@ -118,7 +119,7 @@ export function PlayPage({ route }: { route: Route }) {
                     onPick={(next) => next && setQuery(route, { theme: next === defaultTileTheme ? undefined : next })}
                 />
                 <p className="muted">
-                    Keys: arrows or WASD walk, Z or Space is A (speak to the character in front, who turns to face you and gets a comment over their head, or a heart if you were holding something, which you give them, or pick a crop or a tree's fruit and hold it; A again puts it down), hold X for B (run), and Enter is START (change the season). Sound starts off: press Sound on to hear a footstep as each foot lands, a pop when you speak to someone or pet an animal, a coin when you pick something up, a soft thud when you put it down or go through a door, a chime when you give something, a clink when an animal takes food, a bump when you walk into something solid, and a whoosh when the season changes (Sound off turns them off again, and the choice is kept).
+                    Keys: arrows or WASD walk, Z or Space is A (speak to the character in front, who turns to face you and gets a comment over their head, or a heart if you were holding something, which you give them, or pick a crop or a tree's fruit and hold it; A again puts it down), hold X for B (run), and Enter is START (change the season). Sound starts off: press Sound on to hear a footstep as each foot lands, a pop when you speak to someone or pet an animal, a coin when you pick something up, a soft thud when you put it down or go through a door, a chime when you give something, a clink when an animal takes food, a bump when you walk into something solid, and a whoosh when the season changes. Quiet music plays under it all, the town tune outdoors and the house tune inside the restaurant and the grocer, and it changes as you go through a door. Sound off turns it all off again, and the choice is kept.
                     Water, trees, walls and the other characters stop you, because collision reads the same tile and object data that drew the map.
                 </p>
                 <p className="muted">On a phone this page becomes a handheld console, with a pad and A, B and START buttons on screen.</p>

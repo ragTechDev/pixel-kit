@@ -6,6 +6,8 @@ import { build } from "esbuild";
 
 let createSoundSystem;
 let soundMap;
+let musicFor;
+let MUSIC_LEVEL;
 
 before(async () => {
     const bundle = await build({
@@ -16,7 +18,7 @@ before(async () => {
         platform: "node",
         logLevel: "silent"
     });
-    ({ createSoundSystem, soundMap } = await import(`data:text/javascript;base64,${Buffer.from(bundle.outputFiles[0].text).toString("base64")}`));
+    ({ createSoundSystem, soundMap, musicFor, MUSIC_LEVEL } = await import(`data:text/javascript;base64,${Buffer.from(bundle.outputFiles[0].text).toString("base64")}`));
 });
 
 /** A stub of the engine's audio and music, recording what it is asked. */
@@ -38,15 +40,16 @@ function stub({ supported = true, unlockFails = false, stuck = false } = {}) {
         playing: false,
         stop: () => { log.music.push(["effects-stop"]); audio.playing = false; }
     };
-    const music = { playing: false, volume: 1, play: (track) => log.music.push(["play", track]), stop: () => log.music.push(["stop"]) };
+    const music = { playing: false, volume: 1, play: (track) => { music.playing = true; log.music.push(["play", track, music.volume]); }, stop: () => { music.playing = false; log.music.push(["stop"]); } };
     const deps = {
         create() {
             log.created += 1;
             return { audio, music };
         },
-        available: () => true
+        available: () => true,
+        track: (name) => ({ name })
     };
-    return { log, deps, context };
+    return { log, deps, context, music };
 }
 const memory = () => {
     const data = new Map();
@@ -172,7 +175,7 @@ test("stopping the music makes no audio and needs no unlock, and playing a track
     const track = { tempo: 100, scale: [0], root: 60, patterns: [] };
     await sound.previewTrack(track);
     assert.equal(log.unlocked, 1);
-    assert.deepEqual(log.music, [["play", track]]);
+    assert.deepEqual(log.music, [["play", track, 1]]);
 });
 
 test("where the audio cannot be made or is unsupported, every call is a quiet no-op", async () => {
@@ -321,4 +324,78 @@ test("the Sound switch is greyed out while off, normal while on, in every place 
     // One component serves the Play page (.btn), the handheld and the full-screen overlay (.gb-exit), so all three get the rule.
     assert.match(read("pages/Play.tsx"), /<SoundToggle className="btn" \/>/);
     assert.equal((read("play/Handheld.tsx").match(/<SoundToggle \/>/g) ?? []).length, 2);
+});
+
+test("each map plays one tune: the town outdoors, the house in every interior", () => {
+    assert.equal(musicFor("town"), "town");
+    assert.equal(musicFor("restaurant"), "house");
+    assert.equal(musicFor("grocer"), "house");
+    assert.equal(musicFor("any-new-interior"), "house");
+    assert.ok(MUSIC_LEVEL > 0 && MUSIC_LEVEL <= 0.4, "the music sits well below the effects");
+});
+
+const tunes = (log) => log.music.filter((m) => m[0] === "play").map((m) => m[1].name);
+
+test("the world's music follows the map, only while Sound is on and the audio runs, and one track plays at a time", async () => {
+    const { log, deps, music } = stub();
+    const sound = createSoundSystem({ ...deps, storage: memory() });
+    sound.openWorld();
+    sound.playEvent("place", { place: "town" });
+    assert.deepEqual(tunes(log), [], "silent before Sound is on");
+    await sound.turnOn();
+    assert.deepEqual(tunes(log), ["town"], "turning Sound on starts the tune of the map the hero is in");
+    assert.equal(log.music.find((m) => m[0] === "play")[2], MUSIC_LEVEL, "at the world's music level");
+    sound.playEvent("place", { place: "town" });
+    assert.deepEqual(tunes(log), ["town"], "arriving in the same map again does not restart it");
+    sound.playEvent("place", { place: "restaurant" });
+    assert.deepEqual(tunes(log), ["town", "house"], "a door to an interior switches to the house tune, replacing the town tune");
+    sound.playEvent("place", { place: "town" });
+    assert.deepEqual(tunes(log), ["town", "house", "town"]);
+    sound.setMuted(true);
+    assert.equal(music.playing, false, "turning Sound off stops the music");
+    sound.playEvent("place", { place: "grocer" });
+    assert.equal(music.playing, false, "and a door while it is off starts nothing");
+    await sound.turnOn();
+    assert.deepEqual(tunes(log).slice(-1), ["house"], "turning it on again resumes the tune for the current map");
+    sound.closeWorld();
+    assert.equal(music.playing, false, "leaving the page stops it");
+});
+
+test("the world's music waits for a running audio context and for the Play page", async () => {
+    const stuck = stub({ stuck: true });
+    const sound = createSoundSystem({ ...stuck.deps, storage: memory() });
+    sound.openWorld();
+    await sound.turnOn();
+    assert.equal(sound.state(), "waiting");
+    assert.deepEqual(tunes(stuck.log), [], "no music while the browser keeps the audio suspended");
+    stuck.context.state = "running";
+    await sound.gesture({ type: "keydown", key: "ArrowUp" });
+    assert.deepEqual(tunes(stuck.log), ["town"], "the first working gesture starts it");
+    const away = stub();
+    const other = createSoundSystem({ ...away.deps, storage: memory() });
+    await other.turnOn();
+    other.playEvent("place", { place: "town" });
+    assert.deepEqual(tunes(away.log), [], "no music when the Play page is not open (the front page demo)");
+});
+
+test("a track preview on the Sounds page replaces the world's music, and the world takes it back", async () => {
+    const { log, deps, music } = stub();
+    const sound = createSoundSystem({ ...deps, storage: memory() });
+    sound.openWorld();
+    await sound.turnOn();
+    sound.closeWorld();
+    await sound.previewTrack({ name: "jingle" });
+    assert.deepEqual(tunes(log), ["town", "jingle"]);
+    assert.equal(log.music.at(-1)[2], 1, "a preview plays at its own level");
+    await sound.previewTrack(undefined);
+    assert.equal(music.playing, false);
+    sound.openWorld();
+    assert.deepEqual(tunes(log).slice(-1), ["town"], "back on the Play page the right tune restarts");
+});
+
+test("the front page never starts the world's music", async () => {
+    const { readFileSync } = await import("node:fs");
+    const read = (f) => readFileSync(fileURLToPath(new URL(`../src/${f}`, import.meta.url)), "utf8");
+    assert.ok(!/useWorldMusic/.test(read("pages/Home.tsx")));
+    assert.match(read("pages/Play.tsx"), /useWorldMusic\(\)/);
 });

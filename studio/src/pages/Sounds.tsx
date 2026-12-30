@@ -172,7 +172,7 @@ export function SoundsPage() {
                 <h1>Sounds <span className="muted">({total})</span></h1>
                 <p className="muted" style={{ maxWidth: 720 }}>
                     {effects.length} sound effects and the built-in tunes, all made in the browser from oscillators and noise, so there are no audio files to download or to license. Press Play to hear one, and More details for its code.
-                    A browser will not play before a click, a key or a tap, and Play is one. Only one sound plays at a time: starting another stops the last. The Play world uses footstep, thud, whoosh, pop, coin, success, clink, click and hit.
+                    A browser will not play before a click, a key or a tap, and Play is one. Only one sound plays at a time: starting another stops the last. The Play world plays the town and house tracks quietly under it, and uses footstep, thud, whoosh, pop, coin, success, clink, click and hit.
                 </p>
                 {!supported && <p role="status">This browser cannot make sound, so Play does nothing.</p>}
                 <input className="search" type="search" placeholder={`Search ${total} sounds`} aria-label="Search sounds" value={query} onChange={(e) => setQuery(e.target.value)} />

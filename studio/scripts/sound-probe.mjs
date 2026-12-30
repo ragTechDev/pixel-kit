@@ -243,6 +243,9 @@ if (toggle && /off/i.test(labelBefore ?? "")) {
   console.log(`Sound button after the click: ${JSON.stringify(await state())}`);
 }
 
+// The town tune on its own, after the click's own sound has died away.
+await sleep(700);
+await step("town music alone", async () => sleep(1500));
 // Focus the world, as a player would, then walk.
 const canvas = await centre(`document.querySelector("canvas")`);
 if (canvas) await click(canvas);
@@ -253,12 +256,15 @@ await step("walk (footsteps)", async () => {
 await step("walk through the door (thud)", async () => {
   await hold("ArrowUp", 2200);
 });
+await step("house music alone (inside)", async () => sleep(1500));
 await step("press Enter (season change)", async () => hold("Enter", 120));
 const result = {
   footstep: report.find((r) => r.step.startsWith("walk (")).peak,
   door: report.find((r) => r.step.includes("door")).peak,
-  season: report.find((r) => r.step.includes("season")).peak
+  season: report.find((r) => r.step.includes("season")).peak,
+  musicTown: report.find((r) => r.step.startsWith("town music"))?.peak,
+  musicHouse: report.find((r) => r.step.startsWith("house music"))?.peak
 };
 // The door step also holds the footsteps on the way to it: a peak louder than the footsteps alone is the thud.
 console.log(JSON.stringify(result));
-process.exit(Object.values(result).some((p) => p === -Infinity) ? 1 : 0);
+process.exit([result.footstep, result.door, result.season].some((p) => p === -Infinity) ? 1 : 0);

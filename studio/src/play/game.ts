@@ -49,13 +49,16 @@ export interface PlayOptions {
  * `contactLeft` or `contactRight`), so running steps faster. `bump` is walking into something solid (water, a tree, a wall, a character, the edge
  * of the map), at most once every 0.6 s while a key is held. `talk` is speaking to a character, `give` handing one the held item, `pet` a
  * heart or a comment from an animal, `feed` an animal taking food, `pickup` taking a crop or a tree's fruit, `putdown` setting the held item
- * down, `eat` a bite, `menu` opening the till's menu and `order` choosing a dish.
+ * down, `eat` a bite, `menu` opening the till's menu, `order` choosing a dish, and `place` the hero arriving in a map (at the start and
+ * after every door), with `detail.place` its id, so a page can change the music.
  */
-export type PlayEvent = "step" | "door" | "season" | "talk" | "give" | "pet" | "feed" | "pickup" | "putdown" | "eat" | "menu" | "order" | "bump";
+export type PlayEvent = "step" | "door" | "season" | "talk" | "give" | "pet" | "feed" | "pickup" | "putdown" | "eat" | "menu" | "order" | "bump" | "place";
 
 /** Extra for an event: which foot a `step` is, so a page can vary its pitch from one foot to the other. */
 export interface PlayEventDetail {
     foot?: "left" | "right";
+    /** For `place`: the id of the map the hero is now in. */
+    place?: string;
 }
 
 export interface Play {
@@ -305,6 +308,7 @@ export function createPlay(options: PlayOptions = { theme: "summer" }, view: Vie
         return {
             enter() {
                 current = place.id;
+                options.onSound?.("place", { place: place.id });
                 popups.clear();
                 choosing = undefined;
                 hero.teleport(spawn.x * TILE_SIZE, spawn.y * TILE_SIZE, spawn.facing);

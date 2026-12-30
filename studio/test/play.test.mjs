@@ -1598,3 +1598,20 @@ test("petting an animal sounds a pet", () => {
     tick();
     assert.deepEqual(heard.map((h) => h.event).filter((e) => e !== "step" && e !== "bump"), ["pet"]);
 });
+
+test("the world reports the map the hero is in at the start and after every door, so a page can change the music", () => {
+    const { p, heard, tick } = listen();
+    tick();
+    const places = () => heard.filter((h) => h.event === "place").map((h) => h.detail.place);
+    assert.deepEqual(places(), ["town"], "the town at the start");
+    holdThroughDoor(p, "up");
+    assert.equal(p.place(), "restaurant");
+    holdThroughDoor(p, "down");
+    assert.equal(p.place(), "town");
+    put(p, 12, 13, "up");
+    holdThroughDoor(p, "up");
+    assert.equal(p.place(), "grocer");
+    assert.deepEqual(places(), ["town", "restaurant", "town", "grocer"], "once for each arrival, outdoors or in");
+    // The id is what the page maps to a tune: only the town is outdoors.
+    assert.deepEqual(Object.keys(maps.places).sort(), ["grocer", "restaurant", "town"]);
+});

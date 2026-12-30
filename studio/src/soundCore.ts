@@ -11,7 +11,21 @@ export interface SoundDeps {
     storage?: Pick<Storage, "getItem" | "setItem">;
     /** A clock in milliseconds, for the pause between repeats of one event. Defaults to `Date.now`; a test passes its own. */
     now?: () => number;
+    /** The built-in track of this name, for the world's music. Without it the world has no music. */
+    track?: (name: MusicName) => Track | undefined;
 }
+
+export type MusicName = "town" | "house";
+
+/**
+ * Which tune a map plays: the town (the one outdoor map) plays `town`, and every interior (the restaurant, the grocer, and any map added later)
+ * plays `house`. No DOM, so a test can pin it.
+ */
+export const OUTDOOR_MAPS: readonly string[] = ["town"];
+export const musicFor = (place: string): MusicName => (OUTDOOR_MAPS.includes(place) ? "town" : "house");
+
+/** The world's music is this much of the tune's own level, so the footsteps and every effect stay on top of it. */
+export const MUSIC_LEVEL = 0.4;
 
 type Sound = [SoundName, { pitch?: number; volume?: number }?];
 
@@ -20,7 +34,7 @@ type Sound = [SoundName, { pitch?: number; volume?: number }?];
  * event may sound again (a step is paced by the walk itself, so it has none). Volumes are below 1 so the footsteps, which come most often, stay the
  * main thing you hear and nothing here clips.
  */
-export const soundMap: Record<PlayEvent, { sound: (detail?: PlayEventDetail) => Sound; gap: number }> = {
+export const soundMap: Record<Exclude<PlayEvent, "place">, { sound: (detail?: PlayEventDetail) => Sound; gap: number }> = {
     // One foot at a time: the left a touch lower than the right, and a little random so a walk does not sound like a loop.
     step: { gap: 0, sound: (d) => ["footstep", { pitch: (d?.foot === "left" ? 0.92 : d?.foot === "right" ? 1.06 : 1) + (Math.random() - 0.5) * 0.06, volume: 0.8 }] },
     door: { gap: 300, sound: () => ["thud"] },
@@ -100,6 +114,8 @@ export function createSoundSystem(deps: SoundDeps) {
     let latest = 0;
     /** Silences the last preview, effect or tune, so only one sounds at a time. */
     const silence = () => {
+        owner = undefined;
+        worldTrack = undefined;
         try {
             made?.audio.stop?.();
             made?.music.stop();
@@ -110,6 +126,36 @@ export function createSoundSystem(deps: SoundDeps) {
 
     const now = deps.now ?? Date.now;
     const lastAt = new Map<PlayEvent, number>();
+
+    // One music player, and who is using it: the world (the track of the map the hero is in) or a preview button on the Sounds page. The world
+    // plays only while its page is open, Sound is on and the audio runs; a preview replaces it, and the world takes it back when it is asked to.
+    let owner: "world" | "preview" | undefined;
+    let worldOpen = false;
+    let place = "town";
+    let worldTrack: MusicName | undefined;
+    const syncMusic = () => {
+        const want = worldOpen && !muted && unlocked && running() ? musicFor(place) : undefined;
+        try {
+            if (!want) {
+                if (owner === "world") {
+                    made?.music.stop();
+                    owner = undefined;
+                    worldTrack = undefined;
+                }
+                return;
+            }
+            if (owner === "world" && worldTrack === want && made?.music.playing) return;
+            const track = deps.track?.(want);
+            const sound = get();
+            if (!track || !sound) return;
+            sound.music.volume = MUSIC_LEVEL;
+            sound.music.play(track);
+            owner = "world";
+            worldTrack = want;
+        } catch {
+            // Quiet.
+        }
+    };
 
     return {
         /** Whether sound is possible here. Does not make the audio. */
@@ -138,7 +184,10 @@ export function createSoundSystem(deps: SoundDeps) {
             const ready = await unlock();
             if (mine !== latest || !ready) return false;
             try {
-                get()?.music.play(track);
+                const sound = get();
+                if (sound) sound.music.volume = 1;
+                sound?.music.play(track);
+                owner = "preview";
                 return true;
             } catch {
                 return false;
@@ -162,6 +211,16 @@ export function createSoundSystem(deps: SoundDeps) {
                 // Private browsing: the choice lasts until the page closes.
             }
             changed();
+            syncMusic();
+        },
+        /** The Play page is open: its map's tune plays whenever Sound is on and the audio runs. Call `closeWorld` when it goes. */
+        openWorld() {
+            worldOpen = true;
+            syncMusic();
+        },
+        closeWorld() {
+            worldOpen = false;
+            syncMusic();
         },
         /** Turns the world's sound on. Call it from the click that asks for it: that click is the gesture that starts the audio. */
         async turnOn() {
@@ -175,6 +234,7 @@ export function createSoundSystem(deps: SoundDeps) {
             // The audio starts inside this click. A short click then proves it to the player at once.
             unlocked = await unlock();
             changed();
+            syncMusic();
             if (unlocked) {
                 try {
                     get()?.audio.play("click");
@@ -201,10 +261,17 @@ export function createSoundSystem(deps: SoundDeps) {
             const was = unlocked;
             unlocked = await unlock();
             if (unlocked !== was) changed();
+            syncMusic();
             return unlocked;
         },
         /** Plays what the world reports. Silent while muted and before a gesture has started the audio. */
         playEvent(event: PlayEvent, detail?: PlayEventDetail) {
+            if (event === "place") {
+                // Remembered even while silent, so the right tune starts the moment sound can.
+                place = detail?.place ?? place;
+                syncMusic();
+                return;
+            }
             if (muted || !unlocked || !running()) return;
             const entry = soundMap[event];
             if (!entry) return;
