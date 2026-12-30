@@ -1,5 +1,5 @@
 import type { Audio, Music, SoundName, Track } from "@ragtechdev/pixel-engine/audio";
-import type { PlayEvent } from "./play/game";
+import type { PlayEvent, PlayEventDetail } from "./play/game";
 
 /** What the studio's sound needs from outside, so a test can give it a stub and no DOM. */
 export interface SoundDeps {
@@ -9,7 +9,33 @@ export interface SoundDeps {
     available(): boolean;
     /** Where the mute choice is kept between visits. */
     storage?: Pick<Storage, "getItem" | "setItem">;
+    /** A clock in milliseconds, for the pause between repeats of one event. Defaults to `Date.now`; a test passes its own. */
+    now?: () => number;
 }
+
+type Sound = [SoundName, { pitch?: number; volume?: number }?];
+
+/**
+ * What each thing the world reports sounds like, built only from the engine's twelve sounds, and the least time in milliseconds before the same
+ * event may sound again (a step is paced by the walk itself, so it has none). Volumes are below 1 so the footsteps, which come most often, stay the
+ * main thing you hear and nothing here clips.
+ */
+export const soundMap: Record<PlayEvent, { sound: (detail?: PlayEventDetail) => Sound; gap: number }> = {
+    // One foot at a time: the left a touch lower than the right, and a little random so a walk does not sound like a loop.
+    step: { gap: 0, sound: (d) => ["footstep", { pitch: (d?.foot === "left" ? 0.92 : d?.foot === "right" ? 1.06 : 1) + (Math.random() - 0.5) * 0.06, volume: 0.8 }] },
+    door: { gap: 300, sound: () => ["thud"] },
+    season: { gap: 300, sound: () => ["whoosh"] },
+    talk: { gap: 250, sound: () => ["pop", { volume: 0.7 }] },
+    give: { gap: 250, sound: () => ["success", { volume: 0.8 }] },
+    pet: { gap: 250, sound: () => ["pop", { pitch: 1.3, volume: 0.6 }] },
+    feed: { gap: 250, sound: () => ["clink", { volume: 0.8 }] },
+    pickup: { gap: 250, sound: () => ["coin", { volume: 0.8 }] },
+    putdown: { gap: 250, sound: () => ["thud", { volume: 0.5 }] },
+    eat: { gap: 200, sound: () => ["pop", { pitch: 0.7, volume: 0.6 }] },
+    menu: { gap: 250, sound: () => ["click", { volume: 0.7 }] },
+    order: { gap: 250, sound: () => ["coin", { volume: 0.8 }] },
+    bump: { gap: 300, sound: () => ["hit", { volume: 0.5 }] }
+};
 
 /** Keys that are not a user activation to a browser: pressing one alone does not let a page start sound. */
 const NOT_A_GESTURE = new Set(["Shift", "Control", "Alt", "AltGraph", "Meta", "CapsLock", "Escape", "Tab", "OS", "Fn"]);
@@ -82,11 +108,8 @@ export function createSoundSystem(deps: SoundDeps) {
         }
     };
 
-    const sounds: Record<PlayEvent, () => [SoundName, { pitch?: number; volume?: number }?]> = {
-        step: () => ["footstep", { pitch: 0.9 + Math.random() * 0.2, volume: 0.8 }],
-        door: () => ["thud"],
-        season: () => ["whoosh"]
-    };
+    const now = deps.now ?? Date.now;
+    const lastAt = new Map<PlayEvent, number>();
 
     return {
         /** Whether sound is possible here. Does not make the audio. */
@@ -181,10 +204,16 @@ export function createSoundSystem(deps: SoundDeps) {
             return unlocked;
         },
         /** Plays what the world reports. Silent while muted and before a gesture has started the audio. */
-        playEvent(event: PlayEvent) {
+        playEvent(event: PlayEvent, detail?: PlayEventDetail) {
             if (muted || !unlocked || !running()) return;
+            const entry = soundMap[event];
+            if (!entry) return;
+            const at = now();
+            const before = lastAt.get(event);
+            if (before !== undefined && at - before < entry.gap) return;
+            lastAt.set(event, at);
             try {
-                const [name, options] = sounds[event]();
+                const [name, options] = entry.sound(detail);
                 get()?.audio.play(name, options);
             } catch {
                 // Quiet.

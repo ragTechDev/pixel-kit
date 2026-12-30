@@ -758,8 +758,8 @@ music.stop();             // music.playing says whether one is going`} />
 });`} />
             <h2>In a game</h2>
             <p>
-                Keep the world free of sound and let the page decide. The <a href="#/play/code">Play world</a> reports its footsteps, doors and the change of season through one optional callback, <code>onSound</code>,
-                and the page passes a function that plays the sound for each. Sound starts off: the Sound button turns it on, and a browser still starts nothing before a key, click or tap. The front page's demo passes no callback, so it is silent.
+                Keep the world free of sound and let the page decide. The <a href="#/play/code">Play world</a> reports what happens (a footstep as each foot lands, a door, the change of season, speaking to a character, giving, picking up, putting down, a bump, the till and a bite, petting an animal) through one optional callback, <code>onSound</code>,
+                and the page passes a function that plays one of the twelve sounds for each. Sound starts off: the Sound button turns it on, and a browser still starts nothing before a key, click or tap. The front page's demo passes no callback, so it is silent.
             </p>
         </>
     ),

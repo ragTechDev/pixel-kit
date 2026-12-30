@@ -1,7 +1,7 @@
 import { useEffect, useSyncExternalStore } from "react";
 import { createAudio, createMusic, tracks, type SoundName, type Track } from "@ragtechdev/pixel-engine/audio";
 import { createSoundSystem } from "./soundCore";
-import type { PlayEvent } from "./play/game";
+import type { PlayEvent, PlayEventDetail } from "./play/game";
 
 const system = createSoundSystem({
     create() {
@@ -21,7 +21,7 @@ export const isPlaying = system.isPlaying;
 export const setMuted = system.setMuted;
 export const turnSoundOn = system.turnOn;
 /** Pass this as `onSound` to `createPlay`. */
-export const playEvent = (event: PlayEvent) => system.playEvent(event);
+export const playEvent = (event: PlayEvent, detail?: PlayEventDetail) => system.playEvent(event, detail);
 
 export const trackNames = () => Object.keys(tracks ?? {}) as Array<keyof typeof tracks>;
 export const trackOf = (name: string): Track | undefined => (tracks as Record<string, Track | undefined>)[name];

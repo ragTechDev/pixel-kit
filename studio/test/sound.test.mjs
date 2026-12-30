@@ -5,6 +5,7 @@ import test, { before } from "node:test";
 import { build } from "esbuild";
 
 let createSoundSystem;
+let soundMap;
 
 before(async () => {
     const bundle = await build({
@@ -15,7 +16,7 @@ before(async () => {
         platform: "node",
         logLevel: "silent"
     });
-    ({ createSoundSystem } = await import(`data:text/javascript;base64,${Buffer.from(bundle.outputFiles[0].text).toString("base64")}`));
+    ({ createSoundSystem, soundMap } = await import(`data:text/javascript;base64,${Buffer.from(bundle.outputFiles[0].text).toString("base64")}`));
 });
 
 /** A stub of the engine's audio and music, recording what it is asked. */
@@ -260,4 +261,64 @@ test("the switch says waiting again when the browser suspends a running context"
     assert.equal(sound.state(), "on");
     context.state = "suspended";
     assert.equal(sound.state(), "waiting");
+});
+
+const ENGINE_SOUNDS = ["whoosh", "thud", "pop", "coin", "jump", "hit", "footstep", "clink", "click", "success", "fail", "explosion"];
+
+test("every event the world reports sounds like one of the engine's twelve sounds, at a volume that leaves room", () => {
+    const expected = {
+        step: "footstep", door: "thud", season: "whoosh", talk: "pop", give: "success", pet: "pop", feed: "clink",
+        pickup: "coin", putdown: "thud", eat: "pop", menu: "click", order: "coin", bump: "hit"
+    };
+    assert.deepEqual(Object.keys(soundMap).sort(), Object.keys(expected).sort());
+    for (const [event, name] of Object.entries(expected)) {
+        const [sound, options] = soundMap[event].sound({ foot: "left" });
+        assert.equal(sound, name, event);
+        assert.ok(ENGINE_SOUNDS.includes(sound));
+        assert.ok((options?.volume ?? 1) <= 1);
+    }
+    // The interaction sounds sit below the footsteps, which come most often.
+    for (const event of ["talk", "give", "pet", "feed", "pickup", "putdown", "eat", "menu", "order", "bump"]) {
+        assert.ok(soundMap[event].sound()[1].volume <= soundMap.step.sound()[1].volume, event);
+    }
+});
+
+test("the two feet sound a little different, and an event repeats only after its pause", async () => {
+    const left = soundMap.step.sound({ foot: "left" })[1].pitch;
+    const right = soundMap.step.sound({ foot: "right" })[1].pitch;
+    assert.ok(left < right - 0.05, "the left foot is lower than the right");
+    let clock = 0;
+    const { log, deps } = stub();
+    const sound = createSoundSystem({ ...deps, storage: memory(), now: () => clock });
+    await sound.turnOn();
+    log.played.length = 0;
+    sound.playEvent("bump");
+    clock += 100;
+    sound.playEvent("bump");
+    assert.equal(log.played.length, 1, "a second bump inside its pause is dropped");
+    clock += 300;
+    sound.playEvent("bump");
+    assert.equal(log.played.length, 2);
+    sound.playEvent("step", { foot: "left" });
+    sound.playEvent("step", { foot: "right" });
+    assert.equal(log.played.length, 4, "footsteps are paced by the walk, not by a pause");
+});
+
+test("the Sound switch is greyed out while off, normal while on, in every place it appears", async () => {
+    const { readFileSync } = await import("node:fs");
+    const read = (f) => readFileSync(fileURLToPath(new URL(`../src/${f}`, import.meta.url)), "utf8");
+    const css = read("studio.css");
+    const off = css.match(/\.sound-toggle\[data-sound="off"\]\s*\{([^}]*)\}/);
+    assert.ok(off, "an off rule");
+    const opacity = Number(off[1].match(/opacity:\s*([\d.]+)/)?.[1]);
+    assert.ok(opacity < 1 && opacity >= 0.5, `dimmed but readable (${opacity})`);
+    assert.match(off[1], /grayscale\(1\)/);
+    assert.ok(!/data-sound="on"/.test(css), "on has no rule: it looks normal");
+    const toggle = read("play/SoundToggle.tsx");
+    assert.match(toggle, /sound-toggle/);
+    assert.match(toggle, /data-sound=\{state\}/);
+    assert.match(toggle, /aria-pressed=\{state !== "off"\}/);
+    // One component serves the Play page (.btn), the handheld and the full-screen overlay (.gb-exit), so all three get the rule.
+    assert.match(read("pages/Play.tsx"), /<SoundToggle className="btn" \/>/);
+    assert.equal((read("play/Handheld.tsx").match(/<SoundToggle \/>/g) ?? []).length, 2);
 });

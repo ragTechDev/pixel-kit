@@ -126,7 +126,7 @@ await evaluate(`location.hash = ${JSON.stringify(ROUTE)}`);
 await send("Page.reload");
 for (let tries = 0; tries < 40; tries++) {
   await sleep(250);
-  if (await evaluate(`!!document.querySelector("canvas")`)) break;
+  if (await evaluate(flag("effects") ? `!!document.querySelector("button[aria-label^='Play ']")` : `!!document.querySelector("canvas")`)) break;
 }
 await sleep(500);
 
@@ -218,6 +218,21 @@ console.log(`Chrome ${version.Browser}, ${flag("autoplay") ? "autoplay allowed" 
 console.log(`Page visibility: ${await evaluate("document.visibilityState + (document.hasFocus() ? \", focused\" : \", not focused\")")}`);
 console.log(`Sound button before anything: ${JSON.stringify(await state())}`);
 
+if (flag("effects")) {
+  // The peak of each sound the world uses, played from the Sounds page at full volume (a trusted click each), with what the world's volume makes of it.
+  const volumes = { footstep: 0.8, thud: 1, whoosh: 1, pop: 0.7, success: 0.8, clink: 0.8, coin: 0.8, click: 0.7, hit: 0.5 };
+  const out = {};
+  for (const [name, volume] of Object.entries(volumes)) {
+    const spot = await centre(`document.querySelector("button[aria-label='Play ${name}']")`);
+    await step(`play ${name} at full volume`, async () => click(spot));
+    const full = report.at(-1).peak;
+    out[name] = Math.round((full + 20 * Math.log10(volume)) * 10) / 10;
+    await click(spot);
+    await sleep(300);
+  }
+  console.log(JSON.stringify({ atWorldVolume: out }));
+  process.exit(0);
+}
 const toggle = await centre(`[...document.querySelectorAll("button")].find((e) => e.getAttribute("aria-label") === "Sound")`);
 console.log(`Sound button centre: ${JSON.stringify(toggle)}`);
 if (toggle && !toggle.hit) console.log("The Sound button is covered at its centre.");
