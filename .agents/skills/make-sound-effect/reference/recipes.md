@@ -1,8 +1,6 @@
 # Sound recipes
 
-Recipes from sound-design articles, restated in our own words, and the designs that were tried here. The numbers are the articles' starting points, not rules. The engine's presets sit in `packages/pixel-engine/src/audio/synth.ts`. Some are based on these recipes (`click`, `success`, `fail`, `explosion`, `clink`) and differ in detail: `explosion` is the small variant, with its noise body cut at 0.5 s by the engine's noise buffer, and `fail` is a G4 E4 C4 phrase of its own. `pop`, `whoosh` and `thud` deliberately differ. Read the history section before "correcting" one back to an article.
-
-The figures below are the articles' recipe numbers restated as starting points, in our own words; credit belongs to the authors (article links below, read 2026-12-30).
+Recipes from sound-design articles, restated in our own words, and the designs that were tried here. The numbers are the articles' recipe numbers, restated as starting points in our own words; credit belongs to the authors, and each article was read on 2026-12-30. The engine's presets sit in `packages/pixel-engine/src/audio/synth.ts`. Some are based on these recipes (`click`, `success`, `fail`, `explosion`, `clink`) and differ in detail: `explosion` is the small variant, with its noise body cut at 0.5 s by the engine's noise buffer, and `fail` is a G4 E4 C4 phrase of its own. `pop`, `whoosh` and `thud` deliberately differ. Read the history section before "correcting" one back to an article.
 
 To learn from a new article, add a section below with its link, what it covers and the recipes, in your own words. Do not copy its text. Do not edit `SKILL.md`.
 
@@ -46,7 +44,7 @@ As quoted in #63: "it sounds like static" and "a tap on glass" as the kind of fe
 | 2 | Noise through a 2 kHz high-pass, 10 ms (`63fca94`) | Replaced by the next design. No reason recorded. |
 | 3 | A triangle falling 1000 to 350 Hz plus a narrow band-pass noise tick at 3.5 kHz (`a19a995`) | Replaced by the 2600 Hz sine design. No reason recorded. |
 | 4 | A 2600 Hz sine for 65 ms plus a 4 ms noise burst, the article 1 click (`dc6902b`) | Renamed `tap`, then `clink` ("a fingertip on glass"; `ac17b4a`, `dcf5cba`) and replaced as the click. #63 quotes "a tap on glass" as an example complaint, which fits but is not recorded against this design. |
-| 5 | The same sine plus a 20 ms noise burst through four high-pass stages at 8 kHz (`ac17b4a`) | Replaced the next commit. The history does not say why. "Static" is a plausible complaint for the noise-heavy design, but that is an inference, not a record. |
+| 5 | Sine 2600 Hz, 70 ms at 0.4, plus noise 20 ms at 0.4 (2 ms attack) through four stacked 12 dB/octave high-pass stages at 8 kHz (`ac17b4a`) | Replaced the next commit. The history does not say why. "Static" is a plausible complaint for the noise-heavy design, but that is an inference, not a record. |
 | 6 | Two sines, 1050 Hz and 630 Hz 11 ms later, 50 ms each (`dcf5cba`, the current `click`) | The article 2 design, shipped. PR 58 asks the listener for "a crisp mouse-button click made of two short tones" and lists a tap on glass, static, a squeak or a hiss as failures. Not recorded as accepted by ear. |
 
 Other sound changes with a recorded reason:
