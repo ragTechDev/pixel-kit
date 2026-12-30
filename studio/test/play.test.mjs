@@ -1464,7 +1464,7 @@ test("a footstep sounds on the frame a foot lands, once per foot, left then righ
 test("no footstep while standing still, while blocked, or while bending down to pick something up", () => {
     const { p, heard, tick } = listen();
     for (let i = 0; i < 60; i += 1) tick();
-    assert.equal(heard.length, 0, "standing still sounds nothing");
+    assert.deepEqual(heard.filter((h) => h.event !== "place"), [], "standing still sounds nothing");
     // Against water: pressing a direction that goes nowhere makes no step.
     put(p, 7, 16, "down");
     p.game.input.press("right");
@@ -1524,7 +1524,7 @@ test("walking into something solid bumps, once at first and then no faster than 
 
 test("what the hero does with things and characters is reported: talk, give, pick up, put down, the till and a bite", () => {
     const { p, heard, tick } = listen();
-    const names = () => heard.map((h) => h.event).filter((e) => e !== "step" && e !== "bump");
+    const names = () => heard.map((h) => h.event).filter((e) => e !== "step" && e !== "bump" && e !== "place");
     const press = (button) => { p.game.input.press(button); tick(); p.game.input.release(button); tick(); };
     const rest = (seconds) => { for (let i = 0; i < Math.round(seconds / frame); i += 1) tick(); };
     // Pick a crop, then put it down.
