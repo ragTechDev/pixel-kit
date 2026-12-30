@@ -708,3 +708,23 @@ test("the Japanese house tiles are opaque, distinct from each other and from the
         for (const pair of wrapped) assert.ok(inside.has(pair), `${id} makes a new edge when it repeats: ${pair}`);
     }
 });
+
+test("a tatami room beside a wooden hallway joins cleanly, and shoji and fusuma stand as the far wall does", () => {
+    const map = defineMap(houseTileset, ["jjjuuu", "tttwww", "tttwww", "nnnnnn"]);
+    assert.equal(tileAt(map, 0, 0), "shoji_wall");
+    assert.equal(tileAt(map, 6, 0), "fusuma_wall");
+    assert.equal(tileAt(map, 5, 2), "tatami");
+    assert.equal(tileAt(map, 6, 2), "hallway_floor");
+    assert.equal(tileAt(map, 1, 6), "genkan_stone");
+    // Every block key maps to its tile, the two walls block movement like `h`, and the floors are open.
+    const keys = defineMap(houseTileset, ["jj", "uu", "tt", "ww", "nn", "hh"]);
+    for (const [row, solid] of [[0, true], [2, true], [4, false], [6, false], [8, false], [10, true]]) {
+        for (let x = 0; x < 4; x += 1) assert.equal(queryCell(keys, x, row).solid, solid, `block row ${row / 2}, tile ${x}`);
+    }
+    // The two floors share no colour, so the edge between them reads as a line and not a smear.
+    const colours = (id) => { const r = buildTile(id); return new Set([...r.px].map((i) => r.colors[i])); };
+    for (const colour of colours("tatami")) assert.ok(!colours("hallway_floor").has(colour), `tatami and hallway both use ${colour}`);
+    // The map draws with no gap.
+    const raster = buildMap(map);
+    assert.ok([...raster.px].every((i) => raster.colors[i] !== "transparent"));
+});
