@@ -1,7 +1,6 @@
 ---
 name: verify-pixel-kit
 description: Runs pixel-kit's checks and captures proof another person can read - typecheck, tests, build, gzipped sizes, the headless play test, and screenshots of the built studio. Use before writing a PR's test plan, after implementing a feature, when asked to "verify" or "screenshot" a change, or when you need real evidence for create-pr's "Already verified by the agent" list. Knows what an agent cannot verify (sound, touch screens) and says so.
-allowed-tools: Bash, Read
 ---
 
 You run the real checks and leave evidence a reviewer can trust. Every result you report is one you ran in this session, with its command and its output. If you could not run something, say what stopped you.
@@ -41,7 +40,7 @@ node scripts/studio-shot.mjs --route "#/sounds" --width 1000 --out evidence/soun
 node scripts/studio-shot.mjs --route "#/play" --width 360 --height 640 --out evidence/play-360.png
 ```
 
-Open each PNG with the Read tool and look at it. A picture you did not look at is not evidence. The script needs Chrome, serves `studio/dist` on a local port (a sandbox may need to allow local port binding) and prints the Chrome version and the date.
+Open each PNG with whatever your agent uses to view images, and look at it. A picture you did not look at is not evidence. The script needs Chrome, serves `studio/dist` on a local port (a sandbox may need to allow local port binding) and prints the Chrome version and the date.
 
 Check layouts at the exact width with a borderless iframe when the page depends on its own width. The script cannot emulate a touch screen (`pointer: coarse`), so a layout that depends on one is a human box.
 

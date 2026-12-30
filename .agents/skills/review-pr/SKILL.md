@@ -1,8 +1,6 @@
 ---
 name: review-pr
 description: Reviews a pixel-kit pull request the way its description asks to be reviewed. Reads the PR's "Still needs a human reviewer" boxes, checks that the "Already verified by the agent" claims are real by re-running the cheap ones, and reviews the diff against the repo's hard rules. Use when asked to "review PR N" or when a PR is ready for review.
-argument-hint: "<pr number>"
-allowed-tools: Bash, Read, Grep, Skill
 ---
 
 Review pull request `$ARGUMENTS`. A PR description is a claim; your job is to find out whether it holds.
@@ -24,7 +22,7 @@ Read the root `CLAUDE.md` and the guidance for each package the diff touches. No
 
 ## 3. Review the diff against the hard rules
 
-Constrained customisation (no user art, audio data or code; colours through `parseHex`); the core entry stays pure; no new dependency without size and licence; a changed export is in the README, CHANGELOG, studio Docs and `test/api.test.mjs`; new art files are in `LICENSE-ART.md`; kit versus game placement; no secrets. For correctness, use the `code-review` skill, or `dx-harness:dx-code-review` when posting inline comments.
+Constrained customisation (no user art, audio data or code; colours through `parseHex`); the core entry stays pure; no new dependency without size and licence; a changed export is in the README, CHANGELOG, studio Docs and `test/api.test.mjs`; new art files are in `LICENSE-ART.md`; kit versus game placement; no secrets. For correctness, read the changed code for the failing input or state, and post findings as inline comments on the PR when asked.
 
 ## 4. Report
 

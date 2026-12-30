@@ -1,8 +1,6 @@
 ---
 name: create-pr
 description: Opens a pull request for pixel-kit with a body a reviewer can act on without asking anything. Splits the test plan into what the agent ran and confirmed (checked off, with the real command and result) and the few judgments only a human can make (what to see or hear, where, and what a failure is), attaches real screenshots or GIFs for anything that changes what is drawn, and states the public API and size change. Use when a branch's work is done and its tests pass, when rewriting an existing PR's description, or when asked to "open a PR".
-argument-hint: "[issue number] [--base <branch>] [--rewrite <pr number>]"
-allowed-tools: Bash, Read, Grep, Skill, Agent
 ---
 
 You are opening, or rewriting, a pull request for pixel-kit. The reader is a maintainer who has not seen your session. They should know in one minute what changed, what you already proved, and exactly what is left for them to judge. Everything an agent can run, you run; the reviewer's time is for judgment.
@@ -90,7 +88,7 @@ gh pr create --base <base> --title "<type>(<scope>): <subject>" --body-file "$TM
 
 To rewrite an existing PR, use `gh pr edit <number> --body-file "$TMPDIR/pr-body.md"` and, if the base is wrong, `--base`.
 
-The body ends with `🤖 Generated with [Claude Code](https://claude.com/claude-code)`. The title follows `type(scope): subject`, with `!` after the scope for a breaking change. Print the PR URL.
+If your tool adds an attribution line to pull requests, end the body with it. The title follows `type(scope): subject`, with `!` after the scope for a breaking change. Print the PR URL.
 
 ## Writing rules
 

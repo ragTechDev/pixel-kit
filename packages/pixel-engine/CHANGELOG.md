@@ -6,7 +6,7 @@ All notable changes to this package are listed here. The format follows
 minor version.
 
 To draft the next entry from the commit history, run `pnpm changelog pixel-engine`. See
-"Releases" in CLAUDE.md for the full flow.
+"Releases" in AGENTS.md for the full flow.
 
 <!-- next-release -->
 

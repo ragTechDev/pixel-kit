@@ -29,7 +29,7 @@
 ## Evidence
 
 <!-- What the reviewer can look at without building anything. The rule: if the change alters what is drawn,
-     shown or heard, attach the real artifact. See .claude/skills/create-pr/reference/attach-evidence.md.
+     shown or heard, attach the real artifact. See .agents/skills/create-pr/reference/attach-evidence.md.
        - Screen change: before and after PNGs at the widths that matter (`node scripts/studio-shot.mjs`).
        - Motion: a GIF with the clip time stamped on it.
        - Sound: an mp4 clip of the real output (rendered offline, with the order and times listed beside it), so
