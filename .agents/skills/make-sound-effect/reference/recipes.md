@@ -50,7 +50,7 @@ As quoted in #63: "it sounds like static" and "a tap on glass" as the kind of fe
 Other sound changes with a recorded reason:
 
 - The first `whoosh` (noise band-passed 300 to 2400 Hz, 0.35 s) was renamed `thud` for the door, and a breathy `whoosh` (noise band-passed 500 to 1800 Hz with a 0.1 s attack) was added for the season change, so the door sounds like a thud and the season like air moving (#58).
-- `pop` was changed from a falling 520 to 160 Hz sine to a rising 300 to 900 Hz sine (`63fca94`), described as a light bubble blip in PR #60. Article 1's pop falls; try it knowing the rising one was chosen here.
+- `pop` was changed from a falling 520 to 160 Hz sine to a rising 300 to 900 Hz sine (`63fca94`), described as a light bubble blip in PR #58. Article 1's pop falls; try it knowing the rising one was chosen here.
 - Footstep, thud and whoosh were made louder (`df1e7ab`), then footstep and thud were lowered a little so walking through a door did not clip (`ebdcd9a`). Level is a recurring problem: check the rendered peak, and the peak of sounds that play together.
 
 Little else of the maintainer's by-ear feedback is written down. When you get new feedback, add a row with the design, the words used, and the commit or PR it came from.

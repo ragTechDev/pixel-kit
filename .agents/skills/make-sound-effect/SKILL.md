@@ -12,11 +12,15 @@ All commands run from the repository root. Read `packages/pixel-engine/AGENTS.md
 Say every sound as a list of voices. For each voice name:
 
 - **Source:** sine, triangle, square, or noise. Noise has no pitch of its own; its colour comes from a filter. The engine's noise is one 0.5 s buffer that does not loop, so a noise voice goes silent at 0.5 s however long its envelope runs, and the buffer is cached for the life of one `createAudio()` and made at its first context's sample rate.
-- **Pitch:** a start and end in Hz. A flat pitch is a tone; an exponential fall is a pop or a thud; a rise reads as a lift.
+- **Pitch:** a start and end in Hz. A flat pitch is a tone; an exponential fall is the article's pop (the shipped `pop` rises instead, by choice; `thud` is filtered noise); a rise reads as a lift.
 - **Filter:** low-pass (darkens), high-pass (thins, leaves air), band-pass (a coloured hiss). Say the cutoff or centre in Hz, whether it sweeps, and its Q. The slope is fixed (one biquad: 12 dB per octave for low-pass and high-pass, 6 dB per octave each side for band-pass): a steeper filter needs a new engine option, which is an API and size change (step 3), and a stacking `stages` option was tried and removed in `dcf5cba`.
 - **Envelope:** a short attack (a few ms, or longer for a breath), then an exponential fall. Say how long until it is silent.
 - **Layering and timing:** which voices start together and which are delayed, with the delay in ms. The aminome_saku article in `reference/recipes.md` gives 11 ms (heard as one click) and 180 ms (heard as two); where the line falls between them is unmeasured, so test it.
-- **Level:** the peak of each voice and the sum of all of them. For tonal or unfiltered layers, add the peaks of the voices that overlap in time (by delay and duration; the notes of `success` do not overlap) and keep the sum under the ceiling the explosion test uses (1.5; a limit the repo picked, not a measured clipping point). Filtered noise is much quieter than its gain says (the shipped whoosh and footstep sum past 1.5 on purpose: the probe read them near -23 and -26 dB before `df1e7ab` raised their gain, and overlap is what clipped afterwards: a walk plus a door thud peaked at +0.2 dB, fixed in `ebdcd9a`, so check the peak of sounds that play together too), so judge those from the rendered peak sample, not the summed gain.
+- **Level:** the peak of each voice, and the sum for voices that sound together.
+  - Count voices that start at the same time, such as a note and its octave overtone, as together; notes that follow one another, as in `success`, are not.
+  - For tonal or unfiltered layers keep that sum under the ceiling the explosion test uses (1.5; a limit the repo picked, not a measured clipping point).
+  - Filtered noise is much quieter than its gain says. The shipped whoosh and footstep sum past 1.5 on purpose: the probe read them near -23 and -26 dB before `df1e7ab` raised their gain. Judge them from the rendered peak sample, not the summed gain.
+  - Overlap across sounds is what clipped afterwards: a walk plus a door thud peaked at +0.2 dB (fixed in `ebdcd9a`), so check sounds that play together too.
 
 Match a complaint to a part before you change anything:
 
