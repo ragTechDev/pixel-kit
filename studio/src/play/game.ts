@@ -26,6 +26,9 @@ const BACKDROP = "#1e1e2e";
 /** The grass a grazing cow eats, for the season: fresh and bright in spring, green in summer, going olive in autumn and dry in winter. */
 const seasonGrass: Record<string, AnimalGrass> = { spring: "lime", summer: "green", autumn: "olive", winter: "hay" };
 
+/** Seconds between two bumps while a direction is held against something solid, so holding a key against a wall does not machine-gun. */
+const BUMP_GAP = 0.6;
+
 const OPPOSITE: Record<Direction, Direction> = { up: "down", down: "up", left: "right", right: "left" };
 
 export interface PlayOptions {
@@ -33,6 +36,29 @@ export interface PlayOptions {
     theme: string;
     /** Called when the player changes the season from inside the world (START), so a page can keep its own copy in step. */
     onTheme?: (theme: string) => void;
+    /**
+     * Called when something happens that a page may want to sound: a footstep as a foot lands, a door, a change of season, and what the hero does
+     * with things and characters (see `PlayEvent`). The world makes no sound itself and knows nothing of audio, so a page that wants sound passes
+     * this, and a headless test or a page with sound off does not.
+     */
+    onSound?: (event: PlayEvent, detail?: PlayEventDetail) => void;
+}
+
+/**
+ * What the world reports through `onSound`. `step` fires on the frame a foot lands in the hero's walk (the same frame the avatar draws
+ * `contactLeft` or `contactRight`), so running steps faster. `bump` is walking into something solid (water, a tree, a wall, a character, the edge
+ * of the map), at most once every 0.6 s while a key is held. `talk` is speaking to a character, `give` handing one the held item, `pet` a
+ * heart or a comment from an animal, `feed` an animal taking food, `pickup` taking a crop or a tree's fruit, `putdown` setting the held item
+ * down, `eat` a bite, `menu` opening the till's menu, `order` choosing a dish, and `place` the hero arriving in a map (at the start and
+ * after every door), with `detail.place` its id, so a page can change the music.
+ */
+export type PlayEvent = "step" | "door" | "season" | "talk" | "give" | "pet" | "feed" | "pickup" | "putdown" | "eat" | "menu" | "order" | "bump" | "place";
+
+/** Extra for an event: which foot a `step` is, so a page can vary its pitch from one foot to the other. */
+export interface PlayEventDetail {
+    foot?: "left" | "right";
+    /** For `place`: the id of the map the hero is now in. */
+    place?: string;
 }
 
 export interface Play {
@@ -145,7 +171,13 @@ export function createPlay(options: PlayOptions = { theme: "summer" }, view: Vie
         const next = tileSeasons[(tileSeasons.indexOf(options.theme as (typeof tileSeasons)[number]) + 1) % tileSeasons.length];
         options.theme = next;
         options.onTheme?.(next);
+        options.onSound?.("season");
     };
+    // The leg frame the hero was last drawn in while walking (undefined when standing), so a footstep sounds once as each foot lands.
+    let lastLeg: string | undefined;
+    let lastFacing: Direction | undefined;
+    // Seconds until the next bump may sound.
+    let bumpWait = 0;
 
     const placeScene = (game: Game<CanvasRenderingContext2D>, place: Place, spawn: Spawn): Scene<CanvasRenderingContext2D> => {
         let fade = FADE;
@@ -165,6 +197,7 @@ export function createPlay(options: PlayOptions = { theme: "summer" }, view: Vie
                 const box = { x: npc.x * TILE_SIZE + Math.floor((TILE_SIZE - raster.width) / 2), y: npc.y * TILE_SIZE + (npc.dy ?? 0) - LIFT, width: raster.width, height: raster.height };
                 // Holding something is giving it: it goes to them, and a heart shows instead of a comment.
                 const icon = carry.item ? trimmedIcon("heart", "red") : trimmedIcon("comment");
+                options.onSound?.(carry.item ? "give" : "talk");
                 carry.drop();
                 popups.show(icon, box, icon, npc);
             }
@@ -193,6 +226,7 @@ export function createPlay(options: PlayOptions = { theme: "summer" }, view: Vie
             herd.attend(critter, OPPOSITE[hero.facing], feed ? 2 : 1.2);
             const icon = carry.item && !feed ? trimmedIcon("comment") : trimmedIcon("heart", "red");
             if (feed) carry.drop();
+            options.onSound?.(feed ? "feed" : "pet");
             // Over what is drawn of it, not over its whole picture: a calf or a lamb is drawn on the canvas of a cow or a sheep, with empty rows above its head, and the icon would float over them.
             popups.show(icon, () => {
                 const body = herd.bodyOf(critter);
@@ -236,6 +270,7 @@ export function createPlay(options: PlayOptions = { theme: "summer" }, view: Vie
             const box = heroBox();
             const till = cashier.till!;
             if (carry.pickUp({ id: dish, bites: 0 }, { x: Math.round((till.x + 0.5) * TILE_SIZE - width / 2 - box.x), y: Math.round((till.y + 0.4) * TILE_SIZE - height / 2 - box.y) })) {
+                options.onSound?.("order");
                 // The money goes over the hero's head as the plate comes up.
                 const money = trimmedIcon("money", undefined, 20);
                 popups.show(money, () => ({ x: hero.x, y: hero.y - LIFT, width: TILE_SIZE, height: box.raster.height }), money);
@@ -247,6 +282,7 @@ export function createPlay(options: PlayOptions = { theme: "summer" }, view: Vie
             if (!held || carry.busy || held.id === "plate" || !held.id.startsWith("serve_")) return false;
             held.bites += 1;
             chewing = BITE;
+            options.onSound?.("eat");
             if (held.bites >= 2) {
                 held.id = "plate";
                 const yum = trimmedIcon("heart", "red");
@@ -263,6 +299,7 @@ export function createPlay(options: PlayOptions = { theme: "summer" }, view: Vie
             const centreY = o.id === "fruit_tree" ? (o.y + 1) * TILE_SIZE - 4 : (o.y + info.height / 2) * TILE_SIZE;
             const box = heroBox();
             if (!carry.pickUp({ id: found.item, bites: 0 }, { x: Math.round(centreX - width / 2 - box.x), y: Math.round(centreY - height / 2 - box.y) })) return;
+            options.onSound?.("pickup");
             const map = mapNow();
             maps.set(place.id, defineMap(map.tileset, map.rows, found.left ? map.objects.map((x) => (x === o ? found.left! : x)) : map.objects.filter((x) => x !== o), map.buildings));
         };
@@ -271,6 +308,7 @@ export function createPlay(options: PlayOptions = { theme: "summer" }, view: Vie
         return {
             enter() {
                 current = place.id;
+                options.onSound?.("place", { place: place.id });
                 popups.clear();
                 choosing = undefined;
                 hero.teleport(spawn.x * TILE_SIZE, spawn.y * TILE_SIZE, spawn.facing);
@@ -320,17 +358,45 @@ export function createPlay(options: PlayOptions = { theme: "summer" }, view: Vie
                     else if (cashier && !carry.item) {
                         turned.set(cashier, OPPOSITE[hero.facing]);
                         choosing = 0;
+                        options.onSound?.("menu");
                     } else if (target && !carry.item) pickUp(target);
-                    else if (!target && !eat()) carry.drop();
+                    else if (!target && !eat()) {
+                        if (carry.item) options.onSound?.("putdown");
+                        carry.drop();
+                    }
                 }
                 carry.update(dt);
                 popups.update(dt);
                 for (const herd of herdsOf(place)) herd.update(dt, [hero.feet]);
                 // The hero stands still while picking something up, or taking a bite. Holding B runs: the same walk, faster.
-                hero.step(dt, carry.busy || chewing > 0 ? null : input.heldDirection(), open, input.isDown("b") ? RUN : 1);
+                const fromX = hero.x;
+                const fromY = hero.y;
+                const direction = carry.busy || chewing > 0 ? null : input.heldDirection();
+                hero.step(dt, direction, open, input.isDown("b") ? RUN : 1);
+                bumpWait = Math.max(0, bumpWait - dt);
+                if (hero.x !== fromX || hero.y !== fromY) {
+                    bumpWait = 0;
+                    // The leg frame the avatar is drawn in now (as if walking, since a step that moved nothing is not drawn walking): a foot lands when it
+                    // becomes a contact frame, and turning round starts the count again.
+                    const leg = legPoseOf({ x: hero.x, y: hero.y, facing: hero.facing, moving: true });
+                    if (leg !== lastLeg && (lastFacing === undefined || lastFacing === hero.facing) && (leg === "contactLeft" || leg === "contactRight")) {
+                        options.onSound?.("step", { foot: leg === "contactLeft" ? "left" : "right" });
+                    }
+                    lastLeg = leg;
+                    lastFacing = hero.facing;
+                } else {
+                    lastLeg = undefined;
+                    lastFacing = undefined;
+                    // Pushing against something solid: a bump, then again after a pause for as long as the key is held.
+                    if (direction && bumpWait === 0) {
+                        options.onSound?.("bump");
+                        bumpWait = BUMP_GAP;
+                    }
+                }
                 // Reaching a door is the moment to warp.
                 const exit = doorUnderfoot();
                 if (exit) {
+                    options.onSound?.("door");
                     const next = places[exit.to];
                     game.scenes.replace(placeScene(game, next, exit.spawn ?? next.arrive));
                     return;

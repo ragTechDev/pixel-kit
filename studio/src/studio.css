@@ -61,7 +61,7 @@ button, input, select { font: inherit; color: inherit; }
 .browse { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 16px; align-items: start; }
 .side { position: sticky; top: calc(var(--head) + 8px); display: flex; flex-direction: column; gap: 6px; }
 .side button { text-align: left; display: flex; justify-content: space-between; gap: 8px; }
-.popover { width: min(860px, calc(100vw - 24px)); max-height: calc(100vh - 32px); max-height: calc(100dvh - 32px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); height: auto; margin: auto; padding: 0; border: 2px solid var(--border); box-shadow: 6px 6px 0 var(--ink); background: var(--panel); color: var(--text); overflow: hidden; }
+.popover { width: min(860px, calc(100vw - 24px)); max-height: calc(100vh - 32px); max-height: calc(100dvh - 32px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); height: fit-content; margin: auto; padding: 0; border: 2px solid var(--border); box-shadow: 6px 6px 0 var(--ink); background: var(--panel); color: var(--text); overflow: hidden; }
 .popover::backdrop { background: #2b2a2699; }
 body:has(dialog[open]) { overflow: hidden; }
 .detail { max-height: calc(100vh - 36px); max-height: calc(100dvh - 36px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding: 0 16px 16px; }
@@ -91,6 +91,14 @@ body:has(dialog[open]) { overflow: hidden; }
 .cell .art { flex: 1; display: flex; align-items: center; justify-content: center; min-height: 76px; }
 .cell .name { font-size: 10px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); text-align: center; overflow-wrap: anywhere; }
 .cell[aria-pressed="true"] .name { color: #fff; }
+
+/* A sound card: a picture, its name, Play and More details. Opening the details widens the card to the whole row. */
+.sound-grid { grid-template-columns: repeat(auto-fill, minmax(152px, 1fr)); }
+.sound-card { cursor: default; }
+.sound-card.open { grid-column: 1 / -1; align-items: stretch; }
+.sound-card.open .art, .sound-card.open .name { align-self: center; }
+.sound-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.sound-details { text-align: left; min-width: 0; }
 
 .stage { background: var(--section); border: 2px solid var(--border); display: flex; align-items: center; justify-content: center; padding: 16px; min-height: 160px; overflow: auto; }
 .checker { background-image: linear-gradient(45deg, #0000000d 25%, transparent 25%, transparent 75%, #0000000d 75%), linear-gradient(45deg, #0000000d 25%, transparent 25%, transparent 75%, #0000000d 75%); background-size: 16px 16px; background-position: 0 0, 8px 8px; }
@@ -379,6 +387,8 @@ html:has(.play-handheld) { overscroll-behavior-y: none; }
 /* On its side the screen fills the window and the controls sit on it, transparent, so the whole window is the game. */
 .gb.gb-over { display: block; position: relative; min-height: 0; height: 100vh; height: 100dvh; padding: 0; overflow: hidden; background: #1e1e2e;
   --cross: 108px; --round-size: 48px; --pill: 52px; --key: rgba(20, 20, 32, 0.4); --key-lit: rgba(255, 255, 255, 0.35); --round: rgba(154, 47, 94, 0.5); --round-edge: rgba(255, 255, 255, 0.45); --bezel: #fff; }
+/* The top bar sits above the screen whichever way the window is held: without this the screen, which is positioned, covered the Sound and Full screen buttons in a window taller than wide. */
+.gb-over .gb-top { position: absolute; top: 8px; left: 8px; z-index: 2; }
 .gb-over-screen { position: absolute; inset: 0; display: flex; align-items: center; }
 .gb-over-screen .play { width: 100%; }
 .gb-over-screen .play-screen { border: 0; box-shadow: none; }
@@ -465,3 +475,8 @@ html:has(.play-handheld) { overscroll-behavior-y: none; }
 
 /* An example scene: a few items stacked at pixel positions over ground tiles. */
 .scene { position: relative; overflow: hidden; image-rendering: pixelated; border: 1px solid var(--line, rgba(0, 0, 0, 0.2)); }
+
+/* The Sound switch: greyed out and dimmed while off (still readable), normal while on, dashed while it waits for a key. It is the same class on the
+   Play page, the handheld and over the full-screen world. */
+.sound-toggle[data-sound="off"] { opacity: 0.6; filter: grayscale(1); box-shadow: none; }
+.sound-toggle[data-sound="waiting"] { border-style: dashed; }

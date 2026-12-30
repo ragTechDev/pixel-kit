@@ -10,6 +10,12 @@ To draft the next entry from the commit history, run `pnpm changelog pixel-engin
 
 <!-- next-release -->
 
+### Added
+- **`audio.stop()` and `audio.playing`** (in `/audio`). `stop()` silences every sound effect still sounding, so a page that plays one sound at a time can cut the last one off, and `playing` says whether one is. Music is not touched; use `music.stop()`.
+
+### Changed
+- **`footstep`, `thud` and `whoosh` are louder** (their peak at the output was about -20 dB, which a laptop speaker reproduces poorly). `footstep` also sits higher in pitch, so a small speaker can play it.
+
 ## [0.7.0] - 2026-12-30
 
 ### Added

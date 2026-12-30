@@ -1379,3 +1379,239 @@ test("a dog and its puppy roam the open ground in front of the house and the pen
     assert.ok(moved.every(Boolean), "both walk around");
     assert.ok(seen.slept && seen.perked && seen.wagged, `the dogs doze, perk their ears and wag: ${JSON.stringify(seen)}`);
 }));
+
+test("the world reports footsteps, a door and a change of season through onSound, and works without it", () => {
+    const heard = [];
+    const p = play({ theme: "summer", onSound: (event) => heard.push(event) });
+    hold(p, "up", 0.5);
+    const steps = heard.filter((event) => event === "step").length;
+    assert.ok(steps >= 2, `walking makes footsteps (${steps})`);
+    const before = heard.length;
+    p.game.advance(frame * 30);
+    assert.equal(heard.length, before, "standing still makes none");
+    p.game.input.press("start");
+    p.game.advance(frame);
+    p.game.input.release("start");
+    p.game.advance(frame);
+    assert.equal(heard.filter((event) => event === "season").length, 1);
+    holdThroughDoor(p, "up");
+    assert.equal(p.place(), "restaurant");
+    assert.equal(heard.filter((event) => event === "door").length, 1, "a door thuds once");
+    // No callback is no sound, and nothing breaks.
+    const quiet = play();
+    hold(quiet, "up", 0.25);
+    assert.equal(quiet.place(), "town");
+});
+
+test("running makes footsteps faster than walking", () => {
+    const count = (run) => {
+        let n = 0;
+        const p = play({ theme: "summer", onSound: (event) => { if (event === "step") n += 1; } });
+        if (run) p.game.input.press("b");
+        hold(p, "up", 0.5);
+        return n;
+    };
+    assert.ok(count(true) > count(false));
+});
+
+// What the world reports through onSound, in order, with the frame it came on.
+const listen = (options = {}) => {
+    const heard = [];
+    let at = 0;
+    const p = play({ theme: "summer", ...options, onSound: (event, detail) => heard.push({ event, detail, frame: at }) });
+    return { p, heard, tick: () => { at += 1; p.game.advance(frame); } };
+};
+// Which of the four leg frames of a walk the hero's position is in: 0 contactLeft, 1 neutral, 2 contactRight, 3 neutral. Left and up count down.
+const legFrame = (p) => {
+    const travelled = p.hero.facing === "left" || p.hero.facing === "up" ? -(p.hero.x + p.hero.y) : p.hero.x + p.hero.y;
+    return Math.floor((((travelled % 32) + 32) % 32) / 8);
+};
+
+test("a footstep sounds on the frame a foot lands, once per foot, left then right, and running steps faster", () => {
+    for (const [direction, start] of [["right", [1, 8]], ["up", [7, 8]], ["left", [7, 8]]]) {
+        const { p, heard, tick } = listen();
+        put(p, start[0], start[1], direction);
+        tick();
+        heard.length = 0;
+        p.game.input.press(direction);
+        const expected = [];
+        let last;
+        for (let i = 0; i < 40; i += 1) {
+            const before = [p.hero.x, p.hero.y];
+            tick();
+            if ([p.hero.x, p.hero.y].join() === before.join()) continue;
+            const leg = legFrame(p);
+            if (leg !== last && (leg === 0 || leg === 2) && last !== undefined) expected.push({ frame: i + 2, foot: leg === 0 ? "left" : "right" });
+            else if (last === undefined && (leg === 0 || leg === 2)) expected.push({ frame: i + 2, foot: leg === 0 ? "left" : "right" });
+            last = leg;
+        }
+        p.game.input.release(direction);
+        const steps = heard.filter((h) => h.event === "step");
+        assert.ok(steps.length >= 3, `${direction}: walking 40 frames lands several feet (${steps.length})`);
+        assert.deepEqual(steps.map((h) => ({ frame: h.frame, foot: h.detail.foot })), expected.map((e) => ({ frame: e.frame, foot: e.foot })), `${direction}: the steps are the foot-down frames`);
+        for (let i = 1; i < steps.length; i += 1) assert.notEqual(steps[i].detail.foot, steps[i - 1].detail.foot, `${direction}: the feet alternate`);
+    }
+    const count = (run) => {
+        const { p, heard, tick } = listen();
+        if (run) p.game.input.press("b");
+        p.game.input.press("up");
+        for (let i = 0; i < 30; i += 1) tick();
+        return heard.filter((h) => h.event === "step").length;
+    };
+    assert.ok(count(true) >= 1.6 * count(false), "holding B makes the feet land about twice as often");
+});
+
+test("no footstep while standing still, while blocked, or while bending down to pick something up", () => {
+    const { p, heard, tick } = listen();
+    for (let i = 0; i < 60; i += 1) tick();
+    assert.deepEqual(heard.filter((h) => h.event !== "place"), [], "standing still sounds nothing");
+    // Against water: pressing a direction that goes nowhere makes no step.
+    put(p, 7, 16, "down");
+    p.game.input.press("right");
+    for (let i = 0; i < 40; i += 1) tick();
+    heard.length = 0;
+    for (let i = 0; i < 120; i += 1) tick();
+    assert.equal(heard.filter((h) => h.event === "step").length, 0, "water stops the hero, so no foot lands");
+    p.game.input.release("right");
+    // Bending to pick up a crop, with a key held, moves nothing.
+    put(p, 0, 9, "down");
+    tick();
+    heard.length = 0;
+    p.game.input.press("a");
+    tick();
+    p.game.input.release("a");
+    p.game.input.press("right");
+    for (let i = 0; i < 20; i += 1) tick();
+    assert.equal(heard.filter((h) => h.event === "step").length, 0, "no footstep while the hero is busy");
+});
+
+test("walking into something solid bumps, once at first and then no faster than every 0.6 seconds", () => {
+    const { p, heard, tick } = listen();
+    put(p, 7, 16, "down");
+    p.game.input.press("right");
+    for (let i = 0; i < 40; i += 1) tick();
+    const arrived = heard.filter((h) => h.event === "bump").length;
+    assert.ok(arrived <= 2, `walking up to the water bumps only on arriving (${arrived})`);
+    heard.length = 0;
+    for (let i = 0; i < 180; i += 1) tick();
+    const bumps = heard.filter((h) => h.event === "bump");
+    assert.ok(bumps.length >= 4 && bumps.length <= 6, `three seconds of pushing bumps about every 0.6 s (${bumps.length})`);
+    for (let i = 1; i < bumps.length; i += 1) assert.ok(bumps[i].frame - bumps[i - 1].frame >= 36 - 1, "at least 0.6 s apart");
+    // Walking into a character and the edge of the map bump too, and walking free does not.
+    const free = listen();
+    put(free.p, 7, 8, "up");
+    free.tick();
+    free.heard.length = 0;
+    free.p.game.input.press("up");
+    for (let i = 0; i < 20; i += 1) free.tick();
+    assert.equal(free.heard.filter((h) => h.event === "bump").length, 0, "no bump while walking free");
+    const edge = listen();
+    put(edge.p, 0, 9, "left");
+    edge.tick();
+    edge.heard.length = 0;
+    edge.p.game.input.press("left");
+    for (let i = 0; i < 30; i += 1) edge.tick();
+    assert.ok(edge.heard.some((h) => h.event === "bump"), "the edge of the map bumps");
+    const npc = maps.places.town.npcs[0];
+    const talkers = listen();
+    put(talkers.p, npc.x - 1, npc.y, "right");
+    talkers.tick();
+    talkers.heard.length = 0;
+    talkers.p.game.input.press("right");
+    for (let i = 0; i < 30; i += 1) talkers.tick();
+    assert.ok(talkers.heard.some((h) => h.event === "bump"), "a character bumps");
+});
+
+test("what the hero does with things and characters is reported: talk, give, pick up, put down, the till and a bite", () => {
+    const { p, heard, tick } = listen();
+    const names = () => heard.map((h) => h.event).filter((e) => e !== "step" && e !== "bump" && e !== "place");
+    const press = (button) => { p.game.input.press(button); tick(); p.game.input.release(button); tick(); };
+    const rest = (seconds) => { for (let i = 0; i < Math.round(seconds / frame); i += 1) tick(); };
+    // Pick a crop, then put it down.
+    put(p, 0, 9, "down");
+    tick();
+    press("a");
+    rest(1.2);
+    assert.deepEqual(names(), ["pickup"]);
+    put(p, 8, 14, "right");
+    tick();
+    press("a");
+    assert.deepEqual(names(), ["pickup", "putdown"]);
+    // Nothing held and nothing in front: nothing sounds.
+    press("a");
+    assert.deepEqual(names(), ["pickup", "putdown"], "an empty A is silent");
+    // Speak to a character, then give them something.
+    const npc = maps.places.town.npcs[0];
+    heard.length = 0;
+    put(p, npc.x - 1, npc.y, "right");
+    tick();
+    press("a");
+    assert.deepEqual(names(), ["talk"]);
+    rest(1);
+    put(p, 1, 9, "down");
+    tick();
+    press("a");
+    rest(1.2);
+    put(p, npc.x - 1, npc.y, "right");
+    tick();
+    heard.length = 0;
+    press("a");
+    assert.deepEqual(names(), ["give"], "handing over what is held");
+    // The till: the menu, the order and two bites.
+    heard.length = 0;
+    put(p, 7, 6, "up");
+    holdThroughDoor(p, "up");
+    heard.length = 0;
+    put(p, 10, 5, "up");
+    hold(p, "up", 1);
+    press("a");
+    press("a");
+    rest(1.2);
+    press("a");
+    rest(0.5);
+    press("a");
+    rest(0.5);
+    assert.deepEqual(names().filter((e) => e !== "door"), ["menu", "order", "eat", "eat"]);
+});
+
+test("petting an animal sounds a pet", () => {
+    const { p, heard, tick } = listen();
+    const hen = p.critters().find((a) => a.config.species === "chicken");
+    for (const a of p.critters()) {
+        a.heading = undefined;
+        a.timer = 1000;
+        a.goal = undefined;
+        a.inside = false;
+        if (a !== hen) [a.x, a.y] = [13 * 16, 3 * 16];
+    }
+    put(p, 15, 7, "up");
+    p.game.input.press("up");
+    for (let i = 0; i < 60; i += 1) tick();
+    p.game.input.release("up");
+    hen.x = p.hero.x;
+    hen.y = p.hero.y - hen.height + 8;
+    tick();
+    heard.length = 0;
+    p.game.input.press("a");
+    tick();
+    p.game.input.release("a");
+    tick();
+    assert.deepEqual(heard.map((h) => h.event).filter((e) => e !== "step" && e !== "bump"), ["pet"]);
+});
+
+test("the world reports the map the hero is in at the start and after every door, so a page can change the music", () => {
+    const { p, heard, tick } = listen();
+    tick();
+    const places = () => heard.filter((h) => h.event === "place").map((h) => h.detail.place);
+    assert.deepEqual(places(), ["town"], "the town at the start");
+    holdThroughDoor(p, "up");
+    assert.equal(p.place(), "restaurant");
+    holdThroughDoor(p, "down");
+    assert.equal(p.place(), "town");
+    put(p, 12, 13, "up");
+    holdThroughDoor(p, "up");
+    assert.equal(p.place(), "grocer");
+    assert.deepEqual(places(), ["town", "restaurant", "town", "grocer"], "once for each arrival, outdoors or in");
+    // The id is what the page maps to a tune: only the town is outdoors.
+    assert.deepEqual(Object.keys(maps.places).sort(), ["grocer", "restaurant", "town"]);
+});

@@ -32,6 +32,10 @@ export interface Audio {
   volume: number;
   muted: boolean;
   play(name: SoundName, options?: PlayOptions): void;
+  /** Silences every sound effect that is still playing (it does not touch music). */
+  stop(): void;
+  /** True while a sound effect started by `play` is still sounding. */
+  readonly playing: boolean;
 }
 
 export interface AudioOptions {
@@ -44,13 +48,13 @@ export interface AudioOptions {
 type Voice = [wave: "sine" | "square" | "triangle" | "n", from: number, to: number, dur: number, gain: number, delay?: number, filter?: BiquadFilterType, f0?: number, f1?: number, q?: number, attack?: number];
 
 const PRESETS: Record<SoundName, Voice[]> = {
-  whoosh: [["n", 0, 0, 0.45, 0.4, 0, "bandpass", 500, 1800, 4, 0.1], ["n", 0, 0, 0.45, 0.15, 0, "bandpass", 1000, 3200, 4, 0.1]],
-  thud: [["n", 0, 0, 0.35, 0.5, 0, "bandpass", 300, 2400]],
+  whoosh: [["n", 0, 0, 0.45, 1.6, 0, "bandpass", 500, 1800, 4, 0.1], ["n", 0, 0, 0.45, 0.6, 0, "bandpass", 1000, 3200, 4, 0.1]],
+  thud: [["n", 0, 0, 0.35, 1.1, 0, "bandpass", 300, 2400]],
   pop: [["sine", 300, 900, 0.07, 0.6]],
   coin: [["square", 988, 988, 0.07, 0.3], ["square", 1319, 1319, 0.28, 0.3, 0.07]],
   jump: [["square", 220, 660, 0.18, 0.3]],
   hit: [["n", 0, 0, 0.16, 0.7, 0, "lowpass", 1500, 200], ["square", 160, 50, 0.16, 0.4]],
-  footstep: [["n", 0, 0, 0.07, 0.5, 0, "lowpass", 500, 250]],
+  footstep: [["n", 0, 0, 0.07, 1.8, 0, "lowpass", 1100, 400]],
   // A light clink, like a fingertip on glass: a fast-decaying sine with a tiny noise burst at the start.
   clink: [["sine", 2600, 2600, 0.065, 0.4], ["n", 0, 0, 0.004, 0.15]],
   // A mouse-button click: a high tone (1050 Hz) and a lower one (630 Hz) that starts 11 ms later, so the two
@@ -93,6 +97,7 @@ export function createAudio(options: AudioOptions = {}): Audio {
   let muted = options.muted === true;
   let master: GainNode | null = null;
   let noise: AudioBuffer | null = null;
+  const live = new Set<AudioScheduledSourceNode>();
   if (ctx) {
     master = ctx.createGain();
     master.connect(ctx.destination);
@@ -141,6 +146,8 @@ export function createAudio(options: AudioOptions = {}): Audio {
     }
     head.connect(env);
     env.connect(master as GainNode);
+    live.add(source);
+    source.onended = () => live.delete(source);
     source.start(t);
     source.stop(end + 0.02);
   };
@@ -174,6 +181,19 @@ export function createAudio(options: AudioOptions = {}): Audio {
     set muted(m: boolean) {
       muted = m === true;
       apply();
+    },
+    stop() {
+      for (const s of live) {
+        try {
+          s.stop();
+        } catch {
+          // Already ended.
+        }
+      }
+      live.clear();
+    },
+    get playing() {
+      return live.size > 0;
     },
     play(name, opts) {
       const c = ctx;

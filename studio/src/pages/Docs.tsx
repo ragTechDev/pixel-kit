@@ -710,6 +710,59 @@ game.scenes.replace(nextScene);   // exit the top one, enter the next, same dept
             </p>
         </>
     ),
+    "engine-audio": () => (
+        <>
+            <h2>Sound effects</h2>
+            <p>
+                The audio entry makes sound in the browser from oscillators and noise, so there are no audio files to load or to license. It is a separate entry, <code>@ragtechdev/pixel-engine/audio</code>,
+                so a game without sound does not pay for it. Hear every sound on the <a href="#/sounds">Sounds page</a>.
+            </p>
+            <CodeBlock code={`import { createAudio } from "@ragtechdev/pixel-engine/audio";
+
+const audio = createAudio({ volume: 0.8 });
+
+// A browser starts sound only after a gesture: call unlock from a key or a click.
+addEventListener("keydown", () => void audio.unlock(), { once: true });
+
+audio.play("coin");
+audio.play("footstep", { pitch: 1.1, volume: 0.5 });`} />
+            <ul>
+                <li><strong>The sounds are a fixed set:</strong> <code>whoosh</code>, <code>thud</code>, <code>pop</code>, <code>coin</code>, <code>jump</code>, <code>hit</code>, <code>footstep</code>, <code>clink</code>, <code>click</code>, <code>success</code>, <code>fail</code> and <code>explosion</code>. There is no way to pass in audio data.</li>
+                <li><strong>A sound takes a pitch and a volume.</strong> Pitch is a multiplier from 0.5 to 2 and volume runs from 0 to 1; anything outside is clamped. Vary the pitch of a footstep a little so a walk does not sound like a loop.</li>
+                <li><strong>The master volume and mute are properties:</strong> <code>audio.volume = 0.5</code> and <code>audio.muted = true</code>. <code>audio.stop()</code> silences the effects still sounding and <code>audio.playing</code> says whether any are, so a page can play one sound at a time.</li>
+                <li><strong>Where there is no sound it is quiet, not broken.</strong> <code>audio.supported</code> is false when the browser has no <code>AudioContext</code>, and every method is then a no-op.</li>
+            </ul>
+            <h2>Music</h2>
+            <p>
+                A track is plain data: a tempo, a scale and patterns of steps on three instruments (<code>square</code>, <code>triangle</code> and <code>noise</code>). Each step is a degree of the scale, or <code>null</code> for a rest.
+                <code>createMusic</code> plays one track at a time through an audio. Three come with the kit: <code>town</code>, <code>house</code> and <code>jingle</code>, which plays once.
+            </p>
+            <CodeBlock code={`import { createAudio, createMusic, tracks } from "@ragtechdev/pixel-engine/audio";
+
+const audio = createAudio();
+const music = createMusic(audio);
+
+await audio.unlock();     // from a click or a key
+music.play(tracks.town);
+music.volume = 0.6;
+music.stop();             // music.playing says whether one is going`} />
+            <p>Your own track is an object of the same shape:</p>
+            <CodeBlock code={`music.play({
+    tempo: 110,
+    scale: [0, 2, 4, 7, 9],   // semitones above the root: a pentatonic scale
+    root: 60,                 // the MIDI note of degree 0
+    patterns: [
+        { instrument: "square", steps: [0, 2, 4, 2, 0, null, 2, null], volume: 0.6 },
+        { instrument: "triangle", steps: [0, null, null, null, 4, null, null, null] }
+    ]
+});`} />
+            <h2>In a game</h2>
+            <p>
+                Keep the world free of sound and let the page decide. The <a href="#/play/code">Play world</a> reports what happens (a footstep as each foot lands, a door, the change of season, speaking to a character, giving, picking up, putting down, a bump, the till and a bite, petting an animal, and the map the hero arrives in, so the page can change the music) through one optional callback, <code>onSound</code>,
+                and the page passes a function that plays one of the twelve sounds for each. Sound starts off: the Sound button turns it on, and a browser still starts nothing before a key, click or tap. The front page's demo passes no callback, so it is silent.
+            </p>
+        </>
+    ),
     rules: () => (
         <>
             <ul>

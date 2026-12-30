@@ -3,7 +3,7 @@ import test, { afterEach } from "node:test";
 import { createAudio } from "../dist/audio.js";
 
 const param = () => ({ value: 0, calls: [], setValueAtTime(v) { this.calls.push(["set", v]); }, linearRampToValueAtTime(v, t) { this.calls.push(["lin", v, t]); }, exponentialRampToValueAtTime(v, t) { this.calls.push(["exp", v, t]); } });
-const node = (extra = {}) => ({ connect() {}, start(t) { this.started = true; this.t0 = t; }, stop(t) { this.t1 = t; }, ...extra });
+const node = (extra = {}) => ({ connect() {}, start(t) { this.started = true; this.t0 = t; }, stop(t) { this.t1 = t; this.stopCalls = (this.stopCalls || 0) + 1; }, ...extra });
 
 function install(state = "suspended") {
     const made = { osc: [], noise: [], gain: [], filter: [] };
@@ -252,4 +252,29 @@ test("thud is filtered noise and every source has a stop time", () => {
     for (const n of ["whoosh", "thud", "pop", "coin", "jump", "hit", "footstep", "clink", "click", "success", "fail", "explosion"]) a.play(n);
     assert.equal(made.filter.find((f) => f.type === "bandpass").frequency.calls.length, 2);
     for (const s of [...made.osc, ...made.noise]) assert.ok(Number.isFinite(s.t1) && s.t1 > 0);
+});
+
+test("stop silences the effects that are still playing and playing says whether any are", () => {
+    const made = install("running");
+    const a = createAudio();
+    assert.equal(a.playing, false);
+    a.stop();
+    a.play("success");
+    assert.equal(a.playing, true);
+    const sources = [...made.osc, ...made.noise];
+    assert.ok(sources.length > 1);
+    a.stop();
+    assert.equal(a.playing, false);
+    assert.ok(sources.every((s) => s.stopCalls >= 2), "every source was told to stop now");
+    // A source that ended by itself lets go without a stop.
+    a.play("pop");
+    assert.equal(a.playing, true);
+    made.osc.at(-1).onended();
+    assert.equal(a.playing, false);
+});
+
+test("stop and playing are quiet no-ops without an AudioContext", () => {
+    const a = createAudio();
+    a.stop();
+    assert.equal(a.playing, false);
 });

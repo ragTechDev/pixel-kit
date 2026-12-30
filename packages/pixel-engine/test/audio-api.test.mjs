@@ -289,3 +289,16 @@ test("the ready-made tracks are plain data that the sequencer accepts", () => {
     }
     assert.equal(tracks.jingle.loop, false);
 });
+
+test("stop silences what play started, and playing reports it", async () => {
+    await withFake({ state: "running" }, (made) => {
+        const audio = createAudio();
+        assert.equal(typeof audio.stop, "function");
+        assert.equal(audio.playing, false);
+        audio.play("explosion");
+        assert.equal(audio.playing, true);
+        audio.stop();
+        assert.equal(audio.playing, false);
+        assert.ok(made.sources.every((s) => s.stops.length >= 2), "each source got a stop at once, after the one it was scheduled with");
+    });
+});

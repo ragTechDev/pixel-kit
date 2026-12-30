@@ -3,6 +3,7 @@ import type { Action, Direction, Input } from "@ragtechdev/pixel-engine";
 import { useFullscreen, useMediaQuery, useViewport } from "../hooks";
 import type { Play } from "./game";
 import { capture, PlayCanvas } from "./PlayCanvas";
+import { SoundToggle } from "./SoundToggle";
 
 /** Within this fraction of the pad's width from its middle, a touch is on no arm. */
 const DEAD_ZONE = 0.12;
@@ -188,6 +189,7 @@ export function Handheld({ play, exitHref, span, overlay, controls = true }: { p
                 </div>
                 <div className="gb-top">
                     {exitHref && <a className="gb-exit" href={exitHref}>◂ Exit</a>}
+                    <SoundToggle />
                     <FullscreenButton />
                 </div>
                 {controls && (
@@ -202,6 +204,7 @@ export function Handheld({ play, exitHref, span, overlay, controls = true }: { p
         <div className="gb">
             <div className="gb-top">
                 {exitHref && <a className="gb-exit" href={exitHref}>◂ Exit</a>}
+                <SoundToggle />
                 <FullscreenButton />
             </div>
             <div className={`gb-bezel${span ? " gb-span" : ""}`}>

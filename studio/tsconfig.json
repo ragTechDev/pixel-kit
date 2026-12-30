@@ -8,6 +8,7 @@
       "@ragtechdev/pixel-sprites/react": ["../packages/pixel-sprites/src/react/index.tsx"],
       "@ragtechdev/pixel-engine": ["../packages/pixel-engine/src/index.ts"],
       "@ragtechdev/pixel-engine/dom": ["../packages/pixel-engine/src/dom/index.ts"],
+      "@ragtechdev/pixel-engine/audio": ["../packages/pixel-engine/src/audio/index.ts"],
       "@ragtechdev/pixel-engine/react": ["../packages/pixel-engine/src/react/index.tsx"]
     }
   },
