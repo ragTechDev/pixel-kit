@@ -274,7 +274,7 @@ export function worldFromQuery(query: URLSearchParams): WorldSettings | undefine
 
 const literal = (value: unknown): string => {
     if (Array.isArray(value)) return `[${value.map(literal).join(", ")}]`;
-    if (value && typeof value === "object") return `{ ${Object.entries(value).filter(([, v]) => v !== undefined).map(([k, v]) => `${k}: ${literal(v)}`).join(", ")} }`;
+    if (value && typeof value === "object") return Object.keys(value).length === 0 ? "{}" : `{ ${Object.entries(value).filter(([, v]) => v !== undefined).map(([k, v]) => `${k}: ${literal(v)}`).join(", ")} }`;
     return JSON.stringify(value);
 };
 

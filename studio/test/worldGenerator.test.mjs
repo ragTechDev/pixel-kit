@@ -77,7 +77,7 @@ test("the smallest and largest worlds are valid maps of the promised size, every
 
 test("the walker starts on a free tile and can reach all of the open ground", () => {
     for (const kind of gen.worldKinds) for (const size of gen.worldSizes) for (let i = 0; i < 300; i += 1) {
-        const world = make(`seed-${i}`, kind, size);
+        const world = make(i % 2 ? `seed-${i}` : `n${i}-zq`, kind, size);
         const { x, y } = world.start;
         const cell = lib.queryCell(world.map, x, y);
         assert.ok(cell, `${kind} ${size} ${i}: start is inside the map`);
@@ -87,8 +87,18 @@ test("the walker starts on a free tile and can reach all of the open ground", ()
         const tiles = lib.mapTileSize(world.map);
         let open = 0;
         for (let ty = 0; ty < tiles.height; ty += 1) for (let tx = 0; tx < tiles.width; tx += 1) if (!lib.queryCell(world.map, tx, ty).solid) open += 1;
-                const seen = gen.reachable(world.map, world.start);
-        const reached = seen.size;
+        const seen = gen.reachable(world.map, world.start);
+        // A flood fill of its own, so the test does not trust the generator's helper.
+        const alone = new Set([`${x},${y}`]);
+        for (const todo = [[x, y]]; todo.length;) {
+            const [cx, cy] = todo.pop();
+            for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+                const c = lib.queryCell(world.map, cx + dx, cy + dy);
+                if (c && !c.solid && !alone.has(`${cx + dx},${cy + dy}`)) { alone.add(`${cx + dx},${cy + dy}`); todo.push([cx + dx, cy + dy]); }
+            }
+        }
+        const reached = alone.size;
+        assert.equal(seen.size, reached);
         for (const o of world.map.objects) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
             // No object may stand between the ground the walker can reach and a patch it cannot.
             const a = lib.queryCell(world.map, o.x + dx, o.y + dy);
