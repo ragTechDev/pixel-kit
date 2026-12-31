@@ -14,6 +14,8 @@ To draft the next entry from the commit history, run `pnpm changelog pixel-engin
 
 ### Added
 
+- **`fitTouchScreen`** (core), next to `fitWindow`: a whole-number zoom for a touch screen, read from the screen's size and which way it is held (`TouchScreen`), not from the window, so a browser's toolbars showing and hiding never change it and turning a near-square screen or a tablet keeps about the same area of the world. A short screen held sideways (a phone) zooms up to twice its short side's zoom, never less than upright, and `short` says so for a layout to follow; a window that is only part of its screen (split screen, Stage Manager, a window on a touch laptop) is fitted to itself and shows at least a least number of tiles. Every number is an option (`TouchFitOptions`). From Olive Sunrise, for the iPhone Duo's screens.
+
 - **Seven more track instruments** (`/audio`). `Instrument` now also has `pulse` (a thin 25% pulse), `hat` (a short hi-hat tick), and `flute`, `strings`, `piano`, `bell` and `pluck`, which are synthesised stand-ins in the spirit of an SNES or Genesis soundtrack, built from oscillators and filters with no samples. Existing tracks play exactly as before; `validateTrack` accepts the new names.
 
 ## [0.7.0] - 2026-12-30

@@ -9,7 +9,7 @@ import * as audio from "../dist/audio.js";
 test("the core entry exports exactly the documented API", () => {
     assert.deepEqual(Object.keys(core).sort(), [
         "TARGET_HEIGHT", "actions", "cameraOrigin", "createCamera", "createCarry", "createClock", "createDialogue", "createGame", "createInput", "createLoop",
-        "createMover", "createPopups", "createScenes", "createToss", "createTransition", "createWalker", "createWanderer", "directions", "fitWindow", "isAction", "isOpen",
+        "createMover", "createPopups", "createScenes", "createToss", "createTransition", "createWalker", "createWanderer", "directions", "fitTouchScreen", "fitWindow", "isAction", "isOpen",
         "isWalkable", "legPoseOf", "neighbor", "overlaps", "scrollToShow", "stepToward", "visibleArea"
     ]);
 });

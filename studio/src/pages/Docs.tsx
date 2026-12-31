@@ -498,6 +498,13 @@ attachHoldButton(runButton, game.input, "b", (down) => runButton.classList.toggl
 
 const { scale, view } = fitWindow({ width: innerWidth, height: innerHeight });
 start(game, canvas, { width: view.width, height: view.height, scale });`} />
+            <p>
+                On a touch screen, <code>fitTouchScreen</code> reads the zoom from the screen instead of the window, so a browser's toolbars coming and going never change it and turning the device keeps it. A phone held sideways zooms further (and <code>short</code> says so, for a layout to follow), and a window that is only part of the screen, in split screen, is fitted to itself and still shows a least number of tiles. Read which way the screen is held from the screen, not the window's shape, so an on-screen keyboard does not turn it.
+            </p>
+            <CodeBlock code={`import { fitTouchScreen } from "@ragtechdev/pixel-engine";
+
+const landscape = screen.orientation.type.startsWith("landscape");
+const { scale, view, short } = fitTouchScreen({ width: innerWidth, height: innerHeight }, { screen: { width: screen.width, height: screen.height }, landscape });`} />
             <h2>Text fields and the on-screen keyboard</h2>
             <p>
                 A game page is usually pinned in place, so when a phone's keyboard opens over a text field (a name, say) the browser cannot scroll the field into view. <code>watchVisibleArea</code> tells you the part of the window the keyboard leaves whenever it changes, so you can size your sheet to it, and <code>scrollToShow</code> says how far the sheet must scroll to show the field, without moving when it is already in view. When the keyboard closes the page is scrolled back to its top.

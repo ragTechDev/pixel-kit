@@ -62,6 +62,7 @@ Verdicts so far (from Olive Sunrise, a rebuilding game; its checklist is in that
 | NPC records and behaviour | Game | Who they are and what they do is content. A shared wander or follow step can be added if two games need it. |
 | Seeded drop table (salvage on rubble) | Game | The table is content. If it needs reproducible chance, use a seeded generator in the game, since the core has no randomness. |
 | Power budget, gig puzzle, workbench slots, almanac panel | Game | Rules and presentation that only this game has. |
+| Touch-screen fit (zoom read from the screen, kept when turned, a phone sideways zooms further, a split-screen window fitted to itself) | Done: `fitTouchScreen`, next to `fitWindow` | Any pixel game on phones, tablets and foldables wants it; the numbers (target, what counts as short, the least tiles) are options, the game's are its own. |
 
 ## Tests
 
