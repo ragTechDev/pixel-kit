@@ -55,14 +55,14 @@ test("roof pieces share the shingle pattern and differ at ridge, eave and edges"
 });
 
 /** The objects that come in more than one form, with parameters (src/world/objects/families.ts). */
-const campObjectIds = [
+const familyObjectIds = [
     "bowl", "bread", "brick_stove", "cactus", "burger", "cake", "camp_table", "clothesline", "conifer", "cooking_pot", "cup", "gas_cylinder", "jerrycan", "lantern",
-    "laundry", "mattress", "noodles", "palm", "pail", "pizza", "plate", "prayer_mat", "sack", "salad", "shade_tree", "shrub", "stool", "succulent", "teapot", "tray", "shelf", "desk", "crate", "laptop", "tools", "circuit_board", "jar", "can", "packet", "washing_tub", "water_jug"
+    "laundry", "mattress", "noodles", "palm", "pail", "pizza", "plate", "prayer_mat", "sack", "salad", "shade_tree", "shrub", "stool", "succulent", "teapot", "tray", "shelf", "desk", "crate", "laptop", "tools", "circuit_board", "jar", "can", "packet", "washing_tub", "water_jug", "futon", "zabuton", "chabudai", "kotatsu", "tansu", "tokonoma", "paper_lantern"
 ];
 
 test("objects render at their footprint size using only fixed ramps", () => {
     const rampColors = new Set(Object.values(objectRamps).flatMap((r) => Object.values(r)));
-    assert.deepEqual([...objectIds].sort(), [...["battery", "book", "box", "brick_stack", "cash_register", "chair", "chalkboard", "chicken_coop", "counter", "crop_beet", "crop_cabbage", "crop_carrot", "crop_corn", "crop_pumpkin", "crop_radish", "crop_tomato", "crop_turnip", "door", "fence", "fence_corner_ne", "fence_corner_nw", "fence_corner_se", "fence_corner_sw", "fence_side", "flower", "fridge", "fruit_apple", "fruit_cherry", "fruit_lemon", "fruit_olive", "fruit_orange", "fruit_peach", "fruit_pear", "fruit_tree", "kettle", "keyboard", "market_table", "olive_stump", "rain_barrel", "rock", "rock_heap", "rock_pile", "rug", "sink", "solar_panel", "solar_panel_hub", "solar_still", "stick", "stove", "table", "tree", "veg_beet", "veg_cabbage", "veg_carrot", "veg_corn", "veg_pumpkin", "veg_radish", "veg_tomato", "veg_turnip", "wall_shelf", "water_trough", "window", "workbench"], ...campObjectIds].sort());
+    assert.deepEqual([...objectIds].sort(), [...["battery", "book", "box", "brick_stack", "cash_register", "chair", "chalkboard", "chicken_coop", "counter", "crop_beet", "crop_cabbage", "crop_carrot", "crop_corn", "crop_pumpkin", "crop_radish", "crop_tomato", "crop_turnip", "door", "fence", "fence_corner_ne", "fence_corner_nw", "fence_corner_se", "fence_corner_sw", "fence_side", "flower", "fridge", "fruit_apple", "fruit_cherry", "fruit_lemon", "fruit_olive", "fruit_orange", "fruit_peach", "fruit_pear", "fruit_tree", "kettle", "keyboard", "market_table", "olive_stump", "rain_barrel", "rock", "rock_heap", "rock_pile", "rug", "sink", "solar_panel", "solar_panel_hub", "solar_still", "stick", "stove", "table", "tree", "veg_beet", "veg_cabbage", "veg_carrot", "veg_corn", "veg_pumpkin", "veg_radish", "veg_tomato", "veg_turnip", "wall_shelf", "water_trough", "window", "workbench"], ...familyObjectIds].sort());
     for (const id of objectIds) {
         const { width, height, footprint } = objectInfo[id];
         assert.equal(footprint.length, height, id);
@@ -303,7 +303,7 @@ test("trees and flowers change with the season, in the same shape, and the world
 });
 
 test("objects with a main colour can be shown in their common colours, in the same shape", () => {
-    assert.deepEqual([...colorableObjectIds].sort(), [..."door fence flower rug table tree window laundry mattress prayer_mat shelf".split(" ")].sort());
+    assert.deepEqual([...colorableObjectIds].sort(), [..."door fence flower rug table tree window laundry mattress prayer_mat shelf futon zabuton kotatsu paper_lantern".split(" ")].sort());
     const shape = (r) => Array.from(r.px, (p) => (p === 0 ? 0 : 1)).join("");
     for (const id of colorableObjectIds) {
         const plain = buildObject(id);
