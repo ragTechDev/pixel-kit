@@ -9,11 +9,11 @@ To draft the next entry from the commit history, run `pnpm changelog pixel-sprit
 "Releases" in AGENTS.md for the full flow.
 
 <!-- next-release -->
-
 ## [Unreleased]
 
 ### Added
 - **Tiles for a Japanese house**: `tatami`, `hallway_floor`, `genkan_stone`, `shoji_wall` and `fusuma_wall`, with blocks `t`, `w`, `n`, `j` and `u` in `houseTileset` (the two walls block movement like `h`). They use new palette names (`tatami*`, `timber*`, `stone*`, `paper*`, `lattice`, `fusuma*`) in every palette (the same in the four seasons, darker in `ash`), so `TileColor` and the keys of `tilePalettes` grow.
+- **A Japanese living room**: `futon` (`size`: `single` or `double`), `zabuton`, `chabudai`, `kotatsu`, `tansu`, `tokonoma` and `paper_lantern`, drawn in code from the fixed palettes. The futon, zabuton, kotatsu and paper lantern take a common colour or a validated hex colour (the lantern leaves out the named browns and greys); an invalid one is ignored.
 
 ## [0.34.0] - 2026-12-29
 

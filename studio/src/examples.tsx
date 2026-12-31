@@ -53,7 +53,24 @@ const onStove = (id: ObjectId, x: number, y: number): Piece => piece(id, x, y - 
 
 const tea = (cups: number, x = 0): Piece[] => Array.from({ length: cups }, (_, n) => piece("cup", x + n * 8, 0, { style: n % 2 ? "glass" : "mug" }));
 
+/** A Japanese living room on a plain floor: one scene, with the selected item in its place. */
+const japaneseRoom = (selected: ObjectId): Scene[] => {
+    const items: Piece[] = [
+        piece("tokonoma", T * 5, 0),
+        piece("tansu", 0, T),
+        piece("futon", 0, T * 3, { size: "single" }),
+        piece("chabudai", T * 4, T * 3 + 8),
+        piece("zabuton", T * 3, T * 3 + 2),
+        piece("zabuton", T * 6, T * 3 + 2),
+        piece("kotatsu", T * 4, T * 5),
+        piece("paper_lantern", T * 7, T * 3 + 8)
+    ];
+    const first = items.findIndex((p) => p.id === selected);
+    return [{ title: "A Japanese living room", note: "Standalone items set on a floor: the futon and cushions lie on it, the tables, chest, alcove and lantern stand.", cols: 8, rows: 6, ground: "floor", pieces: items.map((p, i) => (i === first ? { ...p, self: true as const } : p)) }];
+};
+
 const examples: Partial<Record<ObjectId, Make>> = {
+    ...Object.fromEntries((["futon", "zabuton", "chabudai", "kotatsu", "tansu", "tokonoma", "paper_lantern"] as const).map((id) => [id, () => japaneseRoom(id)])),
     // Every dish is served the same way, so each shows the burger's scene with itself in its place.
     ...Object.fromEntries(["pizza", "noodles", "salad", "cake"].map((id) => [id, () => [{ title: "Served on a plate", note: "A dish drawn over a plate. Any food works the same way.", cols: 5, rows: 3, ground: "path" as const, pieces: [piece("camp_table", T * 2, T), piece("plate", T * 2 + 8, T - 8), { id: id as ObjectId, x: T * 2 + 8, y: T - 8, self: true as const }, piece("cup", T * 2 + 24, T - 6)] }]])),
     rug: (self) => {

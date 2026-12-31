@@ -40,6 +40,7 @@ export const objectLabel: Record<ObjectId, string> = {
     shelf: "Shelf", desk: "Desk", crate: "Crate", laptop: "Laptop", tools: "Hand tools", circuit_board: "Circuit board", jar: "Jar", can: "Can", packet: "Packet", palm: "Palm", conifer: "Conifer", shade_tree: "Shade tree", shrub: "Shrub", succulent: "Succulent", cactus: "Cactus",
     tree: "Tree", fruit_tree: "Fruit tree", fence: "Fence", fence_side: "Fence (side)", fence_corner_nw: "Fence corner (top left)", fence_corner_ne: "Fence corner (top right)", fence_corner_sw: "Fence corner (bottom left)", fence_corner_se: "Fence corner (bottom right)", door: "Door", window: "Window",
     counter: "Counter", flower: "Flowers",
+    futon: "Futon", zabuton: "Zabuton (floor cushion)", chabudai: "Chabudai (low table)", kotatsu: "Kotatsu", tansu: "Tansu (chest)", tokonoma: "Tokonoma (scroll and vase)", paper_lantern: "Paper lantern",
     table: "Table", chair: "Chair", stove: "Stove", sink: "Sink", fridge: "Fridge", cash_register: "Cash register", chalkboard: "Chalkboard", chicken_coop: "Chicken coop", water_trough: "Water trough",
     crop_carrot: "Carrot plant", crop_radish: "Radish plant", crop_turnip: "Turnip plant", crop_beet: "Beet plant", crop_cabbage: "Cabbage plant", crop_pumpkin: "Pumpkin plant", crop_tomato: "Tomato plant", crop_corn: "Corn plant",
     veg_carrot: "Carrot", veg_radish: "Radish", veg_turnip: "Turnip", veg_beet: "Beet", veg_cabbage: "Cabbage", veg_pumpkin: "Pumpkin", veg_tomato: "Tomato", veg_corn: "Corn",
@@ -58,7 +59,7 @@ const objectGroupLabels: Record<ObjectGroup, string> = {
 };
 export const objectGroupLabel = (g: string) => objectGroupLabels[g as ObjectGroup] ?? g;
 const groups: Record<ObjectGroup, readonly string[]> = {
-    furniture: ["rug", "mattress", "stool", "camp_table", "prayer_mat", "table", "chair", "desk", "wall_shelf", "counter", "chalkboard", "sink", "fridge", "stove", "workbench"],
+    furniture: ["rug", "mattress", "stool", "camp_table", "prayer_mat", "table", "chair", "desk", "wall_shelf", "counter", "chalkboard", "sink", "fridge", "stove", "workbench", "futon", "zabuton", "chabudai", "kotatsu", "tansu", "tokonoma", "paper_lantern"],
     shop: ["shelf", "crate", "market_table", "cash_register", "box", "jar", "can", "packet"],
     kitchen: ["brick_stove", "cooking_pot", "teapot", "cup", "bowl", "plate", "tray", "kettle"],
     food: ["burger", "pizza", "noodles", "salad", "cake", "bread"],

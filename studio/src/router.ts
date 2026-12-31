@@ -34,11 +34,17 @@ export function useRoute(): Route {
 export const tileGroupNames = Object.keys(tileColorGroups) as TileColorGroup[];
 /** Each parameter of an object that comes in more than one form has its own key (`p-size`), so a link keeps the form that was picked. */
 export const paramNames = [...new Set(Object.values(objectParams).flatMap((p) => Object.keys(p)))];
-const KEPT = [...paramNames.map((n) => `p-${n}`), "size", "bits", "palette", "theme", "idle", "color", "damage", "stage", "bearing", "crop", "count", ...tileGroupNames.map((g) => `tile-${g}`)] as const;
+/** The keys of a generated world in the address: its name, kind and size. They mean something only on the Worlds page. */
+export const worldKeys = ["world", "kind", "span"] as const;
+
+// `world`, `kind` and `span` are kept only on the Worlds page (see `href`); a page that wants a parameter of its own with one of those names needs a different key.
+const KEPT = [...paramNames.map((n) => `p-${n}`), "size", "bits", "palette", "theme", "idle", "color", "damage", ...worldKeys, "stage", "bearing", "crop", "count", ...tileGroupNames.map((g) => `tile-${g}`)] as const;
 
 export function href(path: string[], from: Route, extra: Record<string, string | undefined> = {}): string {
     const query = new URLSearchParams();
     for (const key of KEPT) {
+        // A world's name, kind and size mean something only on the Worlds page.
+        if ((worldKeys as readonly string[]).includes(key) && path[0] !== "worlds") continue;
         const value = key in extra ? extra[key] : from.query.get(key);
         if (value) query.set(key, value);
     }
