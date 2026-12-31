@@ -8,8 +8,11 @@ const farmTiles = new Set<string>(["untilled", "tilled", "seeded", "sprouting"])
 
 const damagedTiles = new Set<string>(["cracked_road", "cracked_pavement", "scorched_earth", "rubble", "broken_floor"]);
 
+const japaneseTiles = new Set<string>(["tatami", "hallway_floor", "genkan_stone", "shoji_wall", "fusuma_wall"]);
+
 /** Tiles come in families (a nine-patch roof, pavement, wall); everything else is plain terrain. */
 export function tileGroup(id: TileId): string {
+    if (japaneseTiles.has(id)) return "Japanese house";
     if (id.startsWith("roof")) return "Roofs";
     if (id.startsWith("beige_pavement")) return "Pavement";
     if (id.startsWith("wall")) return "Walls";
@@ -17,7 +20,7 @@ export function tileGroup(id: TileId): string {
     if (damagedTiles.has(id)) return "Damaged";
     return "Terrain";
 }
-export const tileGroups = ["Terrain", "Pavement", "Roofs", "Walls", "Farmland", "Damaged"] as const;
+export const tileGroups = ["Terrain", "Pavement", "Roofs", "Walls", "Farmland", "Damaged", "Japanese house"] as const;
 
 /** The names of the species of each plant family, for its choices. */
 const speciesNames: Record<string, string> = {

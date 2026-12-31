@@ -664,3 +664,67 @@ test("sand is a pale, warm, walkable ground that a shoreline treats as sand", ()
         assert.ok(shoreColors(theme).sand.includes(p.sand), `${theme}: the shoreline repaints it as wet sand`);
     }
 });
+
+test("the Japanese house tiles are opaque, distinct from each other and from the plain floor and wall, and have an ash palette", () => {
+    const ids = ["tatami", "hallway_floor", "genkan_stone", "shoji_wall", "fusuma_wall"];
+    const rows = (id, theme) => { const r = buildTile(id, theme); return Array.from({ length: r.height }, (_, y) => Array.from({ length: r.width }, (_, x) => r.colors[r.px[y * r.width + x]])); };
+    const seen = new Set();
+    for (const id of ids) {
+        assert.ok(tileIds.includes(id), id);
+        const r = buildTile(id);
+        assert.equal(r.width, 16);
+        assert.equal(r.height, 16);
+        assert.ok([...r.px].every((i) => r.colors[i] && r.colors[i] !== "transparent"), `${id} is opaque`);
+        assert.ok(new Set(r.px).size >= 3, `${id} has detail`);
+        const key = JSON.stringify(rows(id));
+        assert.ok(!seen.has(key), `${id} is its own tile`);
+        seen.add(key);
+        assert.notEqual(key, JSON.stringify(rows("floor")));
+        assert.notEqual(key, JSON.stringify(rows("wall")));
+        assert.notEqual(JSON.stringify(rows(id, "ash")), key, `${id} has its own tones in ash`);
+    }
+    // Ash keeps each material's tones in order (shade darker than the base, light lighter), and is darker than summer overall.
+    const luma = (hex) => [1, 3, 5].reduce((sum, i, k) => sum + parseInt(hex.slice(i, i + 2), 16) * [0.3, 0.59, 0.11][k], 0);
+    for (const [base, shade, light] of [["tatami", "tatamiShade", "tatamiLight"], ["timber", "timberShade", "timberLight"], ["stone", "stoneShade", "stoneLight"], ["paper", "paperShade"], ["fusuma", "fusumaShade"]]) {
+        for (const theme of ["summer", "ash"]) {
+            const p = tilePalettes[theme];
+            assert.ok(luma(p[shade]) < luma(p[base]), `${shade} is darker than ${base} in ${theme}`);
+            if (light) assert.ok(luma(p[base]) < luma(p[light]), `${light} is lighter than ${base} in ${theme}`);
+        }
+        assert.ok(luma(tilePalettes.ash[base]) < luma(tilePalettes.summer[base]), `${base} is darker in ash`);
+    }
+    // Repeating a tile creates no new neighbours: every pair of colours (in either order) touching across the wrap (right to left, bottom to top) already touches inside the tile.
+    for (const id of ["tatami", "hallway_floor", "genkan_stone", "shoji_wall", "fusuma_wall"]) {
+        const r = buildTile(id);
+        const g = Array.from({ length: 16 }, (_, y) => Array.from({ length: 16 }, (_, x) => r.colors[r.px[y * 16 + x]]));
+        const inside = new Set(), wrapped = new Set();
+        const pairOf = (c, d) => [c, d].sort().join("|");
+        for (let y = 0; y < 16; y += 1) for (let x = 0; x < 16; x += 1) {
+            if (x < 15) inside.add(pairOf(g[y][x], g[y][x + 1]));
+            if (y < 15) inside.add(pairOf(g[y][x], g[y + 1][x]));
+            if (x === 15) wrapped.add(pairOf(g[y][15], g[y][0]));
+            if (y === 15) wrapped.add(pairOf(g[15][x], g[0][x]));
+        }
+        for (const pair of wrapped) assert.ok(inside.has(pair), `${id} makes a new edge when it repeats: ${pair}`);
+    }
+});
+
+test("a tatami room beside a wooden hallway joins cleanly, and shoji and fusuma stand as the far wall does", () => {
+    const map = defineMap(houseTileset, ["jjjuuu", "tttwww", "tttwww", "nnnnnn"]);
+    assert.equal(tileAt(map, 0, 0), "shoji_wall");
+    assert.equal(tileAt(map, 6, 0), "fusuma_wall");
+    assert.equal(tileAt(map, 5, 2), "tatami");
+    assert.equal(tileAt(map, 6, 2), "hallway_floor");
+    assert.equal(tileAt(map, 1, 6), "genkan_stone");
+    // Every block key maps to its tile, the two walls block movement like `h`, and the floors are open.
+    const keys = defineMap(houseTileset, ["jj", "uu", "tt", "ww", "nn", "hh"]);
+    for (const [row, solid] of [[0, true], [2, true], [4, false], [6, false], [8, false], [10, true]]) {
+        for (let x = 0; x < 4; x += 1) assert.equal(queryCell(keys, x, row).solid, solid, `block row ${row / 2}, tile ${x}`);
+    }
+    // The two floors share no colour, so the edge between them reads as a line and not a smear.
+    const colours = (id) => { const r = buildTile(id); return new Set([...r.px].map((i) => r.colors[i])); };
+    for (const colour of colours("tatami")) assert.ok(!colours("hallway_floor").has(colour), `tatami and hallway both use ${colour}`);
+    // The map draws with no gap.
+    const raster = buildMap(map);
+    assert.ok([...raster.px].every((i) => raster.colors[i] !== "transparent"));
+});

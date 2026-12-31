@@ -62,6 +62,7 @@ export function TileColours({ route }: { route: Route }) {
                 ))}
                 <button className="btn" disabled={!changed} onClick={() => setQuery(route, Object.fromEntries(tileGroupNames.map((g) => [`tile-${g}`, undefined])))}>Reset</button>
             </div>
+            <p className="muted" style={{ marginTop: 8 }}>{`Only the colours of ${tileGroupNames.join(", ")} change; every other tile keeps its own.`}</p>
         </details>
     );
 }

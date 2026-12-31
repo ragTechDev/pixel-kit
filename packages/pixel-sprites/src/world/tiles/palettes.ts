@@ -49,7 +49,25 @@ const summerColors = {
     soilLight: "#97754F",
     seed: "#E6D29A",
     sprout: "#5FA83E",
-    sproutLight: "#9BD26A"
+    sproutLight: "#9BD26A",
+    tatami: "#C8C48A",
+    tatamiShade: "#AFAB72",
+    tatamiLight: "#DAD7A2",
+    tatamiBorder: "#4F6048", // the cloth border of a mat
+    timber: "#B98B5A",
+    timberShade: "#9A6F44",
+    timberLight: "#CFA574",
+    timberGap: "#6E4A2C",
+    stone: "#9A9792",
+    stoneShade: "#78756F",
+    stoneLight: "#B5B2AB",
+    stoneGap: "#55524D",
+    paper: "#F1EEE0",
+    paperShade: "#DDD8C4",
+    lattice: "#6B4A32", // the dark wood frame of a shoji or fusuma
+    fusuma: "#E6D9B4",
+    fusumaShade: "#CFC196",
+    fusumaInk: "#7F93A0"
 } as const;
 
 export type TileColor = keyof typeof summerColors;
@@ -167,7 +185,25 @@ export const tilePalettes = {
         soilLight: "#665B50",
         seed: "#9C927A",
         sprout: "#6E7A4A",
-        sproutLight: "#8E9A66"
+        sproutLight: "#8E9A66",
+        tatami: "#9A9672",
+        tatamiShade: "#85825F",
+        tatamiLight: "#B0AD88",
+        tatamiBorder: "#3E4A3A",
+        timber: "#8A6A48",
+        timberShade: "#725538",
+        timberLight: "#A0805C",
+        timberGap: "#4F3622",
+        stone: "#7C7974",
+        stoneShade: "#5F5C58",
+        stoneLight: "#96938D",
+        stoneGap: "#403E3B",
+        paper: "#CFCABA",
+        paperShade: "#B8B3A1",
+        lattice: "#4F392A",
+        fusuma: "#BDB293",
+        fusumaShade: "#A89C7E",
+        fusumaInk: "#66737C"
     }
 } as const satisfies Record<string, Palette>;
 
