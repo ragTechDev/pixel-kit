@@ -91,7 +91,7 @@ Start by proposing a short plan (steps, API sketch, what breaks) and wait for ap
 
 ## Pull requests
 
-Open every PR with the [`create-pr`](.agents/skills/create-pr/SKILL.md) skill, and prove a change with [`verify-pixel-kit`](.agents/skills/verify-pixel-kit/SKILL.md) first. The body follows `.github/PULL_REQUEST_TEMPLATE.md`: what and why, the public API and size change, evidence (real screenshots for anything drawn), what the agent already ran with the real result, and only the judgments a human must make, each with what to see or hear and what a failure is. `pnpm check:pr-body <file>` fails a body that hands the reviewer a step a script can run. `node scripts/studio-shot.mjs` screenshots a route of the built studio. [`review-pr`](.agents/skills/review-pr/SKILL.md) reviews a PR against its own claims.
+Open every PR with the [`create-pr`](.agents/skills/create-pr/SKILL.md) skill, and prove a change with [`verify-pixel-kit`](.agents/skills/verify-pixel-kit/SKILL.md) first. The body follows `.github/PULL_REQUEST_TEMPLATE.md`: what and why, the public API and size change, evidence (real screenshots for anything drawn), what the agent already ran with the real result, and only the judgments a human must make, each with what to see or hear and what a failure is. `pnpm check:pr-body <file>` fails a body that hands the reviewer a step a script can run. `node scripts/studio-shot.mjs` screenshots a route of the built studio. [`review-pr`](.agents/skills/review-pr/SKILL.md) reviews a PR against its own claims. To add, change or "fix" a sound effect, use [`make-sound-effect`](.agents/skills/make-sound-effect/SKILL.md).
 
 ## Definition of done
 
